@@ -1,5 +1,13 @@
 [
   {
+    "name": "document uploads keep the external media processor out of the image path",
+    "file": "internal/web/handlers_upload.go",
+    "before": "format := media.Classify(head[:n])",
+    "after": "format := media.FormatMP4",
+    "package": "./internal/web",
+    "run": "^TestDocumentUploadsAreRejectedBeforeExternalMedia$"
+  },
+  {
     "name": "album collages filter private photos before selecting tiles",
     "file": "internal/store/album_collages.go",
     "before": "AND `+visibility+` AND `+expiryClause+`",
