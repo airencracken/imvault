@@ -215,6 +215,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /recent", s.requireUser(s.handleRecent))
 	mux.HandleFunc("GET /upload", s.handleUploadPage)
 	mux.HandleFunc("POST /upload", s.rateLimitUploads(s.handleUpload))
+	mux.HandleFunc("POST /upload/review", s.requireUser(s.handleUploadReview))
 
 	// Individual files
 	mux.HandleFunc("GET /f/{id}", s.handleFilePage)

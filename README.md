@@ -92,6 +92,11 @@ command.
 | **A broom cupboard** | Reports, a moderation log, account export and deletion, quotas, upload limits, rate limits, expiring anonymous uploads and queued mail. |
 | **Room to grow** | Local disk or a private S3-compatible bucket, verified storage migration, and automatic and manual backups. |
 
+On the upload page, **Review selected files** summarizes the chosen audience
+and album and flags exact matches in your existing uploads. The browser sends
+file fingerprints for the check. Files over 128 MiB can still be uploaded
+and are marked as unchecked in the review.
+
 Pages are server-rendered Go templates with htmx. There is no JavaScript build
 step and no external service to set up. See [architecture](docs/architecture.md).
 

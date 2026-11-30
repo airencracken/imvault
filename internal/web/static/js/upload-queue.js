@@ -19,7 +19,19 @@
     return batches;
   }
 
-  if (typeof module !== "undefined") module.exports = { batchesFor };
+  function reviewRows(files, hashes, library) {
+    const seen = new Set();
+    return files.map((file, index) => {
+      const hash = hashes[index];
+      const status = !hash ? "Could not check for duplicates" :
+        library.has(hash) ? "Already in your library" :
+        seen.has(hash) ? "Duplicate within this selection" : "New file";
+      if (hash) seen.add(hash);
+      return {name: file.name, status};
+    });
+  }
+
+  if (typeof module !== "undefined") module.exports = { batchesFor, reviewRows };
   if (typeof document === "undefined" || !window.htmx || typeof DataTransfer === "undefined") return;
 
   const form = document.querySelector("#upload-form[data-batch-files]");
@@ -31,6 +43,63 @@
   const maxBytes = Number(form.dataset.batchBytes);
   let uploading = false;
   let paused = null;
+  const reviewButton = document.getElementById("review-upload");
+  if (reviewButton && window.crypto?.subtle) {
+    const review = document.getElementById("upload-review");
+    const summary = document.getElementById("upload-review-summary");
+    const list = document.getElementById("upload-review-files");
+    let generation = 0;
+    reviewButton.hidden = false;
+    form.addEventListener("change", () => {
+      generation++;
+      review.hidden = true;
+    });
+    reviewButton.addEventListener("click", async () => {
+      const started = ++generation;
+      const files = Array.from(input.files);
+      review.hidden = false;
+      list.replaceChildren();
+      summary.textContent = files.length ? "Checking selected files…" : "Choose files to review.";
+      if (!files.length) return;
+      const csrf = form.elements.csrf_token.value;
+      const album = form.querySelector('[name="album_id"]');
+      const visibility = form.querySelector('[name="visibility"]:checked');
+      const destination = album?.value ? album.selectedOptions[0].textContent : "No album";
+      const audience = visibility?.labels[0]?.querySelector("strong")?.textContent || "Default visibility";
+      const library = new Set();
+      const hashes = [];
+      try {
+        for (const file of files) {
+          if (started !== generation || uploading) return;
+          if (file.size > 128 * 1024 * 1024) {
+            hashes.push("");
+            continue;
+          }
+          const hash = new Uint8Array(await window.crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+          hashes.push(Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join(""));
+        }
+        const unique = Array.from(new Set(hashes.filter(Boolean)));
+        for (let index = 0; index < unique.length; index += 100) {
+          if (started !== generation || uploading) return;
+          const parameters = new URLSearchParams({csrf_token: csrf});
+          for (const hash of unique.slice(index, index + 100)) parameters.append("sha256", hash);
+          const response = await fetch("/upload/review", {method: "POST", body: parameters});
+          if (!response.ok || response.redirected) throw new Error("Review failed");
+          const {duplicates} = await response.json();
+          for (const hash of duplicates) library.add(hash);
+        }
+        if (started !== generation || uploading) return;
+        summary.textContent = `${files.length} selected. Album: ${destination}. Visibility: ${audience}.`;
+        for (const {name, status} of reviewRows(files, hashes, library)) {
+          const row = document.createElement("li");
+          row.textContent = `${name} · ${status}`;
+          list.append(row);
+        }
+      } catch {
+        if (started === generation) summary.textContent = "Could not check for duplicates. You can still upload the selected files.";
+      }
+    });
+  }
 
   form.addEventListener("submit", function (event) {
     if (uploading) {

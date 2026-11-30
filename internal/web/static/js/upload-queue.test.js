@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { batchesFor } = require("./upload-queue.js");
+const { batchesFor, reviewRows } = require("./upload-queue.js");
+
+test("review distinguishes library matches, repeated files, and unchecked files", () => {
+  const files = ["<private>", "a", "copy", "huge"].map(name => ({name}));
+  assert.deepEqual(reviewRows(files, ["old", "new", "new", ""], new Set(["old"])), [
+    {name: "<private>", status: "Already in your library"},
+    {name: "a", status: "New file"},
+    {name: "copy", status: "Duplicate within this selection"},
+    {name: "huge", status: "Could not check for duplicates"},
+  ]);
+});
 
 test("queue batches preserve order and bound each request", () => {
   for (let count = 0; count < 100; count++) {

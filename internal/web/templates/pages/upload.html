@@ -82,6 +82,13 @@
     </label>
     {{end}}
     </details>
+    {{if .IsAuthed}}
+    <button class="btn secondary" id="review-upload" type="button" hidden>Review selected files</button>
+    <section id="upload-review" aria-label="Upload review" hidden>
+      <p id="upload-review-summary" role="status"></p>
+      <ul id="upload-review-files"></ul>
+    </section>
+    {{end}}
     <button class="btn primary" type="submit">Upload</button>
     <span id="upload-progress" class="htmx-indicator muted">Uploading…</span>
   </div>

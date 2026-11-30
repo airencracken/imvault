@@ -152,6 +152,9 @@ export async function checkUploadQueue(page, base) {
     const fetch = window.fetch;
     let requests = 0;
     window.fetch = function (url, options) {
+      if (url === '/upload/review') {
+        window.reviewPayload = [...options.body];
+      }
       if (options.body instanceof FormData && ++requests === 2) {
         return Promise.resolve(new Response('', {status: 429, headers: {'Retry-After': '1'}}));
       }
@@ -169,8 +172,18 @@ export async function checkUploadQueue(page, base) {
     const form = document.getElementById('upload-form');
     form.elements.files.files = files.files;
     form.elements.skip_duplicates.checked = true;
-    form.requestSubmit();
+    document.getElementById('review-upload').click();
   `);
+  await page.waitFor(`document.getElementById('upload-review-summary')?.textContent.includes('21 selected.')`);
+  assert.equal(await page.evaluate(`
+    return [...document.querySelectorAll('#upload-review-files li')]
+      .filter(item => item.textContent.includes('Duplicate within this selection')).length;
+  `), 20);
+  assert.deepEqual(await page.evaluate(`
+    return window.reviewPayload.map(([key, value]) =>
+      [key, key === 'sha256' ? /^[a-f0-9]{64}$/.test(value) : Boolean(value)]);
+  `), [['csrf_token', true], ['sha256', true]]);
+  await page.evaluate(`document.getElementById('upload-form').requestSubmit();`);
   await page.waitFor(`document.getElementById('upload-batch-status')?.textContent.includes('Paused after 1 of 2 batches')`);
   assert.equal(await page.evaluate(`return document.getElementById('file-input').files.length;`), 1);
   await page.evaluate(`document.getElementById('upload-form').requestSubmit();`);

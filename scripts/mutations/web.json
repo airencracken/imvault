@@ -1,5 +1,13 @@
 [
   {
+    "name": "upload review checks the current owner",
+    "file": "internal/store/files.go",
+    "before": "SELECT f.id FROM files f WHERE f.user_id=? AND f.sha256=? AND",
+    "after": "SELECT f.id FROM files f WHERE f.user_id<=? AND f.sha256=? AND",
+    "package": "./internal/web",
+    "run": "^TestUploadReviewOnlyReportsTheOwnersActiveFiles$"
+  },
+  {
     "name": "provider links only confirmed addresses",
     "file": "internal/web/handlers_oidc.go",
     "before": "\t\tif user.EmailVerified {",
