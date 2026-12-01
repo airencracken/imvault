@@ -1,6 +1,7 @@
 {{define "favorite_button"}}
 <form id="favorite-control" method="post" action="/f/{{.File.ID}}/favorite"
       hx-post="/f/{{.File.ID}}/favorite" hx-target="#favorite-control" hx-swap="outerHTML">
+  {{if .Back}}<input type="hidden" name="return_to" value="{{.Back}}">{{end}}
   <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
   <input type="hidden" name="favorite" value="{{if .Favorited}}0{{else}}1{{end}}">
   <button class="btn{{if .Favorited}} primary{{end}}" type="submit"

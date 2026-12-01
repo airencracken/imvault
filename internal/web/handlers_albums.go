@@ -192,6 +192,7 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 
 	removePath := albumPagePath("/a/"+album.Slug+"/files/%s/delete", page)
 	grid := s.grid(r, files, isOwner, false, removePath, "No photos or clips to show.")
+	grid.ReadingList = r.URL.RequestURI()
 	if !isOwner && canContribute {
 		// A contributor may take their own files out again, and only their own:
 		// removing somebody else's stays with the owner, which is where the

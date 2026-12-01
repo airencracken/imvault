@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/airencracken/comfylib/admin"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/suite"
 	"github.com/airencracken/comfylib/ui"
 	"html/template"
@@ -180,7 +181,7 @@ func templateFuncs() template.FuncMap {
 			}
 			return fileCard{
 				UploadOrigin:  view.UploadOrigin,
-				URL:           "/f/" + f.ID + view.DetailQuery,
+				URL:           navigation.Link("/f/"+f.ID+view.DetailQuery, navigation.Anchor(view.ReadingList, "file-"+f.ID)),
 				ShowTaken:     view.ShowTaken,
 				SelectionForm: view.SelectionForm,
 				File:          f,

@@ -79,6 +79,7 @@ type fileCard struct {
 type fileCardsView struct {
 	UploadOrigin  string
 	DetailQuery   string
+	ReadingList   string
 	ShowTaken     bool
 	SelectionForm string
 	base
@@ -302,11 +303,12 @@ type adminFilesView struct {
 type fileView struct {
 	OwnerProfile store.MemberProfile
 	base
-	Favorited    bool
-	File         *models.File
-	Gallery      galleryNavigation
-	Albums       []*models.Album
-	TagsFragment tagsFragmentView
+	Favorited       bool
+	File            *models.File
+	Gallery         galleryNavigation
+	Back, BackLabel string
+	Albums          []*models.Album
+	TagsFragment    tagsFragmentView
 	// ReportForm is present when the viewer may report this, which is a
 	// signed-in member looking at somebody else's upload.
 	ReportForm *reportFormView

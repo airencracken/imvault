@@ -5,6 +5,8 @@ package web
 import (
 	"net/http"
 
+	"github.com/airencracken/comfylib/navigation"
+
 	"imvault/internal/store"
 )
 
@@ -30,9 +32,11 @@ func (s *Server) handleFavorites(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
+	grid := s.feedGrid(r, files, "No favorites here yet. Open a photo and choose Favorite to save it here.")
+	grid.ReadingList = r.URL.RequestURI()
 	s.renderPage(w, r, http.StatusOK, "favorites", galleryView{
 		base:       s.base(r, "Your favorites"),
-		Grid:       s.feedGrid(r, files, "No favorites here yet. Open a photo and choose Favorite to save it here."),
+		Grid:       grid,
 		Query:      query,
 		Pagination: pg,
 	})
@@ -59,11 +63,12 @@ func (s *Server) handleFavorite(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "Your favorites couldn't be updated. Please try again.")
 		return
 	}
+	back, label := photoListReturn(navigation.Return(r.PostForm), file.ID)
 	if isHTMX(r) {
 		s.renderPartial(w, r, "favorite_button", fileView{
-			base: s.base(r, file.OriginalName), File: file, Favorited: favorite,
+			base: s.base(r, file.OriginalName), File: file, Favorited: favorite, Back: back, BackLabel: label,
 		})
 		return
 	}
-	http.Redirect(w, r, "/f/"+file.ID, http.StatusSeeOther)
+	http.Redirect(w, r, navigation.Link("/f/"+file.ID, back), http.StatusSeeOther)
 }

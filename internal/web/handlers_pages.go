@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/airencracken/comfylib/navigation"
+
 	"imvault/internal/models"
 	"imvault/internal/store"
 )
@@ -106,9 +108,11 @@ func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	grid := s.feedGrid(r, files, "Nothing has been shared yet.")
+	grid.ReadingList = r.URL.RequestURI()
 	s.renderPage(w, r, http.StatusOK, "recent", recentView{
 		base:       s.base(r, "Recent"),
-		Grid:       s.feedGrid(r, files, "Nothing has been shared yet."),
+		Grid:       grid,
 		Pagination: pg,
 	})
 }
@@ -138,6 +142,7 @@ func (s *Server) handleFilePage(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	view.Gallery = s.galleryNavigation(r, user, file)
+	view.Back, view.BackLabel = photoListReturn(navigation.Return(r.URL.Query()), file.ID)
 
 	if user != nil {
 		if file.UserID != nil {

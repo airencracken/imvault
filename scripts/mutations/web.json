@@ -1,5 +1,21 @@
 [
   {
+    "name": "photo returns point to the same tile",
+    "file": "internal/web/list_navigation.go",
+    "before": "u == nil || u.Fragment != \"file-\"+id",
+    "after": "u == nil",
+    "package": "./internal/web",
+    "run": "^TestPhotoReturnsToAlbumFavoritesAndRecent$"
+  },
+  {
+    "name": "photo details keep the originating listing",
+    "file": "internal/web/render.go",
+    "before": "navigation.Anchor(view.ReadingList, \"file-\"+f.ID)",
+    "after": "navigation.Anchor(view.ReadingList, \"missing\")",
+    "package": "./internal/web",
+    "run": "^TestPhotoReturnsToAlbumFavoritesAndRecent$"
+  },
+  {
     "name": "upload review checks the current owner",
     "file": "internal/store/files.go",
     "before": "SELECT f.id FROM files f WHERE f.user_id=? AND f.sha256=? AND",

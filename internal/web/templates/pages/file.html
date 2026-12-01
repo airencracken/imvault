@@ -1,4 +1,5 @@
 {{define "content"}}
+{{if .Back}}<p><a class="btn small" href="{{.Back}}">{{.BackLabel}}</a></p>{{end}}
 {{with .Gallery}}{{if .Back}}<nav class="gallery-navigation actions" aria-label="Gallery photos">
   <a class="btn small" href="{{.Back}}">Back to gallery</a>
   {{with .Previous}}<a class="btn small" href="{{.}}">Previous photo</a>{{end}}
