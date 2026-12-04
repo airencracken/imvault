@@ -22,7 +22,7 @@ import (
 // intended or leave a code alive indefinitely.
 const (
 	maxInviteUses         = 10000
-	maxInviteLifetimeDays = 3650
+	maxInviteLifetimeDays = invitation.MaxLifetimeDays
 
 	// A member trusted with invitations is trusted to bring in a few people,
 	// not to reopen registration. Their codes admit at most this many accounts
@@ -165,8 +165,8 @@ func (s *Server) renderInvitesPanel(w http.ResponseWriter, r *http.Request, form
 	if view.MaxUses == "" {
 		view.MaxUses = "1"
 	}
-	if view.Limited && view.ExpiresDays == "" {
-		view.ExpiresDays = strconv.Itoa(memberMaxInviteDays)
+	if view.ExpiresDays == "" && message == "" {
+		view.ExpiresDays = strconv.Itoa(invitation.DefaultLifetimeDays)
 	}
 	if isHTMX(r) {
 		s.renderPartial(w, r, "invites_panel", view)
@@ -194,11 +194,7 @@ func parseInviteForm(form inviteForm, limited bool) (maxUses int, expiresAt *tim
 	if problem != "" {
 		return 0, nil, problem
 	}
-	if days > 0 {
-		e := time.Now().UTC().AddDate(0, 0, days)
-		expiresAt = &e
-	}
-	return maxUses, expiresAt, ""
+	return maxUses, invitation.ExpiresAt(time.Now(), days), ""
 }
 
 // parseInviteUses reads the use limit: blank means one, and zero means no
@@ -220,25 +216,21 @@ func parseInviteUses(raw string, limited bool) (int, string) {
 }
 
 // parseInviteDays reads the lifetime in days. Blank means never for an
-// administrator and the longest allowed for a member; zero means never, which
-// only an administrator may ask for.
+// administrator and the default lifetime for a member. A member must set a
+// finite expiry inside the delegated bounds.
 func parseInviteDays(raw string, limited bool) (int, string) {
-	if raw == "" {
-		if limited {
-			return memberMaxInviteDays, ""
+	minDays, maxDays := 0, maxInviteLifetimeDays
+	if limited {
+		minDays, maxDays = 1, memberMaxInviteDays
+		if raw == "" {
+			return invitation.DefaultLifetimeDays, ""
 		}
-		return 0, ""
 	}
-	parsed, err := strconv.Atoi(raw)
-	switch {
-	case err != nil || parsed < 0:
-		return 0, "Expiry must be a whole number of days."
-	case limited && (parsed < 1 || parsed > memberMaxInviteDays):
-		return 0, fmt.Sprintf("Expiry must be between 1 and %d days.", memberMaxInviteDays)
-	case parsed > maxInviteLifetimeDays:
-		return maxInviteLifetimeDays, ""
+	days, err := invitation.ParseLifetimeDays(raw, minDays, maxDays)
+	if err != nil {
+		return 0, fmt.Sprintf("Expiry must be between %d and %d days.", minDays, maxDays)
 	}
-	return parsed, ""
+	return days, ""
 }
 
 // handleCreateInvite mints a code and reveals it once.
@@ -254,6 +246,9 @@ func (s *Server) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 		Label:       strings.TrimSpace(r.PostFormValue("label")),
 		MaxUses:     strings.TrimSpace(r.PostFormValue("max_uses")),
 		ExpiresDays: strings.TrimSpace(r.PostFormValue("expires_days")),
+	}
+	if !r.PostForm.Has("expires_days") {
+		form.ExpiresDays = strconv.Itoa(invitation.DefaultLifetimeDays)
 	}
 	maxUses, expiresAt, problem := parseInviteForm(form, !user.IsAdmin())
 	if problem != "" {

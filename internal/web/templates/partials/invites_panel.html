@@ -28,8 +28,8 @@
           </div>
           <div class="invitation-field">
             <label for="invite-days">Expires after (days)</label>
-            <input id="invite-days" name="expires_days" type="number" min="1" max="{{.MaxDaysCap}}" value="{{.ExpiresDays}}" {{if .Limited}}required{{else}}placeholder="Never"{{end}} aria-describedby="invite-days-help">
-            <p id="invite-days-help" class="muted">{{if .Limited}}1 to {{.MaxDaysCap}} days.{{else}}Leave blank for no expiry.{{end}}</p>
+            <input id="invite-days" name="expires_days" type="number" min="{{if .Limited}}1{{else}}0{{end}}" max="{{.MaxDaysCap}}" value="{{.ExpiresDays}}" {{if .Limited}}required{{else}}placeholder="Never"{{end}} aria-describedby="invite-days-help">
+            <p id="invite-days-help" class="muted">{{if .Limited}}1 to {{.MaxDaysCap}} days.{{else}}Blank or 0 for no expiry.{{end}}</p>
           </div>
         </div>
         <button class="btn primary" type="submit">Create invitation</button>

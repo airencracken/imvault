@@ -137,7 +137,8 @@ are left out; Imvault rebuilds them from the originals.
 
 Administrators issue invitation codes at `/admin/invites`, with an optional
 label, use limit and expiry. Each use admits one account. A blank use limit
-means one use; `0` means unlimited. A blank expiry means the code never expires.
+means one use; `0` means unlimited. The default expiry is seven days. Leave the
+expiry blank or enter `0` for an invitation that never expires.
 
 A valid invitation admits people even when registration is closed:
 
@@ -156,7 +157,7 @@ To let a member invite people, choose **Allow invites** for them under
 **Admin → Users**. They get a **can invite** badge and an **Invitations** link
 on their next page load. They can create, list and revoke their own codes at
 `/invites`. Each of their codes admits 1 to 25 accounts and lasts at most 30
-days, which is also the default. People they invite join as ordinary members
+days, with seven days as the default. People they invite join as ordinary members
 without invitation access.
 
 **Remove invite access** stops the member issuing codes and revokes their open

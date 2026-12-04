@@ -30,7 +30,7 @@ func TestMemberInvitationsAreCapped(t *testing.T) {
 		{"5", "31", true, "Expiry must be between 1 and 30 days."}, // over the lifetime cap
 		{"5", "0", true, "Expiry must be between 1 and 30 days."},  // never expiring
 		{"25", "30", false, ""},
-		{"1", "", false, ""}, // blank expiry defaults to the cap
+		{"1", "", false, ""}, // blank expiry uses a finite default for members
 		{"", "1", false, ""}, // blank uses defaults to one
 	} {
 		resp, page := member.post("/invites", url.Values{"max_uses": {tc.uses}, "expires_days": {tc.days}})
@@ -62,7 +62,7 @@ func TestMemberInvitationsAreCapped(t *testing.T) {
 
 	// The form says what the bounds are.
 	_, page := member.get("/invites")
-	if !strings.Contains(page, `max="25"`) || !strings.Contains(page, "1 to 30") {
+	if !strings.Contains(page, `max="25"`) || !strings.Contains(page, `max="30" value="7"`) || !strings.Contains(page, "1 to 30") {
 		t.Error("the member form does not state its bounds")
 	}
 }
@@ -73,7 +73,7 @@ func TestAdministratorInvitationsAreNotCapped(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(page, `aria-label="Invitation code"`) {
 		t.Fatalf("administrator unlimited invitation = %d: %s", resp.StatusCode, truncate(page))
 	}
-	if !strings.Contains(page, "0 for no limit") {
+	if !strings.Contains(page, "0 for no limit") || !strings.Contains(page, `min="0" max="3650" value="7"`) {
 		t.Error("the administrator form lost its unlimited option")
 	}
 }
