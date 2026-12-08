@@ -1,10 +1,9 @@
 {{define "content"}}
-{{if .Back}}<p><a class="btn small" href="{{.Back}}">{{.BackLabel}}</a></p>{{end}}
-{{with .Gallery}}{{if .Back}}<nav class="gallery-navigation actions" aria-label="Gallery photos">
-  <a class="btn small" href="{{.Back}}">Back to gallery</a>
-  {{with .Previous}}<a class="btn small" href="{{.}}">Previous photo</a>{{end}}
-  {{with .Next}}<a class="btn small" href="{{.}}">Next photo</a>{{end}}
-</nav>{{end}}{{end}}
+{{if .Gallery.Back}}{{with .Gallery}}<nav class="gallery-navigation actions" data-photo-navigation aria-label="Browse photos">
+  <a class="btn small" href="{{.Back}}">{{.BackLabel}}</a>
+  {{with .Previous}}<a class="btn small" rel="prev" aria-keyshortcuts="ArrowLeft" href="{{.}}">Previous photo</a>{{end}}
+  {{with .Next}}<a class="btn small" rel="next" aria-keyshortcuts="ArrowRight" href="{{.}}">Next photo</a>{{end}}
+</nav>{{end}}{{else if .Back}}<p><a class="btn small" href="{{.Back}}">{{.BackLabel}}</a></p>{{end}}
 <article class="detail">
   <div class="preview">
     {{if .File.IsVideo}}
@@ -168,7 +167,7 @@
       {{end}}
       <form method="post" action="/f/{{.File.ID}}/delete"{{if not (.File.OwnedBy .User.ID)}} data-confirm="Permanently delete this file?" data-confirm-detail="It can't be undone." data-confirm-action="Delete"{{end}}>
         <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-        <input type="hidden" name="next" value="/gallery">
+        <input type="hidden" name="next" value="{{if .DuplicateReview}}/duplicates{{else}}/gallery{{end}}">
         <button class="btn danger" type="submit">{{if .File.OwnedBy .User.ID}}Move to Trash{{else}}Permanently delete{{end}}</button>
       </form>
     </section>

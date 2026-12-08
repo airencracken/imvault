@@ -19,8 +19,12 @@ const SOURCE = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
 
 function loadBulkSelection() {
   const elements = {};
-  for (const id of ["bulk-tags", "bulk-count", "bulk-submit", "bulk-album", "bulk-visibility", "bulk-selection", "bulk-select-all", "bulk-clear", "bulk-album-select", "bulk-album-create", "bulk-album-title", "bulk-album-error", "bulk-panel"]) {
-    elements[id] = { listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; } };
+  for (const id of ["gallery-photos", "bulk-toggle", "bulk-tags", "bulk-count", "bulk-submit", "bulk-album", "bulk-visibility", "bulk-selection", "bulk-select-all", "bulk-clear", "bulk-album-select", "bulk-album-create", "bulk-album-title", "bulk-album-error", "bulk-panel"]) {
+    elements[id] = {
+      listeners: {}, dataset: {}, attributes: {},
+      addEventListener(name, fn) { this.listeners[name] = fn; },
+      setAttribute(name, value) { this.attributes[name] = value; },
+    };
   }
   elements["bulk-album-select"].value = "";
   elements["bulk-album-title"].value = "";
@@ -44,21 +48,29 @@ function loadBulkSelection() {
 
 test("bulk selection counts individual picks, selects the page and clears it", () => {
   const { elements, picks, listeners } = loadBulkSelection();
-  assert.equal(elements["bulk-selection"].hidden, false);
+  const toggle = elements["bulk-toggle"];
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle.attributes["aria-expanded"], "false");
+  assert.equal(elements["gallery-photos"].dataset.selecting, "false");
+  assert.equal(elements["bulk-selection"].hidden, true);
   assert.equal(elements["bulk-submit"].disabled, true);
   assert.equal(elements["bulk-album"].disabled, true);
   assert.equal(elements["bulk-visibility"].disabled, true);
   assert.equal(elements["bulk-count"].textContent, "0 selected");
   assert.equal(elements["bulk-panel"].hidden, true, "the organise panel waits for a selection");
+  toggle.listeners.click();
+  assert.equal(toggle.attributes["aria-expanded"], "true");
+  assert.equal(elements["gallery-photos"].dataset.selecting, "true");
+  assert.equal(elements["bulk-selection"].hidden, false);
   picks[0].checked = true;
   listeners.change();
   assert.equal(elements["bulk-count"].textContent, "1 selected");
   assert.equal(elements["bulk-panel"].hidden, false);
-  assert.equal(elements["bulk-panel"].open, true, "the first pick opens the panel");
-  elements["bulk-panel"].open = false;
+  assert.equal(elements["bulk-panel"].open, false, "selecting a photo leaves the form closed");
+  elements["bulk-panel"].open = true;
   picks[1].checked = true;
   listeners.change();
-  assert.equal(elements["bulk-panel"].open, false, "a panel closed by hand stays closed");
+  assert.equal(elements["bulk-panel"].open, true, "a panel opened by hand stays open");
   picks[1].checked = false;
   assert.equal(elements["bulk-submit"].disabled, false);
   assert.equal(elements["bulk-album"].disabled, false);
@@ -69,6 +81,13 @@ test("bulk selection counts individual picks, selects the page and clears it", (
   elements["bulk-clear"].listeners.click();
   assert.ok(picks.every((pick) => !pick.checked));
   assert.equal(elements["bulk-submit"].disabled, true);
+  elements["bulk-select-all"].listeners.click();
+  toggle.listeners.click();
+  assert.ok(picks.every((pick) => !pick.checked), "leaving selection mode clears the batch");
+  assert.equal(elements["bulk-panel"].open, false);
+  assert.equal(elements["bulk-panel"].hidden, true);
+  assert.equal(elements["bulk-selection"].hidden, true);
+  assert.equal(toggle.attributes["aria-expanded"], "false");
 });
 
 test("bulk selection handles browser restore, deleted cards and empty submission", () => {
@@ -76,6 +95,7 @@ test("bulk selection handles browser restore, deleted cards and empty submission
   picks[0].checked = true;
   windowListeners.pageshow();
   assert.equal(elements["bulk-count"].textContent, "1 selected");
+  assert.equal(elements["gallery-photos"].dataset.selecting, "true");
   let prevented = false;
   const event = { preventDefault() { prevented = true; } };
   elements["bulk-tags"].listeners.submit(event);
@@ -126,7 +146,7 @@ test("bulk album creation reveals its title and keeps selection when validation 
 
 // loadBehaviours runs app.js against a shim with the confirmation dialog and
 // returns the helpers it exposes on window.imvault.
-function loadBehaviours(extra) {
+function loadBehaviours(extra, querySelector = () => null) {
   const elements = {};
   const make = (props) => Object.assign({ hidden: false, textContent: "", listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; } }, props);
   const accept = make({});
@@ -143,6 +163,7 @@ function loadBehaviours(extra) {
   const listeners = {};
   const document = {
     getElementById: (id) => elements[id] || null,
+    querySelector,
     addEventListener: (name, fn) => { listeners[name] = fn; },
     body: { addEventListener() {} },
   };
@@ -150,6 +171,36 @@ function loadBehaviours(extra) {
   vm.runInNewContext(SOURCE, { document, window, setTimeout, navigator: {} });
   return { api: window.imvault, listeners, elements, dialog, accept };
 }
+
+test("photo arrows follow existing links and leave dialogs and editing alone", () => {
+  const clicks = [];
+  let modal = false;
+  const { listeners } = loadBehaviours({}, (selector) => {
+    if (selector === "dialog[open]") return modal ? {} : null;
+    if (selector === '[data-photo-navigation] a[rel="next"]') return { click: () => clicks.push("next") };
+    return null;
+  });
+  function key(properties) {
+    const event = {
+      key: "ArrowRight",
+      target: { closest: () => null },
+      preventDefault() { this.defaultPrevented = true; },
+      ...properties,
+    };
+    listeners.keydown(event);
+    return Boolean(event.defaultPrevented);
+  }
+  assert.equal(key(), true);
+  for (const input of [
+    { key: "ArrowLeft" }, { key: "Tab" }, { key: "constructor" }, { repeat: true },
+    { altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { isComposing: true },
+    { target: { closest: () => ({ tagName: "INPUT" }) } },
+    { target: { closest: () => ({ tagName: "VIDEO" }) } },
+  ]) assert.equal(key(input), false);
+  modal = true;
+  assert.equal(key(), false);
+  assert.deepEqual(clicks, ["next"]);
+});
 
 function attrs(map) {
   return (name) => (Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null);

@@ -1,0 +1,10 @@
+{{define "library_nav"}}
+<nav class="library-nav" aria-label="Browse library">
+  <a href="/gallery"{{if eq .CurrentPath "/gallery"}} aria-current="page"{{end}}>Photos &amp; clips</a>
+  <a href="/albums"{{if eq .CurrentPath "/albums"}} aria-current="page"{{end}}>Albums</a>
+  <a href="/favorites"{{if eq .CurrentPath "/favorites"}} aria-current="page"{{end}}>Favorites</a>
+  <a href="/tags"{{if eq .CurrentPath "/tags"}} aria-current="page"{{end}}>Tags</a>
+  <a href="/duplicates"{{if eq .CurrentPath "/duplicates"}} aria-current="page"{{end}}>Duplicates</a>
+  <a href="/trash"{{if eq .CurrentPath "/trash"}} aria-current="page"{{end}}>Trash</a>
+</nav>
+{{end}}

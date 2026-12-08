@@ -1,0 +1,24 @@
+{{define "content"}}
+{{if .Detail}}<p><a href="/duplicates">All duplicate uploads</a></p>{{end}}
+<header class="page-head"><h1>{{if .Detail}}{{.Count}} copies of the same upload{{else}}Duplicate uploads{{end}}</h1></header>
+{{if .Detail}}
+<p>Open a copy to review its albums, tags and sharing, or move it to Trash.</p>
+{{template "file_grid" .Grid}}
+{{else}}
+<p>Review uploads with identical originals. Copies can have different names, albums, tags and sharing settings.</p>
+{{if .Groups}}
+<div class="grid">
+  {{range .Groups}}
+  <article class="card">
+    <a class="thumb" href="/duplicates/{{.Example.ID}}" tabindex="-1" aria-hidden="true"><img src="{{.Example.ThumbURL}}" alt="" loading="lazy"></a>
+    <div class="caption">
+      <h2 class="name">{{.Example.OriginalName}}</h2>
+      <a href="/duplicates/{{.Example.ID}}" aria-label="Review {{.Copies}} copies of {{.Example.OriginalName}}">Review {{.Copies}} copies</a>
+    </div>
+  </article>
+  {{end}}
+</div>
+{{else}}<p class="empty">No duplicate uploads in your library.</p>{{end}}
+{{end}}
+{{template "pagination" .Pagination}}
+{{end}}

@@ -1,5 +1,16 @@
 # Organizing your library
 
+Open **Your gallery** from the main navigation. From there you can switch to
+albums, favorites, tags or Trash. **Shared** opens recent uploads you can see
+from across the site.
+
+Open **Duplicates** to find files you uploaded more than once. Choose a set to
+review the copies side by side. Imvault compares the original bytes, so an
+edited or re-encoded photo forms a separate upload. Open a copy to check its
+tags, album memberships and sharing before using **Move to Trash**. Imvault
+already shares stored originals between identical uploads, so removing one
+copy may leave disk usage unchanged.
+
 ## Browse by date taken
 
 Open **Your gallery** and choose **Date taken** under **Sort by**. Photos with
@@ -11,6 +22,14 @@ Date-taken results are grouped by month, with an **Unknown date taken**
 section for the rest. Open a photo from **Your gallery** to browse with
 **Previous photo** and **Next photo**. **Back to gallery** returns to the
 same page and filters.
+
+Albums also have **Previous photo** and **Next photo**. **Back to album** returns
+to the same photo in the album. With JavaScript enabled, the left and right arrow
+keys move between photos while you browse.
+
+From an album, open **Contact sheet** to print the visible thumbnails with
+their filenames or save the sheet as a PDF using your browser. Large albums
+have multiple sheets. The same album and file permissions apply.
 
 Dates come from the camera's recorded local time. Imvault does not guess a
 timezone or fill in the upload date. Screenshots, animations and clips often have
@@ -25,7 +44,7 @@ albums or the recent feed.
 
 ## Act on several photos
 
-Tick the checkboxes on gallery cards, then use **Organize selected photos**:
+Choose **Select photos**, check the items you want, then open **Organize selected photos**:
 
 - **Add tags** keeps existing tags.
 - **Add to album** keeps other album memberships. You can pick your own albums
@@ -34,8 +53,8 @@ Tick the checkboxes on gallery cards, then use **Organize selected photos**:
   Existing links follow the new setting. Making files public hides their camera
   details and location.
 
-Selection covers the current page. With JavaScript you also get **Select all on
-this page**, **Clear selection** and a count. Everything else works without it.
+Selection covers the current page. **Done selecting** clears your selection.
+Without JavaScript the checkboxes are always available on gallery cards.
 If any file in the batch can't be changed, nothing changes. You can bulk-organize
 only your own files, administrators included.
 
@@ -45,7 +64,7 @@ On a file you own, choose **Move to Trash**. Its page, downloads and shared link
 stop working at once, and it leaves galleries, albums, favorites and the recent
 feed. Copies people already downloaded are out of reach.
 
-Choose **Trash** beside the gallery title to see what you removed. **Restore**
+Choose **Trash** from the library navigation to see what you removed. **Restore**
 works for 30 days and brings back the sharing setting, tags, favorites and
 album memberships. Albums deleted in the meantime stay deleted. Nobody else,
 staff included, can see your Trash or restore for you.

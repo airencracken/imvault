@@ -6,6 +6,8 @@
  * here are the slate fallback for when no palette is set. */
 
 :root {
+  --print-paper: #fff;
+  --print-ink: #000;
   color-scheme: light dark;
 
   /* Shared tokens: slate, used when no palette applies. */
@@ -137,6 +139,7 @@ h2 { font-size: 1.05rem; margin: 0 0 .75rem; color: var(--text); }
 .nav a:hover { color: var(--text); text-decoration: none; }
 .nav a.btn { color: var(--text); }
 .nav a.btn.primary { color: var(--accent-fg); }
+.nav a[aria-current]:not(.btn) { color: var(--text); text-decoration: underline; text-underline-offset: .3em; }
 
 
 @media (max-width: 760px) {
@@ -242,7 +245,7 @@ label.link { cursor: pointer; }
 label { display: block; color: var(--muted); font-size: .88rem; }
 label.row { display: flex; align-items: center; }
 
-input[type="text"], input[type="password"], input[type="email"], input[type="url"], input:not([type]), select, textarea {
+input[type="text"], input[type="search"], input[type="password"], input[type="email"], input[type="url"], input:not([type]), select, textarea {
   display: block; width: 100%;
   margin-top: .3rem;
   padding: .5rem .7rem;
@@ -256,8 +259,8 @@ label.row > input[type="checkbox"] { margin: 0; width: auto; }
 input[readonly] { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.search { display: flex; gap: .5rem; align-items: center; }
-.search input { margin-top: 0; min-width: 220px; }
+.search { display: flex; gap: .5rem; align-items: center; min-width: 0; }
+.search input { margin-top: 0; min-width: 0; }
 
 /* A group of mutually exclusive choices, rendered as a stack of labelled rows
    rather than a bare radio list so the explanation travels with the option. */
@@ -378,6 +381,17 @@ fieldset.choices p.muted { margin: .4rem 0 0; font-size: .8rem; }
 }
 .page-link:hover { color: var(--text); text-decoration: none; }
 .page-link.current { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+
+.contact-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: 1rem; }
+.contact-photos figure { margin: 0; min-width: 0; break-inside: avoid; }
+.contact-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.contact-photos figcaption { padding-block: .3rem; overflow-wrap: anywhere; font-size: .85em; }
+@media print {
+  body:has(.contact-sheet) { color: var(--print-ink); background: var(--print-paper); }
+  body:has(.contact-sheet) :is(.topbar, .foot, .skip, .sheet-controls, .pager, .flash) { display: none; }
+  .page:has(.contact-sheet) { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .contact-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* ---------- chips ---------- */
 
@@ -552,10 +566,22 @@ details.file-edit > summary, details.bulk-panel > summary { color: var(--text); 
 details.file-edit h2 { font-size: .95rem; margin: 0; }
 details.file-edit > * + * { margin-top: 1rem; }
 
-/* One visible search row; sorting and dates wait behind a disclosure. */
+.library-nav {
+  display: flex; flex-wrap: wrap; gap: .15rem .35rem;
+  border-bottom: 1px solid var(--border); margin-block: 0 1.15rem;
+}
+.library-nav a {
+  display: inline-flex; align-items: center; min-height: 2.5rem;
+  padding: .3rem .65rem; border-bottom: 2px solid transparent;
+  color: var(--muted); font-size: .9rem; text-decoration: none;
+}
+.library-nav a:hover { color: var(--text); }
+.library-nav a[aria-current="page"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+
 .library-filters { margin-bottom: 1.25rem; }
-.search-row { display: flex; gap: .5rem; }
+.search-row { display: flex; align-items: stretch; gap: .5rem; }
 .search-row input { flex: 1; min-width: 0; margin: 0; }
+.library-filters .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .bulk-toolbar { margin-bottom: .75rem; }
 .bulk-panel { margin-bottom: 1.25rem; }
 .sharing-control { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -573,6 +599,7 @@ details.file-details p.muted { margin: .6rem 0 0; font-size: .8rem; }
 #bulk-tags { margin-bottom: 1rem; }
 #bulk-selection { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 #bulk-selection[hidden], #bulk-album-create[hidden] { display: none; }
+#gallery-photos[data-selecting="false"] .pick { display: none; }
 .card.selectable:has(input[name="files"]:checked) { outline: 2px solid var(--accent); }
 
 /* ---------- moderation ---------- */
@@ -789,7 +816,7 @@ main:focus { outline: none; }
 
 .gallery-group + .gallery-group { margin-block-start: 1.75rem; }
 .gallery-group h2 { margin-block: 0 .65rem; font-size: 1.1rem; }
-.gallery-navigation { margin-block-end: 1rem; }
+.gallery-navigation { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
 #bulk-panel[hidden] { display: none; }
 
 .upload-share-links { display: grid; gap: .45rem; margin-top: .75rem; }

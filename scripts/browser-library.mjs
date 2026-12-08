@@ -3,6 +3,80 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+export async function checkDuplicates(page, base, fileID) {
+  const copy = await page.evaluate(`
+    const original = await fetch('/f/${fileID}/raw');
+    const form = new FormData();
+    form.append('csrf_token', document.querySelector('meta[name="csrf-token"]').content);
+    form.append('visibility', 'private');
+    form.append('files', await original.blob(), 'second-copy.png');
+    const uploaded = await fetch('/upload', { method: 'POST', body: form, headers: { 'HX-Request': 'true' } });
+    return (await uploaded.text()).match(/id="file-([A-Za-z0-9]+)"/)?.[1];
+  `);
+  assert.ok(copy && copy !== fileID, 'The test uploaded a second copy');
+  await page.goto(base + '/gallery');
+  await page.evaluate(`document.querySelector('.library-nav a[href="/duplicates"]').click();`);
+  await page.waitFor(`location.pathname === '/duplicates'`);
+  await page.evaluate(`
+    [...document.querySelectorAll('.card .caption a')].find(a => a.textContent === 'Review 2 copies').click();
+  `);
+  await page.waitFor(`!!document.getElementById('file-${copy}') && !!document.getElementById('file-${fileID}')`);
+  await page.send('Emulation.setDeviceMetricsOverride', {width: 320, height: 900, deviceScaleFactor: 1, mobile: false});
+  assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'The review fits a small screen');
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  await page.evaluate(`document.querySelector('#file-${copy} .name').click();`);
+  await page.waitFor(`location.pathname === '/f/${copy}'`);
+  await page.evaluate(`document.querySelector('form[action$="/delete"] button').click();`);
+  await page.waitFor(`location.pathname === '/duplicates' && document.querySelector('.flash.ok')?.textContent.includes('Moved to Trash')`);
+  assert.equal(await page.evaluate(`return !!document.querySelector('.empty')?.textContent.includes('No duplicate uploads');`), true);
+}
+
+export async function checkAlbumNavigation(page, base, photos) {
+  const albumPath = await page.evaluate(`
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const album = new URLSearchParams({ csrf_token: csrf, title: 'Album browsing', visibility: 'private', access: 'owner' });
+    const opened = await fetch('/albums', { method: 'POST', body: album });
+    const path = new URL(opened.url).pathname;
+    const add = new URLSearchParams({ csrf_token: csrf });
+    for (const id of ${JSON.stringify(photos)}) add.append('files', id);
+    const result = await fetch(path + '/files', { method: 'POST', body: add });
+    if (!result.ok) throw new Error('Album files could not be added');
+    return path;
+  `);
+  await page.goto(base + albumPath + '?view=contact-sheet');
+  assert.equal(await page.evaluate('return document.querySelectorAll(".contact-photos figure").length;'), 2);
+  await page.send('Emulation.setEmulatedMedia', { media: 'print' });
+  try {
+    assert.equal(await page.evaluate('return getComputedStyle(document.querySelector(".topbar")).display;'), 'none');
+    assert.equal(await page.evaluate('return getComputedStyle(document.querySelector(".contact-photos")).display;'), 'grid');
+  } finally {
+    await page.send('Emulation.setEmulatedMedia', { media: '' });
+  }
+  for (const enabled of [true, false]) {
+    await page.send('Emulation.setScriptExecutionDisabled', { value: !enabled });
+    try {
+      await page.goto(base + albumPath);
+      const links = await page.evaluate(`return [...document.querySelectorAll('.album-media .thumb')].map(link => link.href);`);
+      assert.equal(links.length, 2, 'Album fixture should have two photos');
+      await page.goto(links[0]);
+      assert.equal(await page.evaluate(`return document.querySelector('[data-photo-navigation] a[rel="next"]').href;`), links[1]);
+      if (enabled) {
+        await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight' });
+        await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight' });
+      } else {
+        await page.evaluate(`document.querySelector('[data-photo-navigation] a[rel="next"]').click();`);
+      }
+      await page.waitFor(`location.href === ${JSON.stringify(links[1])}`);
+      assert.equal(await page.evaluate(`return document.querySelector('[data-photo-navigation] a[rel="prev"]').href;`), links[0]);
+      const row = new URL(new URL(links[1]).searchParams.get('return_to'), base).hash;
+      await page.evaluate(`document.querySelector('[data-photo-navigation] a').click();`);
+      await page.waitFor(`location.hash === ${JSON.stringify(row)} && !!document.querySelector(':target')`);
+    } finally {
+      await page.send('Emulation.setScriptExecutionDisabled', { value: false });
+    }
+  }
+}
+
 async function checkBulkAlbumCreation(page, base, photoID, enabled) {
   const title = enabled ? 'Bulk browser album with scripts' : 'Bulk browser album without scripts';
   if (enabled) {
@@ -10,7 +84,7 @@ async function checkBulkAlbumCreation(page, base, photoID, enabled) {
   }
   await page.evaluate(`
     document.querySelector('input[name="files"][value="${photoID}"]').click();
-    // Without scripts the organise panel stays collapsed until opened by hand.
+    if (document.querySelector('#bulk-panel').open) throw new Error('Picking a photo should leave the form closed');
     document.querySelector('#bulk-panel').open = true;
     const select = document.querySelector('#bulk-album-select');
     select.value = 'new';
@@ -66,6 +140,13 @@ export async function checkLibrary(page, base, photoID) {
     await page.send('Emulation.setScriptExecutionDisabled', {value: !enabled});
     try {
       await page.goto(base + '/gallery?sort=taken&year=unknown');
+      if (enabled) {
+        await page.waitFor(`!document.querySelector('#bulk-toggle').hidden`);
+        assert.equal(await page.evaluate(`return getComputedStyle(document.querySelector('#gallery-photos .pick')).display;`), 'none');
+        await page.evaluate(`document.querySelector('#bulk-toggle').click();`);
+        assert.equal(await page.evaluate(`return document.querySelector('#bulk-toggle').getAttribute('aria-expanded');`), 'true');
+      }
+      assert.notEqual(await page.evaluate(`return getComputedStyle(document.querySelector('#gallery-photos .pick')).display;`), 'none');
       await checkBulkAlbumCreation(page, base, photoID, enabled);
       await page.evaluate(`document.querySelector('input[name="files"][value="${photoID}"]').click();`);
       if (enabled) {
@@ -74,6 +155,7 @@ export async function checkLibrary(page, base, photoID) {
       }
       await page.evaluate(`
         const form = document.querySelector('#bulk-tags');
+        form.closest('details').open = true;
         form.elements.album.selectedIndex = [...form.elements.album.options].findIndex(o => o.textContent === 'Library browser album');
         document.querySelector('#bulk-album').click();
       `);
@@ -89,6 +171,7 @@ export async function checkLibrary(page, base, photoID) {
       await page.goto(base + '/gallery?sort=taken&year=unknown');
       await page.evaluate(`
         document.querySelector('input[name="files"][value="${photoID}"]').click();
+        document.querySelector('#bulk-panel').open = true;
         document.querySelector('select[name="visibility"]').value = 'private';
         document.querySelector('#bulk-visibility').click();
       `);

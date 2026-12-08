@@ -208,6 +208,8 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /gallery/tags", s.requireUser(s.handleBulkTags))
 	mux.HandleFunc("POST /gallery/{action}", s.requireUser(s.handleBulkLibrary))
 	mux.HandleFunc("GET /trash", s.requireUser(s.handleTrash))
+	mux.HandleFunc("GET /duplicates", s.requireUser(s.handleDuplicateReview))
+	mux.HandleFunc("GET /duplicates/{id}", s.requireUser(s.handleDuplicateReview))
 	mux.HandleFunc("GET /trash/{id}/thumb", s.requireUser(s.handleTrashThumb))
 	mux.HandleFunc("POST /trash/{id}/restore", s.requireUser(s.handleTrashRestore))
 	mux.HandleFunc("POST /trash/{id}/purge", s.requireUser(s.handleTrashPurge))

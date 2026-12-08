@@ -9,6 +9,35 @@ import (
 	"testing"
 )
 
+func TestLibraryNavigationAndSearchStates(t *testing.T) {
+	h := newLibraryHarness(t, nil)
+	user := h.seedUser("reader")
+	member := h.sessionFor(t, user.ID)
+	for _, path := range []string{"/recent", "/gallery", "/albums", "/favorites", "/tags", "/duplicates", "/trash"} {
+		t.Run(path, func(t *testing.T) {
+			resp, page := member.get(path)
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("page returned %d", resp.StatusCode)
+			}
+			if !strings.Contains(page, `aria-label="Browse library"`) ||
+				!strings.Contains(page, `href="`+path+`" aria-current="page"`) ||
+				!strings.Contains(page, `>Your gallery</a>`) {
+				t.Fatal("library navigation has no labeled current page or direct gallery link")
+			}
+		})
+	}
+	_, empty := member.get("/gallery")
+	if !strings.Contains(empty, "You have not uploaded anything yet.") || strings.Contains(empty, `id="bulk-toggle"`) {
+		t.Fatal("empty gallery should show its empty state without selection controls")
+	}
+	_, filtered := member.get("/gallery?q=missing%26%22%3Cphoto%3E")
+	if !strings.Contains(filtered, "No photos or clips match these filters.") ||
+		strings.Contains(filtered, "You have not uploaded anything yet.") ||
+		!strings.Contains(filtered, `value="missing&amp;&#34;&lt;photo&gt;"`) {
+		t.Fatal("filtered gallery should show a distinct empty state and escape the search field")
+	}
+}
+
 func TestGalleryPutsContentBeforeForms(t *testing.T) {
 	h := newHarness(t)
 	alice := h.seedUser("alice")
@@ -26,6 +55,10 @@ func TestGalleryPutsContentBeforeForms(t *testing.T) {
 	form := strings.Index(page, `<form id="bulk-tags"`)
 	if form < panel {
 		t.Fatal("the organise form is not inside its disclosure")
+	}
+	if !strings.Contains(page, `id="bulk-toggle" type="button" aria-expanded="false"`) ||
+		!strings.Contains(page, `id="gallery-photos">`) {
+		t.Fatal("gallery does not have a separate progressive selection control")
 	}
 	// The search row stays visible; sorting and dates wait behind a disclosure.
 	search := strings.Index(page, `id="gallery-search"`)

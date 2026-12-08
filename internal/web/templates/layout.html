@@ -27,13 +27,8 @@
     <nav class="nav" aria-label="Main navigation">
       {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .IsAuthed}}
-      <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Recent</a>
-      <details class="comfy-menu"><summary>Library</summary><div class="comfy-menu-panel">
-        <a href="/gallery"{{if eq .CurrentPath "/gallery"}} aria-current="page"{{end}}>Your gallery</a>
-        <a href="/favorites"{{if eq .CurrentPath "/favorites"}} aria-current="page"{{end}}>Favorites</a>
-        <a href="/albums"{{if eq .CurrentPath "/albums"}} aria-current="page"{{end}}>Albums</a>
-        <a href="/tags"{{if eq .CurrentPath "/tags"}} aria-current="page"{{end}}>Tags</a>
-      </div></details>
+      <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Shared</a>
+      <a href="/gallery"{{if eq .CurrentPath "/gallery" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
       <a class="btn small primary" href="/upload"{{if eq .CurrentPath "/upload"}} aria-current="page"{{end}}>Upload</a>
       <details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
         {{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
@@ -60,6 +55,9 @@
     {{block "page_notices" .}}
       {{if .Notice}}<p class="flash ok">{{.Notice}}</p>{{end}}
       {{if .Error}}<p class="flash err">{{.Error}}</p>{{end}}
+    {{end}}
+    {{if and .IsAuthed (eq .CurrentPath "/gallery" "/favorites" "/albums" "/tags" "/duplicates" "/trash" "/recent")}}
+      {{template "library_nav" .}}
     {{end}}
     {{template "content" .}}
   </main>

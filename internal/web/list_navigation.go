@@ -6,6 +6,7 @@ import (
 )
 
 var albumListPath = regexp.MustCompile(`^/a/[a-z0-9][a-z0-9-]*$`)
+var duplicateListPath = regexp.MustCompile(`^/duplicates/[a-z0-9][a-z0-9-]*$`)
 
 func photoListReturn(u *url.URL, id string) (back, label string) {
 	if u == nil || u.Fragment != "file-"+id {
@@ -18,6 +19,8 @@ func photoListReturn(u *url.URL, id string) (back, label string) {
 		label = "Back to recent photos"
 	case albumListPath.MatchString(u.Path):
 		label = "Back to album"
+	case duplicateListPath.MatchString(u.Path):
+		label = "Back to duplicate uploads"
 	default:
 		return "", ""
 	}

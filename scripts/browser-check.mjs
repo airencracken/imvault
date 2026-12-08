@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkThemes } from "./browser-themes.mjs";
 import { checkPhotoRotation } from "./browser-rotation.mjs";
-import { checkLibrary, checkUploadQueue } from "./browser-library.mjs";
+import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkUploadQueue } from "./browser-library.mjs";
 import { checkAlbumLayout, checkSharedAlbumCard } from "./browser-albums.mjs";
 import { checkVersionDisplay } from "./browser-version.mjs";
 import { checkAvatars } from "./browser-avatars.mjs";
@@ -252,10 +252,12 @@ async function main() {
     record("sign-in and invitation acceptance use compact forms on mobile and desktop", true);
     await signIn(page, base, "boss");
     await page.goto(`${base}/gallery`);
+    await page.evaluate(`document.querySelector('.comfy-account').open = true;`);
     for (const width of [320, 390, 768]) {
       await page.send("Emulation.setDeviceMetricsOverride", {
         width, height: 844, deviceScaleFactor: 1, mobile: false,
       });
+      await page.waitFor(`innerWidth === ${width}`);
       record(`the signed-in theme switch fits at ${width}px`, await page.evaluate(`
         const picker = document.querySelector('[data-theme-select]');
         const bounds = picker.getBoundingClientRect();
@@ -263,6 +265,7 @@ async function main() {
           bounds.left >= 0 && bounds.right <= innerWidth;
       `));
     }
+    await page.evaluate(`document.querySelector('.comfy-account').open = false;`);
     await page.send("Emulation.clearDeviceMetricsOverride");
 
     await checkInvitations(page, base);
@@ -396,10 +399,16 @@ async function main() {
 
     await page.goto(`${base}/f/${fileID}`);
 
-    await checkPhotoRotation(page, base);
+    await checkDuplicates(page, base, fileID);
+    record("duplicate review opens both copies and returns after Trash", true);
+    await page.goto(`${base}/f/${fileID}`);
+
+    const rotatedPhoto = await checkPhotoRotation(page, base);
     record("photo rotation, reset and mobile controls work with and without JavaScript", true);
     await checkLibrary(page, base, fileID);
     record("gallery bulk actions, Trash, restoration and permanent deletion work on mobile and without JavaScript", true);
+    await checkAlbumNavigation(page, base, [fileID, rotatedPhoto]);
+    record("album photos retain their place through keyboard and plain HTML navigation", true);
     await checkUploadQueue(page, base);
     record("the upload queue batches a large selection, skips duplicates, and copies links", true);
     await page.goto(`${base}/f/${fileID}`);
@@ -423,6 +432,7 @@ async function main() {
     // Selection checkboxes live outside the form to avoid nesting card delete
     // forms. Verify that an actual browser submits those associated controls.
     await page.evaluate(`
+      document.getElementById('bulk-toggle').click();
       document.getElementById('bulk-select-all').click();
     `);
     record("gallery selects photos with a live count", await page.evaluate(`

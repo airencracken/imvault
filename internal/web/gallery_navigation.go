@@ -7,7 +7,10 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
+
+	"github.com/airencracken/comfylib/navigation"
 
 	"imvault/internal/models"
 	"imvault/internal/store"
@@ -41,9 +44,10 @@ func groupGallery(grid fileCardsView, dates libraryDates) []galleryGroup {
 }
 
 type galleryNavigation struct {
-	Back     string
-	Previous string
-	Next     string
+	Back      string
+	BackLabel string
+	Previous  string
+	Next      string
 }
 
 func galleryQuery(search string, dates libraryDates, page int, detail bool) url.Values {
@@ -76,31 +80,69 @@ func (s *Server) galleryNavigation(r *http.Request, user *models.User, file *mod
 	if err != nil {
 		return galleryNavigation{}
 	}
-	start := (page - 1) * defaultPageSize
-	filter.Offset = max(0, start-1)
-	filter.Limit = defaultPageSize + 2
-	files, err := s.store.ListFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Warn("gallery: file navigation", "error", err)
-		return galleryNavigation{}
-	}
-
 	back := galleryQuery(filter.Search, dates, page, false).Encode()
-	nav := galleryNavigation{Back: "/gallery?" + back + "#file-" + file.ID}
-	for index, match := range files {
-		if match.ID == file.ID {
-			nav.Previous = galleryNeighbor(files, index-1, filter, dates)
-			nav.Next = galleryNeighbor(files, index+1, filter, dates)
-			break
-		}
-	}
+	nav := galleryNavigation{Back: "/gallery?" + back + "#file-" + file.ID, BackLabel: "Back to gallery"}
+	nav.Previous, nav.Next = s.photoNeighbors(r, file.ID, page, filter, func(id string, page int) string {
+		return "/f/" + id + "?" + galleryQuery(filter.Search, dates, page, true).Encode()
+	})
 	return nav
 }
 
-func galleryNeighbor(files []*models.File, index int, filter store.FileQuery, dates libraryDates) string {
-	if index < 0 || index >= len(files) {
-		return ""
+func albumFilesForViewer(albumID int64, user *models.User) store.FileQuery {
+	filter := store.FileQuery{AlbumID: &albumID}
+	if user == nil {
+		filter.PublicOnly = true
+	} else {
+		filter.VisibleTo = &user.ID
 	}
-	page := (filter.Offset+index)/defaultPageSize + 1
-	return "/f/" + files[index].ID + "?" + galleryQuery(filter.Search, dates, page, true).Encode()
+	return filter
+}
+
+func (s *Server) albumNavigation(r *http.Request, user *models.User, file *models.File, back *url.URL) galleryNavigation {
+	if back == nil || back.Fragment != "file-"+file.ID || !albumListPath.MatchString(back.Path) {
+		return galleryNavigation{}
+	}
+	page := 1
+	if pages, ok := back.Query()["page"]; ok {
+		var err error
+		if len(pages) != 1 {
+			return galleryNavigation{}
+		}
+		page, err = strconv.Atoi(pages[0])
+		if err != nil || page < 1 || page > math.MaxInt/defaultPageSize {
+			return galleryNavigation{}
+		}
+	}
+	album, err := s.store.AlbumBySlug(r.Context(), strings.TrimPrefix(back.Path, "/a/"))
+	if err != nil || !canViewAlbum(user, album) {
+		return galleryNavigation{}
+	}
+	nav := galleryNavigation{Back: back.String(), BackLabel: "Back to album"}
+	nav.Previous, nav.Next = s.photoNeighbors(r, file.ID, page, albumFilesForViewer(album.ID, user), func(id string, page int) string {
+		target := navigation.Anchor(albumPagePath(back.Path, page), "file-"+id)
+		return navigation.Link("/f/"+id, target)
+	})
+	return nav
+}
+
+func (s *Server) photoNeighbors(r *http.Request, id string, page int, filter store.FileQuery, link func(string, int) string) (previous, next string) {
+	filter.Offset = max(0, (page-1)*defaultPageSize-1)
+	filter.Limit = defaultPageSize + 2
+	files, err := s.store.ListFiles(r.Context(), filter)
+	if err != nil {
+		s.log.Warn("photo navigation", "error", err)
+		return "", ""
+	}
+	neighbor := func(index int) string {
+		if index < 0 || index >= len(files) {
+			return ""
+		}
+		return link(files[index].ID, (filter.Offset+index)/defaultPageSize+1)
+	}
+	for index, match := range files {
+		if match.ID == id {
+			return neighbor(index - 1), neighbor(index + 1)
+		}
+	}
+	return "", ""
 }

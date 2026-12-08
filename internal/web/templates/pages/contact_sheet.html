@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="contact-sheet" aria-labelledby="sheet-title">
+  <p class="sheet-controls"><a href="{{.Back}}">Back to album</a></p>
+  <h1 id="sheet-title">{{.Album.Title}}</h1>
+  {{if .Files}}
+    <p class="sheet-controls">Use your browser’s Print command to print this sheet or save it as a PDF.</p>
+    {{if gt .Pagination.TotalPages 1}}<p>Sheet {{.Pagination.Page}} of {{.Pagination.TotalPages}}</p>{{end}}
+    <div class="contact-photos">
+    {{range .Files}}
+      <figure>
+        <img src="{{.ThumbURL}}" alt="">
+        <figcaption>{{.OriginalName}}{{if .IsVideo}} · Video{{end}}</figcaption>
+      </figure>
+    {{end}}
+    </div>
+  {{else}}<p>No photos or clips on this sheet.</p>{{end}}
+  {{template "pagination" .Pagination}}
+</section>
+{{end}}

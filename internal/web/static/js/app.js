@@ -8,6 +8,19 @@
   var count = document.getElementById("file-count");
   var form = document.getElementById("upload-form");
 
+  document.addEventListener("keydown", function (event) {
+    var direction = event.key === "ArrowLeft" ? "prev" : event.key === "ArrowRight" ? "next" : "";
+    if (!direction || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest?.("input, textarea, select, button, video, audio, [contenteditable]")) return;
+    if (document.querySelector("dialog[open]")) return;
+    var link = document.querySelector('[data-photo-navigation] a[rel="' + direction + '"]');
+    if (link) {
+      event.preventDefault();
+      link.click();
+    }
+  });
+
   var bulkForm = document.getElementById("bulk-tags");
   if (bulkForm) {
     var bulkCount = document.getElementById("bulk-count");
@@ -16,21 +29,27 @@
     var albumCreate = document.getElementById("bulk-album-create");
     var albumTitle = document.getElementById("bulk-album-title");
     var albumError = document.getElementById("bulk-album-error");
-    // The organise panel stays out of the way until something is ticked.
-    // Without this script it renders collapsed and still works.
+    var bulkToggle = document.getElementById("bulk-toggle");
+    var bulkToolbar = document.getElementById("bulk-selection");
+    var photos = document.getElementById("gallery-photos");
     var bulkPanel = document.getElementById("bulk-panel");
-    var lastSelected = 0;
+    var selecting = false;
     function picks() {
       return Array.prototype.slice.call(document.querySelectorAll('input[name="files"][form="bulk-tags"]'));
+    }
+    function showSelection(active) {
+      selecting = active;
+      photos.dataset.selecting = String(active);
+      bulkToolbar.hidden = !active;
+      bulkToggle.setAttribute("aria-expanded", String(active));
+      bulkToggle.textContent = active ? "Done selecting" : "Select photos";
     }
     function updateSelection() {
       var selected = picks().filter(function (pick) { return pick.checked; }).length;
       bulkCount.textContent = selected + " selected";
-      if (bulkPanel) {
-        bulkPanel.hidden = selected === 0;
-        if (selected > 0 && lastSelected === 0) bulkPanel.open = true;
-      }
-      lastSelected = selected;
+      if (selected && !selecting) showSelection(true);
+      bulkPanel.hidden = selected === 0;
+      if (!selected) bulkPanel.open = false;
       bulkSubmit.disabled = selected === 0;
       ["bulk-album", "bulk-visibility"].forEach(function (id) {
         var button = document.getElementById(id);
@@ -47,7 +66,12 @@
       picks().forEach(function (pick) { pick.checked = checked; });
       updateSelection();
     }
-    document.getElementById("bulk-selection").hidden = false;
+    bulkToggle.addEventListener("click", function () {
+      if (selecting) selectPage(false);
+      showSelection(!selecting);
+    });
+    showSelection(false);
+    bulkToggle.hidden = false;
     document.getElementById("bulk-select-all").addEventListener("click", function () { selectPage(true); });
     document.getElementById("bulk-clear").addEventListener("click", function () { selectPage(false); });
     document.addEventListener("change", updateSelection);

@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"imvault/internal/models"
 	"imvault/internal/store"
+	"strconv"
 )
 
 // base is embedded in every page/view struct so the layout always has what it
@@ -108,6 +109,10 @@ type paginationView struct {
 // HasPrev / HasNext drive the pager markup.
 func (p paginationView) HasPrev() bool { return p.Page > 1 }
 func (p paginationView) HasNext() bool { return p.Page < p.TotalPages }
+
+func (p paginationView) PageURL(n int) string {
+	return "?" + p.BaseQuery + "page=" + strconv.Itoa(n)
+}
 
 // Pages returns the page numbers to render in the pager.
 func (p paginationView) Pages() []int {
@@ -307,6 +312,7 @@ type fileView struct {
 	File            *models.File
 	Gallery         galleryNavigation
 	Back, BackLabel string
+	DuplicateReview bool
 	Albums          []*models.Album
 	TagsFragment    tagsFragmentView
 	// ReportForm is present when the viewer may report this, which is a

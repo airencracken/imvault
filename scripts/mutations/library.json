@@ -1,5 +1,37 @@
 [
   {
+    "name": "the contact sheet pager keeps its view filter",
+    "file": "internal/web/views.go",
+    "before": "return \"?\" + p.BaseQuery + \"page=\" + strconv.Itoa(n)",
+    "after": "return \"?page=\" + strconv.Itoa(n)",
+    "package": "./internal/web",
+    "run": "^TestAlbumContactSheetPreservesPermissionsAndPagination$"
+  },
+  {
+    "name": "duplicate review limits the overview to the signed-in library",
+    "file": "internal/store/duplicate_review.go",
+    "before": "FROM files f WHERE f.user_id=? AND ` + expiryClause",
+    "after": "FROM files f WHERE f.user_id>=? AND ` + expiryClause",
+    "package": "./internal/web",
+    "run": "^TestDuplicateReviewKeepsLibraryBoundaries$"
+  },
+  {
+    "name": "neighboring album photos respect album visibility",
+    "file": "internal/web/gallery_navigation.go",
+    "before": "err != nil || !canViewAlbum(user, album)",
+    "after": "err != nil",
+    "package": "./internal/web",
+    "run": "^TestAlbumPhotoNavigationPaginatesAndRespectsVisibility$"
+  },
+  {
+    "name": "keep the filtered gallery empty state distinct",
+    "file": "internal/web/handlers_pages.go",
+    "before": "if query != \"\" || dates.Year != \"\" {",
+    "after": "if dates.Year != \"\" {",
+    "package": "./internal/web",
+    "run": "^TestLibraryNavigationAndSearchStates$"
+  },
+  {
     "name": "album pages skip files already shown on earlier pages",
     "file": "internal/web/handlers_albums.go",
     "before": "filter.Offset = (page - 1) * defaultPageSize",

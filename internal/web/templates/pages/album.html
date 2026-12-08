@@ -36,6 +36,7 @@
   {{end}}
 
   <section class="album-media" aria-label="Album files">
+    {{if .Grid.Files}}<p><a href="?view=contact-sheet{{if .Pagination.HasPrev}}&amp;page={{.Pagination.Page}}{{end}}">Contact sheet</a></p>{{end}}
     {{template "file_grid" .Grid}}
     {{template "pagination" .Pagination}}
   </section>

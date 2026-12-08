@@ -165,13 +165,7 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 
 	// The album gates the page; each file is still listed at its own level, so
 	// a private file in a shared album stays private to its owner.
-	albumID := album.ID
-	filter := store.FileQuery{AlbumID: &albumID}
-	if user != nil {
-		filter.VisibleTo = &user.ID
-	} else {
-		filter.PublicOnly = true
-	}
+	filter := albumFilesForViewer(album.ID, user)
 
 	total, err := s.store.CountFiles(r.Context(), filter)
 	if err != nil {
@@ -189,10 +183,18 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
+	if r.URL.Query().Get("view") == "contact-sheet" {
+		noStore(w)
+		s.renderPage(w, r, http.StatusOK, "contact_sheet", contactSheetView{
+			base: s.base(r, album.Title+" contact sheet"), Album: album, Files: files,
+			Pagination: pager, Back: albumPagePath("/a/"+album.Slug, page),
+		})
+		return
+	}
 
 	removePath := albumPagePath("/a/"+album.Slug+"/files/%s/delete", page)
 	grid := s.grid(r, files, isOwner, false, removePath, "No photos or clips to show.")
-	grid.ReadingList = r.URL.RequestURI()
+	grid.ReadingList = albumPagePath("/a/"+album.Slug, page)
 	if !isOwner && canContribute {
 		// A contributor may take their own files out again, and only their own:
 		// removing somebody else's stays with the owner, which is where the

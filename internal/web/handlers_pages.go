@@ -52,7 +52,11 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	grid := s.grid(r, files, true, true, "", "You have not uploaded anything yet.")
+	empty := "You have not uploaded anything yet."
+	if query != "" || dates.Year != "" {
+		empty = "No photos or clips match these filters."
+	}
+	grid := s.grid(r, files, true, true, "", empty)
 	grid.SelectionForm = "bulk-tags"
 	grid.ShowTaken = true
 	grid.DetailQuery = "?" + galleryQuery(query, dates, page, true).Encode()
@@ -111,7 +115,7 @@ func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 	grid := s.feedGrid(r, files, "Nothing has been shared yet.")
 	grid.ReadingList = r.URL.RequestURI()
 	s.renderPage(w, r, http.StatusOK, "recent", recentView{
-		base:       s.base(r, "Recent"),
+		base:       s.base(r, "Recently shared"),
 		Grid:       grid,
 		Pagination: pg,
 	})
@@ -142,7 +146,12 @@ func (s *Server) handleFilePage(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	view.Gallery = s.galleryNavigation(r, user, file)
-	view.Back, view.BackLabel = photoListReturn(navigation.Return(r.URL.Query()), file.ID)
+	origin := navigation.Return(r.URL.Query())
+	if view.Gallery.Back == "" {
+		view.Gallery = s.albumNavigation(r, user, file, origin)
+	}
+	view.Back, view.BackLabel = photoListReturn(origin, file.ID)
+	view.DuplicateReview = ownsFile(user, file) && view.Back != "" && duplicateListPath.MatchString(origin.Path)
 
 	if user != nil {
 		if file.UserID != nil {

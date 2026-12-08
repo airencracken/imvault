@@ -63,4 +63,5 @@ export async function checkPhotoRotation(page, base) {
     return btoa(String.fromCharCode(...data));
   `);
   assert.equal(originalBytes, uploaded.source, 'turns changed the original');
+  return uploaded.id;
 }
