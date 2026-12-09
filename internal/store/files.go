@@ -164,6 +164,10 @@ type FileQuery struct {
 	// public, everything shared with members, and its own. It composes with
 	// the other filters.
 	VisibleTo *int64
+	// SharedBy restricts results to what a share link made by this account may
+	// show: its own files and anything public. It is for share-link guests
+	// and wins over VisibleTo and PublicOnly.
+	SharedBy *int64
 	// AlbumID restricts results to members of an album.
 	AlbumID *int64
 	// OutsideAlbumID excludes files already in an album before pagination.
@@ -218,6 +222,9 @@ func (q FileQuery) where() (string, []any) {
 
 	// Visibility: an explicit viewer scope wins over the level shorthands.
 	switch {
+	case q.SharedBy != nil:
+		clauses = append(clauses, `(f.user_id = ? OR f.visibility = 'public')`)
+		args = append(args, *q.SharedBy)
 	case q.VisibleTo != nil:
 		clause, extra := visibilityClause("f", q.VisibleTo)
 		clauses = append(clauses, clause)

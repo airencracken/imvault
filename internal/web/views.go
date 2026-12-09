@@ -365,6 +365,8 @@ type albumView struct {
 	Available     fileCardsView
 	Levels        []models.Visibility
 	Access        []models.AlbumAccess
+	// Links is the share link panel, for whoever may administer the album.
+	Links *albumLinksView
 }
 
 type albumsView struct {
@@ -379,7 +381,6 @@ type albumsView struct {
 	Levels []models.Visibility
 	Access []models.AlbumAccess
 }
-
 
 // reportFormView backs the report control on a file or album page.
 type reportFormView struct {

@@ -10,6 +10,7 @@ What Imvault protects, and what it leaves to you. Read
 | Passwords | bcrypt |
 | Session tokens | SHA-256 digest of a 256-bit random token |
 | API keys | SHA-256 digest, found by a public prefix |
+| Album share links | SHA-256 digest, found by a public prefix |
 | Password reset and email confirmation tokens | SHA-256 digest |
 | Recovery codes | SHA-256 digest |
 | **TOTP secrets** | **AES-GCM encrypted** |
@@ -89,6 +90,26 @@ can remove someone else's file from an album.
 
 Missing files, other people's private files and unknown IDs all return the same
 `404`, in the web pages and the API. Tags appear only for files you can see.
+
+### Album share links
+
+A share link lets somebody without an account see one album until the link
+expires. Every link expires, after at most a year, and the album's owner or an
+administrator can revoke it at any time. A link shows only files that belong to
+the account that made it, plus files that are public anyway, so a contributor's
+members-only or private photo never reaches a stranger. Trashed and expired
+files are never shown.
+
+A link stops working when it expires or is revoked, when its album is deleted,
+when the account that made it is disabled or deleted, or when that account can
+no longer administer the album. Every one of those, and every malformed or
+guessed code, returns the same `404`.
+
+Files reached through a link always have camera details and location removed,
+whatever the file's own setting. Link pages and files are sent with
+`Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
+`X-Robots-Tag: noindex, nofollow`. A link grants nothing outside `/s/`: the
+signed-in album and file pages still need an account.
 
 ## Roles
 

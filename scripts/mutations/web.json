@@ -582,5 +582,117 @@
     "after": "type=\"checkbox\" name=\"location\" value=\"shown\" data-off-when-public checked>",
     "package": "./internal/web",
     "run": "^TestPublicUploadDefaultsWithoutJavaScript$"
+  },
+  {
+    "name": "share links stop when the creator is disabled",
+    "file": "internal/store/album_links.go",
+    "before": "WHERE l.prefix = ? AND u.disabled = 0 AND",
+    "after": "WHERE l.prefix = ? AND",
+    "package": "./internal/web",
+    "run": "^TestShareLinkStopsWorking$"
+  },
+  {
+    "name": "share links need a creator who may still administer the album",
+    "file": "internal/store/album_links.go",
+    "before": "(a.user_id = l.created_by OR u.role = ?)",
+    "after": "(1=1 OR u.role = ?)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkFromADemotedAdministratorStops$"
+  },
+  {
+    "name": "share codes are verified against their digest",
+    "file": "internal/store/album_links.go",
+    "before": "if !sharelinks.Verify(code, hash) || !link.Active(now) {",
+    "after": "if !link.Active(now) {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkRejectsAdversarialInput$"
+  },
+  {
+    "name": "revoked and expired share links stop working",
+    "file": "internal/store/album_links.go",
+    "before": "if !sharelinks.Verify(code, hash) || !link.Active(now) {",
+    "after": "if !sharelinks.Verify(code, hash) {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkStopsWorking$"
+  },
+  {
+    "name": "share links serve only the creator's files and public ones",
+    "file": "internal/store/album_links.go",
+    "before": "WHERE af.album_id = ? AND af.file_id = ? AND `+expiryClause+` AND (f.user_id = ? OR f.visibility = 'public')`",
+    "after": "WHERE af.album_id = ? AND af.file_id = ? AND `+expiryClause+` AND (f.user_id = ? OR 1=1)`",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share links never serve expired or trashed files",
+    "file": "internal/store/album_links.go",
+    "before": "WHERE af.album_id = ? AND af.file_id = ? AND `+expiryClause+` AND",
+    "after": "WHERE af.album_id = ? AND af.file_id = ? AND (? > 0) AND",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share link pages list only the creator's files and public ones",
+    "file": "internal/store/files.go",
+    "before": "clauses = append(clauses, `(f.user_id = ? OR f.visibility = 'public')`)",
+    "after": "clauses = append(clauses, `(f.user_id = ? OR 1=1)`)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share link guests never receive camera details or location",
+    "file": "internal/web/handlers_files.go",
+    "before": "if viaShareLink(r.Context()) {\n\t\t// A share link's guest never gets",
+    "after": "if false {\n\t\t// A share link's guest never gets",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share link guests leave nothing in caches",
+    "file": "internal/web/handlers_files.go",
+    "before": "if file.TrashedAt != nil || viaShareLink(r.Context()) {",
+    "after": "if file.TrashedAt != nil {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share link pages send no referrer",
+    "file": "internal/web/album_links.go",
+    "before": "w.Header().Set(\"Referrer-Policy\", \"no-referrer\")",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "share link creation requires album administration",
+    "file": "internal/web/album_links.go",
+    "before": "func (s *Server) handleAlbumLinkCreate(w http.ResponseWriter, r *http.Request) {\n\talbum, ok := s.loadAdministerableAlbum(w, r)",
+    "after": "func (s *Server) handleAlbumLinkCreate(w http.ResponseWriter, r *http.Request) {\n\talbum, ok := s.loadAlbum(w, r)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkPermissions$"
+  },
+  {
+    "name": "share link revocation stays within its album",
+    "file": "internal/store/album_links.go",
+    "before": "WHERE id = ? AND album_id = ?`, ts(at), linkID, albumID)",
+    "after": "WHERE id = ? AND ? > 0`, ts(at), linkID, albumID)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkPermissions$"
+  },
+  {
+    "name": "albums cap their working share links",
+    "file": "internal/store/album_links.go",
+    "before": "if active >= sharelinks.MaxActivePerAlbum {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestShareLinksAreCappedPerAlbum$"
+  },
+  {
+    "name": "share link lifetimes are capped in the store",
+    "file": "internal/store/album_links.go",
+    "before": "if expires <= created || expires > created+int64(sharelinks.MaxLifetime/time.Second) {",
+    "after": "if expires <= created {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkSchemaRefusesBadRows$"
   }
 ]

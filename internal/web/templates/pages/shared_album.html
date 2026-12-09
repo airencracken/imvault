@@ -1,0 +1,31 @@
+{{define "content"}}
+<article class="album-page shared-album">
+  <header class="album-header">
+    <h1>{{.Album.Title}}</h1>
+    {{with .Album.Description}}<p class="album-description">{{.}}</p>{{end}}
+    <ul class="album-meta muted">
+      <li>{{.Pagination.Total}} file{{if ne .Pagination.Total 1}}s{{end}}</li>
+      {{if .Album.Username}}<li>Shared by {{.Album.Username}}</li>{{end}}
+      <li>This link works until {{date .Link.ExpiresAt}}</li>
+    </ul>
+  </header>
+  <section aria-label="Album files">
+    {{if .Files}}
+    <ul class="shared-grid">
+      {{range .Files}}
+      <li>
+        <a href="{{.Preview}}" rel="noreferrer">
+          <img src="{{.Thumb}}" alt="{{.Label}}" loading="lazy" decoding="async" width="240" height="180">
+          {{if .IsVideo}}<span class="shared-kind">Clip</span>{{end}}
+        </a>
+        <a class="shared-download muted" href="{{.Original}}" rel="noreferrer" download>Download</a>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="muted">Nothing to show here yet.</p>
+    {{end}}
+    {{template "pagination" .Pagination}}
+  </section>
+</article>
+{{end}}

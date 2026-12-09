@@ -50,6 +50,9 @@ func TestEveryRegisteredRouteIsReachable(t *testing.T) {
 		{"POST", "/settings/reauth"},
 		{"GET", "/invites"}, {"POST", "/invites"}, {"POST", "/invites/{id}/revoke"},
 		{"GET", "/admin/invites"}, {"POST", "/admin/invites"}, {"POST", "/admin/invites/{id}/revoke"},
+		{"POST", "/a/{slug}/links"}, {"POST", "/a/{slug}/links/{id}/revoke"},
+		{"GET", "/s/{code}"}, {"GET", "/s/{code}/summary"},
+		{"GET", "/s/{code}/f/{id}/thumb"}, {"GET", "/s/{code}/f/{id}/preview"}, {"GET", "/s/{code}/f/{id}/raw"},
 	} {
 		found := false
 		for _, route := range routes {

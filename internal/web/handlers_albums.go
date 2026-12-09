@@ -270,6 +270,16 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 	if canContribute {
 		view.Available = s.albumPicker(r, user.ID, album.ID)
 	}
+	if isOwner {
+		links, err := s.albumLinks(r, album)
+		if err != nil {
+			s.log.Error("album page: share links", "error", err)
+			s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
+			return
+		}
+		view.Links = links
+		noStore(w)
+	}
 
 	s.renderPage(w, r, http.StatusOK, "album", view)
 }

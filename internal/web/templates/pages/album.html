@@ -83,6 +83,13 @@
     </details>
     {{end}}
 
+    {{with .Links}}
+    <details class="panel album-disclosure album-links-disclosure" id="share-links"{{if .Error}} open{{end}}>
+      <summary>Share by link{{if .Working}} ({{.Working}} working){{end}}</summary>
+      {{template "album_links_panel" .}}
+    </details>
+    {{end}}
+
     {{if .IsOwner}}
     <details class="panel album-disclosure album-settings">
       <summary>Album settings</summary>

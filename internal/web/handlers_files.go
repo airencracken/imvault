@@ -24,7 +24,12 @@ func (s *Server) handleFileRaw(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.serveFileRaw(w, r, file)
+}
 
+// serveFileRaw streams a file's content once the caller has decided the
+// request may see it, applying the file's metadata policy.
+func (s *Server) serveFileRaw(w http.ResponseWriter, r *http.Request, file *models.File) {
 	key, ok := s.objectFor(w, r, file, file.ObjectKey)
 	if !ok {
 		return
@@ -40,6 +45,11 @@ func (s *Server) handleFileThumb(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.serveFileThumb(w, r, file)
+}
+
+// serveFileThumb streams the thumbnail of a file the request may see.
+func (s *Server) serveFileThumb(w http.ResponseWriter, r *http.Request, file *models.File) {
 	if file.Rotation != 0 {
 		s.serveRotatedPhoto(w, r, file, file.ThumbKey, false)
 		return
@@ -55,7 +65,11 @@ func (s *Server) handleFilePreview(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.serveFilePreview(w, r, file)
+}
 
+// serveFilePreview streams the preview of a file the request may see.
+func (s *Server) serveFilePreview(w http.ResponseWriter, r *http.Request, file *models.File) {
 	key := file.PreviewKeyOrObject()
 	if file.Rotation != 0 {
 		s.serveRotatedPhoto(w, r, file, key, false)
@@ -82,7 +96,18 @@ func (s *Server) handleFilePreview(w http.ResponseWriter, r *http.Request) {
 // objectFor resolves which stored object should be sent, writing the refusal
 // itself when the metadata cannot be removed.
 func (s *Server) objectFor(w http.ResponseWriter, r *http.Request, file *models.File, original string) (string, bool) {
-	key, err := s.scopedObjectKey(r.Context(), file, original)
+	var (
+		key string
+		err error
+	)
+	if viaShareLink(r.Context()) {
+		// A share link's guest never gets camera details or a location,
+		// whatever the file's own policy: a private photo keeps both for its
+		// owner, and a link is how it reaches a stranger.
+		key, err = s.cleanObject(r.Context(), file)
+	} else {
+		key, err = s.scopedObjectKey(r.Context(), file, original)
+	}
 	if err != nil {
 		s.metadataUnavailable(w, r, file, err)
 		return "", false
@@ -174,7 +199,9 @@ func (s *Server) serveObject(w http.ResponseWriter, r *http.Request, file *model
 	}
 	w.Header().Set("ETag", `"`+etag+`"`)
 	w.Header().Set("Cache-Control", cacheControl)
-	if file.TrashedAt != nil {
+	// A share link's guest must not leave a copy in any cache: the link can
+	// expire or be revoked, and the copy would outlive it.
+	if file.TrashedAt != nil || viaShareLink(r.Context()) {
 		noStore(w)
 	}
 

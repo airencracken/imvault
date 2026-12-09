@@ -31,6 +31,16 @@ multipart form). `/api/v1/...` uses bearer keys and is exempt. Routes marked
 | `GET` | `/static/...`, `/static/comfyware/...` | Stylesheets, scripts and images |
 | `GET` | `/branding/{name}` | Custom `mascot` or `favicon` |
 
+## Share links
+
+Opened without an account. Every path answers `404` once the link stops working.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/s/{code}` | The shared album (`page`) |
+| `GET` | `/s/{code}/summary` | The album as JSON: `title`, `description`, `url`, `file_count`, `tiles` (up to four absolute thumbnail URLs, newest first), `more` and `expires_at` (RFC 3339) |
+| `GET` | `/s/{code}/f/{id}/thumb`, `/s/{code}/f/{id}/preview`, `/s/{code}/f/{id}/raw` | A file in the shared album, without camera details or location |
+
 ## Library
 
 | Method | Path | Description |
@@ -79,6 +89,7 @@ multipart form). `/api/v1/...` uses bearer keys and is exempt. Routes marked
 | `POST` | `/a/{slug}/delete` | Delete an album, keeping its files |
 | `POST` | `/a/{slug}/files`, `/a/{slug}/files/{fileID}/delete` | Add or remove files |
 | `POST` | `/a/{slug}/share` | Prepare a Witmoot draft with the album link |
+| `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link (owner or administrator) |
 | `POST` | `/a/{slug}/discussion` | Save or remove a discussion link (owner) |
 | `GET` | `/a/{slug}/discussion-return` | Return from Witmoot with a new discussion (owner) |
 

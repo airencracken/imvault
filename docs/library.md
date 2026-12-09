@@ -52,6 +52,25 @@ Date sorting and filtering cover only your own gallery and your own files in the
 API. Nobody can search another person's hidden camera dates through shared
 albums or the recent feed.
 
+## Share an album by link
+
+To show an album to somebody without an account, open the album and choose
+**Share by link**. Add a note if you like, pick how long the link works (from a
+day to a year; a week is the default) and choose **Make a link**. Copy the link
+straight away: Imvault keeps only a digest of it and cannot show it again. If
+you lose it, make another and revoke the old one.
+
+Anyone with the link sees the album's title, description and files, and can
+download them, until it expires. The link shows your own photos and clips in
+the album and anything already public. Other members' files that are not public
+stay hidden, even in a shared album. Downloads through a link never include
+camera details or location.
+
+**Share by link** lists every link with its note, who made it and when it
+expires. Choose **Revoke** to stop one working at once. An album can have up to
+10 working links. Links stop working by themselves when they expire, when the
+album is deleted, or when the account that made them is disabled or deleted.
+
 ## Act on several photos
 
 Choose **Select photos**, check the items you want, then open **Organize selected photos**:
