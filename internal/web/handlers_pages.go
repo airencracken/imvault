@@ -353,12 +353,10 @@ func (s *Server) lookupVisibleFile(w http.ResponseWriter, r *http.Request) (file
 // the owner's own calendar. It shows nothing, rather than an error, if the
 // photos cannot be read: it is a nicety on top of the gallery.
 func (s *Server) onThisDay(r *http.Request, user *models.User) []onThisDayGroup {
+	// A hidden strip comes back with no files, so there is nothing to group.
 	memories, err := s.memories(r, user)
 	if err != nil {
 		s.log.Error("gallery: on this day", "error", err)
-		return nil
-	}
-	if !memories.Enabled {
 		return nil
 	}
 	return groupOnThisDay(memories.Files, memories.Today.Year())

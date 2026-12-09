@@ -338,8 +338,8 @@
   {
     "name": "hiding on this day is respected",
     "file": "internal/web/handlers_pages.go",
-    "before": "if err != nil || !on {",
-    "after": "if err != nil || !on && false {",
+    "before": "if err != nil || !result.Enabled {",
+    "after": "if err != nil || !result.Enabled && false {",
     "package": "./internal/web",
     "run": "^TestOnThisDayInTheGallery$"
   },
