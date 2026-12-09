@@ -137,6 +137,19 @@ async function checkBulkAlbumCreation(page, base, photoID, enabled) {
   for (const width of [320, 768, 1280]) {
     await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
     assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'Album collages overflow at ' + width);
+    // Every card has a cover running edge to edge, and no tile spills past it.
+    const layout = await page.evaluate(`return [...document.querySelectorAll('.album-card')].map(card => {
+      const cover = card.querySelector('.album-collage');
+      if (!cover) return 'missing cover';
+      const box = card.getBoundingClientRect(), frame = cover.getBoundingClientRect();
+      if (Math.abs(frame.width - (box.width - 2)) > 1 || Math.abs(frame.top - box.top - 1) > 1) return 'cover is not full-bleed';
+      for (const tile of cover.querySelectorAll('.album-tile')) {
+        const t = tile.getBoundingClientRect();
+        if (t.width < 8 || t.height < 8 || t.left < frame.left - .5 || t.right > frame.right + .5 || t.bottom > frame.bottom + .5) return 'tile outside cover';
+      }
+      return 'ok';
+    });`);
+    assert.deepEqual([...new Set(layout)], ['ok'], 'Album covers lay out at ' + width);
   }
   await page.goto(base + path);
   assert.equal(await page.evaluate(`return !!document.getElementById('file-${photoID}');`), true, 'Selected photo is attached to the new album');

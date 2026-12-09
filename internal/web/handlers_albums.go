@@ -51,13 +51,38 @@ func (s *Server) handleAlbumsPage(w http.ResponseWriter, r *http.Request) {
 
 	noStore(w)
 	s.renderPage(w, r, http.StatusOK, "albums", albumsView{
-		base:     s.base(r, "Albums"),
-		Albums:   albums,
-		Shared:   shared,
-		Previews: previews,
-		Levels:   models.VisibilityLevels(),
-		Access:   models.AlbumAccessLevels(),
+		base:   s.base(r, "Albums"),
+		Albums: albums,
+		Shared: shared,
+		Covers: albumCovers(previews, albums, shared),
+		Levels: models.VisibilityLevels(),
+		Access: models.AlbumAccessLevels(),
 	})
+}
+
+// maxCoverTiles is the most thumbnails one album card shows. The store returns
+// no more than this; the cap here keeps the layout honest if it ever does.
+const maxCoverTiles = 4
+
+// albumCovers pairs each album with its preview thumbnails. Previews may be
+// nil when they could not be read, in which case every album with files gets
+// a plain cover rather than one claiming it is empty.
+func albumCovers(previews map[int64][]string, lists ...[]*models.Album) map[int64]albumCover {
+	covers := make(map[int64]albumCover)
+	for _, list := range lists {
+		for _, album := range list {
+			tiles := previews[album.ID]
+			if len(tiles) > maxCoverTiles {
+				tiles = tiles[:maxCoverTiles]
+			}
+			covers[album.ID] = albumCover{
+				Tiles: tiles,
+				More:  max(album.FileCount-len(tiles), 0),
+				Empty: album.FileCount <= 0 && len(tiles) == 0,
+			}
+		}
+	}
+	return covers
 }
 
 // albumVisibilityError reports combinations that cannot do anything.

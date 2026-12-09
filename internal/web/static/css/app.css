@@ -834,16 +834,52 @@ main:focus { outline: none; }
 .stack-photos label { margin-inline-end: .8rem; }
 .stack-photos figcaption { overflow-wrap: anywhere; }
 
+/* An album card's cover runs edge to edge across the top of the card. The
+ * newest photo leads and the rest stack beside it, so a card shows at a glance
+ * whether it holds one photo or many. The gaps are the card's own colour, so
+ * the tiles read as one cover rather than a table. */
 .album-collage {
-  aspect-ratio: 16 / 10;
+  --collage-gap: 3px;
+  position: relative;
   display: grid;
-  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2px;
+  gap: var(--collage-gap);
+  aspect-ratio: 4 / 3;
+  margin: -.9rem -1rem .5rem;
   overflow: hidden;
-  border-radius: calc(var(--radius) * .65);
-  margin-block-end: .35rem;
-  background: var(--border);
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  background: var(--bg-elev);
+  border-block-end: 1px solid var(--border);
 }
+.album-tile { display: block; min-inline-size: 0; min-block-size: 0; overflow: hidden; background: var(--bg-media); }
 .album-collage img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.album-collage[data-tiles="1"] img { grid-area: 1 / 1 / -1 / -1; }
-.album-collage[data-tiles="2"] img, .album-collage[data-tiles="3"] img:first-child { grid-row: span 2; }
+.album-collage[data-tiles="2"] { grid-template-columns: 3fr 2fr; }
+.album-collage[data-tiles="3"] { grid-template: repeat(2, minmax(0, 1fr)) / 2fr 1fr; }
+.album-collage[data-tiles="4"] { grid-template: repeat(3, minmax(0, 1fr)) / 2fr 1fr; }
+.album-collage[data-tiles="3"] .album-tile:first-child { grid-row: span 2; }
+.album-collage[data-tiles="4"] .album-tile:first-child { grid-row: span 3; }
+.album-collage-more {
+  position: absolute; inset-block-end: .45rem; inset-inline-end: .45rem;
+  padding: .1rem .5rem; border-radius: 999px;
+  background: var(--overlay); color: var(--overlay-text);
+  font-size: .78rem; font-weight: 650; font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(4px);
+}
+.album-collage-blank {
+  place-items: center;
+  background:
+    radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 70%),
+    var(--bg-elev-2);
+  color: var(--muted); font-size: .86rem;
+}
+/* One card per row on a phone: a wider cover keeps it from filling the screen. */
+@media (max-width: 30rem) { .album-collage { aspect-ratio: 16 / 9; } }
+@media (prefers-reduced-motion: no-preference) {
+  .album-collage img { transition: transform .35s ease, filter .35s ease; }
+  .album-card:hover .album-collage img, .album-card:focus-within .album-collage img {
+    transform: scale(1.035); filter: saturate(1.08);
+  }
+}
+@media print {
+  .album-collage { margin: 0 0 .5rem; border-radius: 0; }
+  .album-collage-more, .album-collage-blank span { display: none; }
+}

@@ -31,8 +31,11 @@ Albums also have **Previous photo** and **Next photo**. **Back to album** return
 to the same photo in the album. With JavaScript enabled, the left and right arrow
 keys move between photos while you browse.
 
-On the Albums page, each album can show up to four recent thumbnails. A
-shared album’s preview uses the files you have permission to open.
+On the Albums page, each album card has a cover made from its most recently
+added photos: the newest one large, with up to three more beside it. When the
+album holds more than the cover shows, a small badge says how many more. An
+album with nothing in it yet gets a plain cover that says so. A shared album’s
+cover and its counts use only the files you have permission to open.
 
 From an album, open **Contact sheet** to print the visible thumbnails with
 their filenames or save the sheet as a PDF using your browser. Large albums

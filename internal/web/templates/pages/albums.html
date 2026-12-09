@@ -8,7 +8,7 @@
     <ul class="album-list">
       {{range .Albums}}
       <li class="album-card">
-        {{template "album-card-collage" (index $.Previews .ID)}}
+        {{template "album-card-cover" (index $.Covers .ID)}}
         {{template "album-card-title" .}}
         {{template "album-card-details" .}}
       </li>
@@ -23,7 +23,7 @@
     <ul class="album-list">
       {{range .Shared}}
       <li class="album-card">
-        {{template "album-card-collage" (index $.Previews .ID)}}
+        {{template "album-card-cover" (index $.Covers .ID)}}
         {{template "album-card-title" .}}
         {{if .Username}}<div class="muted album-byline">By <a href="/members/{{.UserID}}">{{.Username}}</a></div>{{end}}
         {{template "album-card-details" .}}
@@ -76,8 +76,9 @@
 </div>
 {{end}}
 
-{{define "album-card-collage"}}
-{{with .}}<div class="album-collage" data-tiles="{{len .}}" aria-hidden="true">
-  {{range .}}<img src="{{.}}" alt="" loading="lazy" decoding="async" width="160" height="120">{{end}}
-</div>{{end}}
+{{define "album-card-cover"}}
+{{if .Tiles}}<div class="album-collage" data-tiles="{{len .Tiles}}" aria-hidden="true">
+  {{range .Tiles}}<span class="album-tile"><img src="{{.}}" alt="" loading="lazy" decoding="async" width="160" height="120"></span>{{end}}
+  {{if .More}}<span class="album-collage-more">+{{.More}}</span>{{end}}
+</div>{{else}}<div class="album-collage album-collage-blank" aria-hidden="true">{{if .Empty}}<span>No photos yet</span>{{end}}</div>{{end}}
 {{end}}
