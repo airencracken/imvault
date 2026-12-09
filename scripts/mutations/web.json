@@ -694,5 +694,141 @@
     "after": "if expires <= created {",
     "package": "./internal/web",
     "run": "^TestShareLinkSchemaRefusesBadRows$"
+  },
+  {
+    "name": "API keys without read cannot authenticate downloads",
+    "file": "internal/web/middleware.go",
+    "before": "(!isAPIPath(r) && !grant.Has(apikeys.ScopeRead))",
+    "after": "false",
+    "package": "./internal/web",
+    "run": "^TestUploadOnlyKeyCanOnlyUpload$"
+  },
+  {
+    "name": "stored key scopes are parsed, never assumed",
+    "file": "internal/models/models.go",
+    "before": "func (k *APIKey) Grant() (apiscope.Grant, error) { return apikeys.Scopes.Parse(k.Scopes) }",
+    "after": "func (k *APIKey) Grant() (apiscope.Grant, error) { return apikeys.Scopes.All(), nil }",
+    "package": "./internal/web",
+    "run": "^TestUnreadableStoredScopesFailClosed$"
+  },
+  {
+    "name": "new keys need at least one Imvault scope",
+    "file": "internal/store/api_keys.go",
+    "before": "if scopes.Empty() || !apikeys.Scopes.All().Covers(scopes) {",
+    "after": "if scopes.Empty() || !apikeys.Scopes.All().Covers(scopes) && false {",
+    "package": "./internal/web",
+    "run": "^TestCreateAPIKeyRefusesEmptyOrForeignScopes$"
+  },
+  {
+    "name": "deleting a file needs the write scope",
+    "file": "internal/web/server.go",
+    "before": "api.HandleFunc(\"DELETE /api/v1/files/{id}\", write,",
+    "after": "api.HandleFunc(\"DELETE /api/v1/files/{id}\", read,",
+    "package": "./internal/web",
+    "run": "^TestReadOnlyKeyIsRefusedOnEveryNonGETRoute$"
+  },
+  {
+    "name": "creating an album needs the write scope",
+    "file": "internal/web/server.go",
+    "before": "api.HandleFunc(\"POST /api/v1/albums\", write,",
+    "after": "api.HandleFunc(\"POST /api/v1/albums\", read,",
+    "package": "./internal/web",
+    "run": "^TestReadOnlyKeyIsRefusedOnEveryNonGETRoute$"
+  },
+  {
+    "name": "uploading needs the upload scope",
+    "file": "internal/web/server.go",
+    "before": "api.HandleFunc(\"POST /api/v1/upload\", upload,",
+    "after": "api.HandleFunc(\"POST /api/v1/upload\", write,",
+    "package": "./internal/web",
+    "run": "^TestUploadOnlyKeyCanOnlyUpload$"
+  },
+  {
+    "name": "key requests carry the key's own scopes",
+    "file": "internal/web/middleware.go",
+    "before": "\treturn user, grant, true",
+    "after": "\treturn user, apikeys.Scopes.All().Without(grant.Names()[:0]...), true",
+    "package": "./internal/web",
+    "run": "^TestPropertyAccessMatchesHeldScopes$"
+  },
+  {
+    "name": "route scopes match the documented table",
+    "file": "internal/web/server.go",
+    "before": "api.HandleFunc(\"GET /api/v1/trash\", read,",
+    "after": "api.HandleFunc(\"GET /api/v1/trash\", write,",
+    "package": "./internal/web",
+    "run": "^TestAPIRouteScopes$"
+  },
+  {
+    "name": "API routes cannot bypass the scoped router",
+    "file": "internal/web/server.go",
+    "before": "\tmux.Handle(\"/api/v1/\", s.api)\n",
+    "after": "\tmux.Handle(\"/api/v1/\", s.api)\n\tmux.HandleFunc(\"GET /api/v1/unscoped\", s.apiMe)\n",
+    "package": "./internal/web",
+    "run": "^TestEveryAPIRouteDeclaresAScope$"
+  },
+  {
+    "name": "existing keys keep every scope",
+    "file": "internal/db/migrations/041_api_key_scopes.sql",
+    "before": "DEFAULT 'read upload write'",
+    "after": "DEFAULT 'read'",
+    "package": "./internal/db",
+    "run": "^TestScopesMigrationKeepsExistingKeysFullAccess$"
+  },
+  {
+    "name": "stored scopes refuse hidden NUL bytes",
+    "file": "internal/db/migrations/041_api_key_scopes.sql",
+    "before": "        AND length(CAST(scopes AS BLOB)) = length(scopes)\n",
+    "after": "",
+    "package": "./internal/db",
+    "run": "^TestScopesColumnConstraints$"
+  },
+  {
+    "name": "stored scopes refuse a trailing space",
+    "file": "internal/db/migrations/041_api_key_scopes.sql",
+    "before": "        AND scopes NOT GLOB '* '\n",
+    "after": "",
+    "package": "./internal/db",
+    "run": "^TestScopesColumnConstraints$"
+  },
+  {
+    "name": "album collages are the owner's own",
+    "file": "internal/store/album_collages.go",
+    "before": "WHERE a.id = ? AND a.user_id = ?`",
+    "after": "WHERE a.id = ? AND ? > 0`",
+    "package": "./internal/web",
+    "run": "^TestAPIAlbumCollage$"
+  },
+  {
+    "name": "on this day over the API respects the preference",
+    "file": "internal/web/handlers_pages.go",
+    "before": "if err != nil || !result.Enabled {",
+    "after": "if err != nil {",
+    "package": "./internal/web",
+    "run": "^TestAPIOnThisDayRespectsThePreference$"
+  },
+  {
+    "name": "key requests use the owner's timezone",
+    "file": "internal/web/middleware.go",
+    "before": "if user.Timezone, err = s.store.Timezone(r.Context(), user.ID); err != nil {",
+    "after": "if _, err = s.store.Timezone(r.Context(), user.ID); err != nil {",
+    "package": "./internal/web",
+    "run": "^TestAPIOnThisDayUsesTheOwnersTimezone$"
+  },
+  {
+    "name": "me reports the key's own scopes",
+    "file": "internal/web/api.go",
+    "before": "\"scopes\": apiscope.GrantFrom(r.Context()).Names(),",
+    "after": "\"scopes\": append(apiscope.GrantFrom(r.Context()).Names(), \"write\"),",
+    "package": "./internal/web",
+    "run": "^TestMeReportsTheKeysScopes$"
+  },
+  {
+    "name": "the keys page stores exactly the ticked scopes",
+    "file": "internal/web/handlers_settings.go",
+    "before": "scopes, err := apikeys.Scopes.Grant(chosen...)",
+    "after": "scopes, err := apikeys.Scopes.Grant(append(chosen, \"write\")...)",
+    "package": "./internal/web",
+    "run": "^TestKeysPageCreatesScopedKeys$"
   }
 ]

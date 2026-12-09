@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
 	"log/slog"
 	"net/http"
@@ -23,6 +24,7 @@ import (
 	"github.com/airencracken/comfylib/ui"
 
 	"github.com/airencracken/comfylib/ratelimit"
+	"imvault/internal/apikeys"
 	"imvault/internal/config"
 	"imvault/internal/media"
 	"imvault/internal/oidc"
@@ -40,6 +42,8 @@ var staticFS embed.FS
 // Server holds the application dependencies and the routing table.
 type Server struct {
 	Backups *autobackup.Runner
+	// api is the scoped router every /api/v1/ route is registered on.
+	api *apiscope.Router
 	// monitor counts requests per route for the site health dashboard.
 	monitor *analytics.Monitor
 
@@ -148,6 +152,7 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 		return nil, err
 	}
 
+	s.api = s.apiRoutes()
 	mux := s.routes()
 
 	// Order matters: session and API-key authentication run before the CSRF
@@ -277,7 +282,6 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /a/{slug}/slideshow", s.handleAlbumSlideshow)
 	mux.HandleFunc("GET /a/{slug}/download", s.requireUser(s.handleAlbumDownload))
 	mux.HandleFunc("POST /a/{slug}/folkweave", s.requireUser(s.handleAlbumFolkweave))
-	mux.HandleFunc("GET /api/v1/albums/{ref}/preview", s.requireAPIKey(s.apiAlbumPreview))
 	mux.HandleFunc("POST /a/{slug}/delete", s.requireUser(s.handleAlbumDelete))
 	mux.HandleFunc("POST /a/{slug}/settings", s.requireUser(s.handleAlbumUpdate))
 	mux.HandleFunc("POST /a/{slug}/files", s.requireUser(s.handleAlbumAddFiles))
@@ -353,34 +357,58 @@ func (s *Server) routes() *http.ServeMux {
 
 	// Programmatic API. These authenticate with a bearer token rather than a
 	// cookie, so they are exempt from CSRF and accept no session fallback.
-	mux.HandleFunc("GET /api/v1/me", s.requireAPIKey(s.apiMe))
-
-	mux.HandleFunc("POST /api/v1/upload", s.requireAPIKey(s.rateLimitUploads(s.apiUpload)))
-
-	mux.HandleFunc("GET /api/v1/files", s.requireAPIKey(s.apiListFiles))
-	mux.HandleFunc("GET /api/v1/files/{id}", s.requireAPIKey(s.apiFile))
-	mux.HandleFunc("PATCH /api/v1/files/{id}", s.requireAPIKey(s.apiPatchFile))
-	mux.HandleFunc("DELETE /api/v1/files/{id}", s.requireAPIKey(s.apiDeleteFile))
-
-	mux.HandleFunc("POST /api/v1/files/{id}/tags", s.requireAPIKey(s.apiAddFileTag))
-	mux.HandleFunc("POST /api/v1/files/tags", s.requireAPIKey(s.apiBulkTags))
-	mux.HandleFunc("POST /api/v1/library/{action}", s.requireAPIKey(s.apiBulkLibrary))
-	mux.HandleFunc("GET /api/v1/trash", s.requireAPIKey(s.apiListTrash))
-	mux.HandleFunc("POST /api/v1/trash/{id}/restore", s.requireAPIKey(s.apiRestoreTrash))
-	mux.HandleFunc("DELETE /api/v1/trash/{id}", s.requireAPIKey(s.apiPurgeTrash))
-	mux.HandleFunc("DELETE /api/v1/files/{id}/tags/{tagRef}", s.requireAPIKey(s.apiRemoveFileTag))
-
-	mux.HandleFunc("GET /api/v1/albums", s.requireAPIKey(s.apiListAlbums))
-	mux.HandleFunc("POST /api/v1/albums", s.requireAPIKey(s.apiCreateAlbum))
-	mux.HandleFunc("GET /api/v1/albums/{ref}", s.requireAPIKey(s.apiGetAlbum))
-	mux.HandleFunc("PATCH /api/v1/albums/{ref}", s.requireAPIKey(s.apiPatchAlbum))
-	mux.HandleFunc("DELETE /api/v1/albums/{ref}", s.requireAPIKey(s.apiDeleteAlbum))
-	mux.HandleFunc("POST /api/v1/albums/{ref}/files", s.requireAPIKey(s.apiAddAlbumFiles))
-	mux.HandleFunc("DELETE /api/v1/albums/{ref}/files/{fileID}", s.requireAPIKey(s.apiRemoveAlbumFile))
-
-	mux.HandleFunc("GET /api/v1/tags", s.requireAPIKey(s.apiListTags))
-
+	// Every route names the one scope a key needs for it; the router answers
+	// 404 or 405 for anything not registered here.
+	mux.Handle("/api/v1/", s.api)
 	return mux
+}
+
+// apiRoutes registers every programmatic route on the scoped router. Reads
+// need "read", the upload endpoint alone needs "upload", and everything that
+// changes or removes data needs "write". The scope is chosen per route, not
+// from the method.
+func (s *Server) apiRoutes() *apiscope.Router {
+	api := &apiscope.Router{
+		Set:    apikeys.Scopes,
+		Prefix: "/api/v1/",
+		Realm:  "imvault",
+		Bearer: apikeys.Bearer,
+		Refuse: func(w http.ResponseWriter, _ *http.Request, refusal apiscope.Refusal) {
+			writeAPIError(w, refusal.Status, refusal.Message)
+		},
+	}
+	const read, upload, write = apikeys.ScopeRead, apikeys.ScopeUpload, apikeys.ScopeWrite
+
+	api.HandleFunc("GET /api/v1/me", read, s.apiMe)
+	api.HandleFunc("GET /api/v1/on-this-day", read, s.apiOnThisDay)
+
+	api.HandleFunc("POST /api/v1/upload", upload, s.rateLimitUploads(s.apiUpload))
+
+	api.HandleFunc("GET /api/v1/files", read, s.apiListFiles)
+	api.HandleFunc("GET /api/v1/files/{id}", read, s.apiFile)
+	api.HandleFunc("PATCH /api/v1/files/{id}", write, s.apiPatchFile)
+	api.HandleFunc("DELETE /api/v1/files/{id}", write, s.apiDeleteFile)
+
+	api.HandleFunc("POST /api/v1/files/{id}/tags", write, s.apiAddFileTag)
+	api.HandleFunc("POST /api/v1/files/tags", write, s.apiBulkTags)
+	api.HandleFunc("POST /api/v1/library/{action}", write, s.apiBulkLibrary)
+	api.HandleFunc("GET /api/v1/trash", read, s.apiListTrash)
+	api.HandleFunc("POST /api/v1/trash/{id}/restore", write, s.apiRestoreTrash)
+	api.HandleFunc("DELETE /api/v1/trash/{id}", write, s.apiPurgeTrash)
+	api.HandleFunc("DELETE /api/v1/files/{id}/tags/{tagRef}", write, s.apiRemoveFileTag)
+
+	api.HandleFunc("GET /api/v1/albums", read, s.apiListAlbums)
+	api.HandleFunc("POST /api/v1/albums", write, s.apiCreateAlbum)
+	api.HandleFunc("GET /api/v1/albums/{ref}", read, s.apiGetAlbum)
+	api.HandleFunc("GET /api/v1/albums/{ref}/preview", read, s.apiAlbumPreview)
+	api.HandleFunc("GET /api/v1/albums/{ref}/collage", read, s.apiAlbumCollage)
+	api.HandleFunc("PATCH /api/v1/albums/{ref}", write, s.apiPatchAlbum)
+	api.HandleFunc("DELETE /api/v1/albums/{ref}", write, s.apiDeleteAlbum)
+	api.HandleFunc("POST /api/v1/albums/{ref}/files", write, s.apiAddAlbumFiles)
+	api.HandleFunc("DELETE /api/v1/albums/{ref}/files/{fileID}", write, s.apiRemoveAlbumFile)
+
+	api.HandleFunc("GET /api/v1/tags", read, s.apiListTags)
+	return api
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

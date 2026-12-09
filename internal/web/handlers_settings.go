@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/comfylib/apiscope"
+
 	"imvault/internal/apikeys"
 	"imvault/internal/models"
 	"imvault/internal/store"
@@ -32,6 +34,7 @@ func (s *Server) handleAPIKeysPage(w http.ResponseWriter, r *http.Request) {
 		base:    s.base(r, "API keys"),
 		Keys:    keys,
 		BaseURL: s.absoluteURL(r, ""),
+		Scopes:  apikeys.Scopes.Scopes(),
 	})
 }
 
@@ -59,8 +62,19 @@ func (s *Server) handleAPIKeyCreate(w http.ResponseWriter, r *http.Request) {
 		expiresAt = &e
 	}
 
+	chosen := r.PostForm["scopes"]
+	scopes, err := apikeys.Scopes.Grant(chosen...)
+	if err != nil {
+		message := "Choose at least one permission for the key."
+		if !errors.Is(err, apiscope.ErrNoScopes) {
+			message = "That permission doesn't exist. Choose from the list."
+		}
+		s.renderAPIKeysForm(w, r, message, chosen)
+		return
+	}
+
 	generated := apikeys.Generate()
-	if _, err := s.store.CreateAPIKey(r.Context(), user.ID, name, generated.Prefix, generated.Hash, expiresAt); err != nil {
+	if _, err := s.store.CreateAPIKey(r.Context(), user.ID, name, generated.Prefix, generated.Hash, expiresAt, scopes); err != nil {
 		s.log.Error("create api key", "error", err)
 		s.renderAPIKeysPanel(w, r, "", "Could not create the key.")
 		return
@@ -94,6 +108,22 @@ func (s *Server) handleAPIKeyDelete(w http.ResponseWriter, r *http.Request) {
 
 // renderAPIKeysPanel re-renders the key list, optionally revealing a new key.
 func (s *Server) renderAPIKeysPanel(w http.ResponseWriter, r *http.Request, newKey, message string) {
+	s.renderKeys(w, r, apiKeysView{NewKey: newKey, Error: message})
+}
+
+// renderAPIKeysForm re-renders the panel with a refusal, keeping the
+// permissions that were ticked so the member does not lose their choices.
+func (s *Server) renderAPIKeysForm(w http.ResponseWriter, r *http.Request, message string, chosen []string) {
+	ticked := make(map[string]bool, len(chosen))
+	for _, name := range chosen {
+		ticked[name] = true
+	}
+	s.renderKeys(w, r, apiKeysView{Error: message, Chosen: ticked})
+}
+
+// renderKeys fills in the account's keys and the scope choices, then renders
+// the panel fragment.
+func (s *Server) renderKeys(w http.ResponseWriter, r *http.Request, view apiKeysView) {
 	user := currentUser(r.Context())
 
 	keys, err := s.store.APIKeysByUser(r.Context(), user.ID)
@@ -103,11 +133,9 @@ func (s *Server) renderAPIKeysPanel(w http.ResponseWriter, r *http.Request, newK
 		return
 	}
 
-	s.renderPartial(w, r, "api_keys_panel", apiKeysView{
-		base:    s.base(r, "API keys"),
-		Keys:    keys,
-		NewKey:  newKey,
-		Error:   message,
-		BaseURL: s.absoluteURL(r, ""),
-	})
+	view.base = s.base(r, "API keys")
+	view.Keys = keys
+	view.BaseURL = s.absoluteURL(r, "")
+	view.Scopes = apikeys.Scopes.Scopes()
+	s.renderPartial(w, r, "api_keys_panel", view)
 }

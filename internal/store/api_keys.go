@@ -5,15 +5,23 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/airencracken/comfylib/apiscope"
+
+	"imvault/internal/apikeys"
 	"imvault/internal/closer"
 	"imvault/internal/models"
 )
 
+// ErrInvalidScopes reports a key that would hold no scopes, or scopes that
+// are not Imvault's.
+var ErrInvalidScopes = errors.New("store: an API key needs at least one Imvault scope")
+
 const apiKeyColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.created_at,
-	k.last_used_at, k.expires_at, COALESCE(u.username, '')`
+	k.last_used_at, k.expires_at, k.scopes, COALESCE(u.username, '')`
 
 const apiKeyFrom = `FROM api_keys k LEFT JOIN users u ON u.id = k.user_id`
 
@@ -25,7 +33,7 @@ func scanAPIKey(sc rowScanner) (*models.APIKey, error) {
 		expiresAt sql.NullInt64
 	)
 	if err := sc.Scan(&k.ID, &k.UserID, &k.Name, &k.Prefix, &k.KeyHash,
-		&created, &lastUsed, &expiresAt, &k.Username); err != nil {
+		&created, &lastUsed, &expiresAt, &k.Scopes, &k.Username); err != nil {
 		return nil, err
 	}
 	k.CreatedAt = toTime(created)
@@ -34,14 +42,19 @@ func scanAPIKey(sc rowScanner) (*models.APIKey, error) {
 	return &k, nil
 }
 
-// CreateAPIKey stores a new key. Only the hash is persisted.
-func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, keyHash string, expiresAt *time.Time) (*models.APIKey, error) {
+// CreateAPIKey stores a new key holding scopes. Only the hash is persisted.
+// A key must hold at least one of Imvault's declared scopes.
+func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, keyHash string, expiresAt *time.Time, scopes apiscope.Grant) (*models.APIKey, error) {
+	if scopes.Empty() || !apikeys.Scopes.All().Covers(scopes) {
+		return nil, ErrInvalidScopes
+	}
 	created := nowUnix()
+	stored := scopes.String()
 
 	res, err := s.db.ExecContext(ctx, `
-		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?)`,
-		userID, name, prefix, keyHash, created, nullableTime(expiresAt),
+		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at, scopes)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		userID, name, prefix, keyHash, created, nullableTime(expiresAt), stored,
 	)
 	if err != nil {
 		if ok, _ := isUniqueViolation(err); ok {
@@ -63,6 +76,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, ke
 		KeyHash:   keyHash,
 		CreatedAt: toTime(created),
 		ExpiresAt: expiresAt,
+		Scopes:    stored,
 	}, nil
 }
 

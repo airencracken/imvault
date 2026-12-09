@@ -27,6 +27,10 @@ gallery.
 Choose **Hide** to turn it off, or use **Your library** on your account page to
 turn it back on.
 
+A key with the Read permission can fetch the same photos from
+`GET /api/v1/on-this-day`, for example for an Overlook dashboard. Turning On this
+day off empties that too. See [API](api.md#on-this-day).
+
 ## Browse by date taken
 
 Open **Your gallery** and choose **Date taken** under **Sort by**. Photos with

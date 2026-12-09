@@ -59,3 +59,18 @@ func (s *Store) AlbumCollages(ctx context.Context, viewer int64, ids []int64) (m
 	}
 	return previews, rows.Err()
 }
+
+// OwnAlbumWithVisibleCount loads one of owner's albums with FileCount limited
+// to the files owner can currently see, which is what a cover's "+N" badge may
+// count. Somebody else's album is reported as missing.
+func (s *Store) OwnAlbumWithVisibleCount(ctx context.Context, owner, albumID int64) (*models.Album, error) {
+	columns, args := visibleAlbumColumns(owner)
+	row := s.db.QueryRowContext(ctx, `SELECT `+columns+`
+		FROM albums a LEFT JOIN users u ON u.id = a.user_id
+		WHERE a.id = ? AND a.user_id = ?`, append(args, albumID, owner)...)
+	album, err := scanAlbum(row)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return album, nil
+}

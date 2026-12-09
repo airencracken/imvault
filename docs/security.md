@@ -24,6 +24,37 @@ account with two-factor needs a recovery code or an administrator. Set
 
 Account exports never include password hashes, TOTP secrets or API keys.
 
+## API key permissions
+
+Each API key holds one or more permissions, chosen when it is created:
+
+| Permission | Scope | Allows |
+| --- | --- | --- |
+| Read | `read` | Every API read, and fetching your thumbnails and downloads with the key |
+| Upload | `upload` | `POST /api/v1/upload` only |
+| Change | `write` | Every API call that changes or removes data |
+
+- **Every API route names its permission.** Routes are registered on a router
+  from Comfylib's `apiscope` package that will not accept a route without one,
+  and answers 404 or 405 for any API path not registered on it. A route-table
+  test sends every route a key holding every other permission and checks it is
+  refused.
+- **Refusals follow RFC 6750.** No key, or a key that is unknown, revoked,
+  expired, malformed or sent twice, gets `401` with a `Bearer` challenge
+  (`error="invalid_token"` when a key was sent). A valid key without the
+  route's permission gets `403` with `error="insufficient_scope"` and the scope
+  it needed. Responses never echo the key.
+- **A key without Read cannot download.** An upload-only key does not
+  authenticate `/f/{id}/raw`, `/thumb` or `/preview`; those are served only as
+  they would be to anybody.
+- **Stored permissions fail closed.** A key whose stored permissions name
+  anything this release does not know is treated as invalid. The database also
+  refuses a malformed permission list.
+- **Keys issued before permissions existed keep all three**, so upgrading
+  breaks nothing. Revoke and reissue them with less if they do not need it.
+- `GET /api/v1/me` reports a key's scopes, so a client that only reads, such as
+  an Overlook widget, can refuse a key that could do more.
+
 ## Two-factor authentication
 
 - **Codes cannot be replayed.** A code seen over a shoulder is useless for the

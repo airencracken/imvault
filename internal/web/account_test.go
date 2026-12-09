@@ -3,6 +3,7 @@
 package web
 
 import (
+	"imvault/internal/apikeys"
 	"net/http"
 	"net/url"
 	"strings"
@@ -215,7 +216,7 @@ func TestDeletingAnAccountFreesItsTagsAndKeys(t *testing.T) {
 	// A tag and an API key, both of which belong to the account.
 	me.post("/f/"+id+"/tags", url.Values{"name": {"holiday"}})
 
-	if _, err := h.store.CreateAPIKey(t.Context(), userID, "laptop", "abc123def456", "hash", nil); err != nil {
+	if _, err := h.store.CreateAPIKey(t.Context(), userID, "laptop", "abc123def456", "hash", nil, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
 

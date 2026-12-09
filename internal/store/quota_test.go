@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"imvault/internal/apikeys"
 	"sync"
 	"testing"
 	"time"
@@ -233,7 +234,7 @@ func TestDeletedUserLeavesNoFilesKeysOrTags(t *testing.T) {
 		t.Fatal(err)
 	}
 	gen := "prefix000000"
-	if _, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen, "hash", nil); err != nil {
+	if _, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen, "hash", nil, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
 

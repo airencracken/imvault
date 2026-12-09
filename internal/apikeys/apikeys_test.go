@@ -109,3 +109,36 @@ func TestKeysIssuedByEarlierReleasesStillVerify(t *testing.T) {
 		t.Fatal("a stored key no longer verifies")
 	}
 }
+
+// The declared scopes are a stored contract: renaming one would make every
+// key holding it unreadable, so they are pinned here.
+func TestScopesAreDeclared(t *testing.T) {
+	var names []string
+	for _, scope := range Scopes.Scopes() {
+		names = append(names, scope.Name)
+		if scope.Label == "" || scope.Description == "" {
+			t.Errorf("%s has no wording for the keys page", scope.Name)
+		}
+	}
+	if strings.Join(names, ",") != "read,upload,write" {
+		t.Fatalf("declared scopes %v", names)
+	}
+	if Scopes.All().String() != "read upload write" {
+		t.Fatalf("full access is stored as %q", Scopes.All().String())
+	}
+}
+
+func TestBearerAcceptsOnlyImvaultKeys(t *testing.T) {
+	key := Generate().Full
+	if !Bearer.Shape(key) {
+		t.Fatal("a freshly generated key was refused")
+	}
+	for _, bad := range []string{"", "imv_", "wit_" + key[4:], key + "x", strings.ToUpper(key), "tds_" + strings.Repeat("a", 64)} {
+		if Bearer.Shape(bad) {
+			t.Errorf("%q passed the shape check", bad)
+		}
+	}
+	if Bearer.Header != "X-API-Key" {
+		t.Fatalf("alternate header %q", Bearer.Header)
+	}
+}

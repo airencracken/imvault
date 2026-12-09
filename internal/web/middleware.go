@@ -18,11 +18,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/clientip"
 	tokens "github.com/airencracken/comfylib/token"
 
 	"imvault/internal/apikeys"
 	"imvault/internal/ids"
+	"imvault/internal/models"
 	"imvault/internal/store"
 )
 
@@ -344,10 +346,12 @@ func (s *Server) requireUser(next http.HandlerFunc) http.HandlerFunc {
 }
 
 // apiAuthMW resolves a bearer token on the Authorization or X-API-Key header
-// into a user.
+// into a user and the scopes the key holds.
 //
 // An unrecognised or malformed key is not rejected here: the request simply
-// proceeds unauthenticated, and the requireAPIKey wrapper produces the 401.
+// proceeds unauthenticated, and the scoped API router produces the 401. A
+// media download is authenticated only by a key holding the read scope;
+// otherwise it is served, or not, as it would be to anybody.
 func (s *Server) apiAuthMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Keys may use the API and download media, but cannot authenticate
@@ -356,57 +360,67 @@ func (s *Server) apiAuthMW(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		presented := apiKeyFromRequest(r)
-		if presented == "" {
+		user, grant, ok := s.authenticateKey(r)
+		if !ok || (!isAPIPath(r) && !grant.Has(apikeys.ScopeRead)) {
 			next.ServeHTTP(w, r)
 			return
 		}
-
-		prefix, ok := apikeys.Split(presented)
-		if !ok {
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		key, err := s.store.APIKeyByPrefix(r.Context(), prefix)
-		if err != nil {
-			if !errors.Is(err, store.ErrNotFound) {
-				s.log.Error("api auth: lookup key", "error", err)
-			}
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		if !apikeys.Verify(presented, key.KeyHash) {
-			s.log.Warn("api auth: key mismatch", "prefix", prefix, "remote", r.RemoteAddr)
-			next.ServeHTTP(w, r)
-			return
-		}
-		if key.Expired(time.Now()) {
-			s.log.Warn("api auth: expired key", "prefix", prefix)
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		user, err := s.store.UserByID(r.Context(), key.UserID)
-		if err != nil {
-			s.log.Error("api auth: load owner", "key", key.ID, "error", err)
-			next.ServeHTTP(w, r)
-			return
-		}
-		if user.Disabled {
-			s.log.Warn("api auth: disabled account", "user", user.ID, "prefix", prefix)
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		if err := s.store.TouchAPIKey(r.Context(), key.ID, time.Now()); err != nil {
-			s.log.Error("api auth: touch key", "id", key.ID, "error", err)
-		}
-
-		ctx := withAPIKeyAuth(withUser(r.Context(), user))
+		ctx := apiscope.WithGrant(withAPIKeyAuth(withUser(r.Context(), user)), grant)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// authenticateKey verifies the presented key and returns its owner and scopes.
+// Anything wrong with the key, its owner or its stored scopes reports false.
+func (s *Server) authenticateKey(r *http.Request) (*models.User, apiscope.Grant, bool) {
+	presented, err := apikeys.Bearer.Token(r)
+	if err != nil {
+		return nil, apiscope.Grant{}, false
+	}
+	prefix, ok := apikeys.Split(presented)
+	if !ok {
+		return nil, apiscope.Grant{}, false
+	}
+	key, err := s.store.APIKeyByPrefix(r.Context(), prefix)
+	if err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			s.log.Error("api auth: lookup key", "error", err)
+		}
+		return nil, apiscope.Grant{}, false
+	}
+	if !apikeys.Verify(presented, key.KeyHash) {
+		s.log.Warn("api auth: key mismatch", "prefix", prefix, "remote", r.RemoteAddr)
+		return nil, apiscope.Grant{}, false
+	}
+	if key.Expired(time.Now()) {
+		s.log.Warn("api auth: expired key", "prefix", prefix)
+		return nil, apiscope.Grant{}, false
+	}
+	grant, err := key.Grant()
+	if err != nil {
+		// A row naming a scope this release does not know fails closed.
+		s.log.Error("api auth: unreadable key scopes", "key", key.ID, "error", err)
+		return nil, apiscope.Grant{}, false
+	}
+	user, err := s.store.UserByID(r.Context(), key.UserID)
+	if err != nil {
+		s.log.Error("api auth: load owner", "key", key.ID, "error", err)
+		return nil, apiscope.Grant{}, false
+	}
+	if user.Disabled {
+		s.log.Warn("api auth: disabled account", "user", user.ID, "prefix", prefix)
+		return nil, apiscope.Grant{}, false
+	}
+	// The owner's display timezone decides what "today" means, as it does in
+	// a signed-in session. If it cannot be read the key still works, in UTC.
+	if user.Timezone, err = s.store.Timezone(r.Context(), user.ID); err != nil {
+		s.log.Error("api auth: load timezone", "user", user.ID, "error", err)
+		user.Timezone = ""
+	}
+	if err := s.store.TouchAPIKey(r.Context(), key.ID, time.Now()); err != nil {
+		s.log.Error("api auth: touch key", "id", key.ID, "error", err)
+	}
+	return user, grant, true
 }
 
 func isMediaDownload(r *http.Request) bool {
@@ -422,28 +436,6 @@ func isMediaDownload(r *http.Request) bool {
 		return true
 	default:
 		return false
-	}
-}
-
-// apiKeyFromRequest extracts a bearer token from either accepted header.
-func apiKeyFromRequest(r *http.Request) string {
-	if auth := r.Header.Get("Authorization"); auth != "" {
-		if token, ok := strings.CutPrefix(auth, "Bearer "); ok {
-			return strings.TrimSpace(token)
-		}
-	}
-	return strings.TrimSpace(r.Header.Get("X-API-Key"))
-}
-
-// requireAPIKey guards the programmatic endpoints.
-func (s *Server) requireAPIKey(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if !isAPIKeyAuth(r.Context()) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="imvault"`)
-			writeAPIError(w, http.StatusUnauthorized, "a valid API key is required")
-			return
-		}
-		next(w, r)
 	}
 }
 

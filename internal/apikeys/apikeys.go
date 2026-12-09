@@ -11,7 +11,10 @@
 // comfylib's token package and this is the scheme that names it.
 package apikeys
 
-import tokens "github.com/airencracken/comfylib/token"
+import (
+	"github.com/airencracken/comfylib/apiscope"
+	tokens "github.com/airencracken/comfylib/token"
+)
 
 // Scheme is the literal prefix every key starts with.
 const Scheme = "imv"
@@ -34,3 +37,29 @@ func Split(full string) (prefix string, ok bool) { return tokens.SplitPrefixed(S
 func Verify(presented, storedHash string) bool {
 	return tokens.VerifyPrefixed(presented, storedHash)
 }
+
+// The scopes a key may hold. Every API route names exactly one of them.
+const (
+	// ScopeRead covers every API route that only reads: the account, files,
+	// albums, tags, trash, "On this day", and thumbnails and downloads
+	// fetched with the key.
+	ScopeRead = "read"
+	// ScopeUpload covers POST /api/v1/upload and nothing else.
+	ScopeUpload = "upload"
+	// ScopeWrite covers every API route that changes or removes data.
+	ScopeWrite = "write"
+)
+
+// Scopes is Imvault's declared scope set, with the wording the keys page shows.
+var Scopes = apiscope.MustDeclare(
+	apiscope.Scope{Name: ScopeRead, Label: "Read",
+		Description: "See your account, photos, albums, tags and trash, and fetch their thumbnails and downloads."},
+	apiscope.Scope{Name: ScopeUpload, Label: "Upload",
+		Description: "Add new photos and clips, optionally into an album. Cannot change or delete anything."},
+	apiscope.Scope{Name: ScopeWrite, Label: "Change",
+		Description: "Edit, tag, move to trash, restore and delete photos, and create, change and delete albums."},
+)
+
+// Bearer reads a key from Authorization: Bearer or X-API-Key, refusing
+// anything that is not shaped like a key Imvault issued.
+var Bearer = apiscope.Bearer{Header: "X-API-Key", Shape: apiscope.Prefixed(Scheme)}

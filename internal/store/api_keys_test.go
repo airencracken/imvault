@@ -18,7 +18,7 @@ func TestAPIKeyLifecycle(t *testing.T) {
 	bob := mustUser(t, s, ctx, "bob")
 
 	gen := apikeys.Generate()
-	key, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen.Prefix, gen.Hash, nil)
+	key, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen.Prefix, gen.Hash, nil, apikeys.Scopes.All())
 	if err != nil {
 		t.Fatalf("create api key: %v", err)
 	}
@@ -87,10 +87,10 @@ func TestAPIKeyExpiry(t *testing.T) {
 
 	stale := apikeys.Generate()
 	live := apikeys.Generate()
-	if _, err := s.CreateAPIKey(ctx, alice.ID, "stale", stale.Prefix, stale.Hash, &past); err != nil {
+	if _, err := s.CreateAPIKey(ctx, alice.ID, "stale", stale.Prefix, stale.Hash, &past, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateAPIKey(ctx, alice.ID, "live", live.Prefix, live.Hash, &future); err != nil {
+	if _, err := s.CreateAPIKey(ctx, alice.ID, "live", live.Prefix, live.Hash, &future, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -139,7 +139,7 @@ func TestDeletingAUserRemovesTheirKeys(t *testing.T) {
 	alice := mustUser(t, s, ctx, "alice")
 
 	gen := apikeys.Generate()
-	if _, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen.Prefix, gen.Hash, nil); err != nil {
+	if _, err := s.CreateAPIKey(ctx, alice.ID, "laptop", gen.Prefix, gen.Hash, nil, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
 

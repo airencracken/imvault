@@ -4,7 +4,8 @@ Use the API to upload and organise your own files from scripts and tools such
 as ShareX.
 
 Create a key under **API keys** in your account settings. It is shown once; if
-you lose it, revoke it and create another.
+you lose it, revoke it and create another. Choose its permissions there; see
+[Key permissions](#key-permissions).
 
 ```bash
 export IMVAULT_KEY="imv_lxy8k3m9q0ab_2f8c1d9e4a7b6c0d3e5f8192a4b6c8d0"
@@ -247,32 +248,109 @@ still hold files after permanent deletion.
 `GET /api/v1/albums/{ref}/preview` summarises one of your public albums for
 Witmoot. See [Album discussions](discussions.md).
 
+## Album collages
+
+`GET /api/v1/albums/{ref}/collage` returns the cover of one of your own albums,
+the same one the albums page draws: up to four thumbnails, your pinned cover
+first, then the newest additions.
+
+```json
+{
+  "title": "Garden",
+  "slug": "garden",
+  "file_count": 6,
+  "more": 2,
+  "tiles": [{"thumb_url": "https://img.example.com/f/ab12cd34ef56/thumb?v=89a8fab7ce927c42"}]
+}
+```
+
+`file_count` counts only what you can currently see in the album, and `more`
+is how many of those the cover leaves out. An album that belongs to another
+account returns 404, even to an administrator's key.
+
+## On this day
+
+`GET /api/v1/on-this-day` lists your own photos taken on today's date in
+earlier years, as the top of your gallery shows them. "Today" is your calendar
+date in your display timezone; `taken_at` is the camera's own wall time.
+
+```json
+{
+  "enabled": true,
+  "date": "2026-12-09",
+  "items": [
+    {"id": "ab12cd34ef56", "taken_at": "2023-12-09T14:03:00", "years_ago": 3,
+     "thumb_url": "https://img.example.com/f/ab12cd34ef56/thumb?v=13a22da88ba2a2ff"}
+  ]
+}
+```
+
+At most 12 photos are listed, most recent year first. If you have turned On
+this day off on your account page, `enabled` is `false` and `items` is empty.
+
+## Thumbnails
+
+Every `thumb_url` can be fetched with the same key, as
+`Authorization: Bearer` or `X-API-Key`, while the key holds Read. Thumbnails
+are re-encoded and carry no camera details or location, whatever the file's
+own settings. Without the key, a private thumbnail is not served.
+
+## Key permissions
+
+Each key holds one or more permissions, chosen when it is created:
+
+| Permission | Scope | Allows |
+| --- | --- | --- |
+| Read | `read` | Every `GET` below, plus fetching thumbnails and downloads with the key |
+| Upload | `upload` | `POST /api/v1/upload` only |
+| Change | `write` | Everything that changes or removes data |
+
+Give a key only what its job needs: a dashboard widget needs Read alone and a
+screenshot uploader needs Upload alone. Keys created before permissions
+existed hold all three. `GET /api/v1/me` lists a key's scopes in `scopes`,
+sorted, such as `["read"]`.
+
+A call the key lacks the permission for is refused before anything changes:
+
+```
+HTTP/1.1 403 Forbidden
+WWW-Authenticate: Bearer realm="imvault", error="insufficient_scope", scope="write"
+
+{"error": "This API key does not allow that. It needs the \"Change\" permission (scope \"write\"); create a key that includes it."}
+```
+
+No key gets `401`; a key that is unknown, revoked, expired or malformed, or
+sent in both headers at once, gets `401` with `error="invalid_token"`.
+
 ## Endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/v1/me` | Identify the calling key |
-| `POST` | `/api/v1/upload` | Upload one or more files |
-| `GET` | `/api/v1/files` | List and filter your uploads |
-| `GET` | `/api/v1/files/{id}` | One file |
-| `PATCH` | `/api/v1/files/{id}` | Change `description`, `visibility`, `metadata`, `location`, or the older `public` |
-| `DELETE` | `/api/v1/files/{id}` | Move a file to Trash |
-| `POST` | `/api/v1/files/{id}/tags` | Attach a tag |
-| `POST` | `/api/v1/files/tags` | Add tags to several of your files at once |
-| `DELETE` | `/api/v1/files/{id}/tags/{ref}` | Detach a tag by id, slug or name |
-| `POST` | `/api/v1/library/album` | Add files to an album, or to a new one |
-| `POST` | `/api/v1/library/visibility` | Change visibility of several files |
-| `GET` | `/api/v1/trash` | List your Trash |
-| `POST` | `/api/v1/trash/{id}/restore` | Restore a file from Trash |
-| `DELETE` | `/api/v1/trash/{id}` | Delete a trashed file permanently |
-| `GET` | `/api/v1/tags` | List tags |
-| `GET` | `/api/v1/albums` | List your albums |
-| `POST` | `/api/v1/albums` | Create an album, optionally with `files` |
-| `GET` | `/api/v1/albums/{ref}/preview` | Summary of one of your public albums |
-| `GET` | `/api/v1/albums/{ref}` | An album with its files |
-| `PATCH` | `/api/v1/albums/{ref}` | Update title, description, visibility, `access`, `metadata`, or `location` |
-| `DELETE` | `/api/v1/albums/{ref}` | Delete an album, keeping its files |
-| `POST` | `/api/v1/albums/{ref}/files` | Add files to an album |
-| `DELETE` | `/api/v1/albums/{ref}/files/{id}` | Remove a file from an album |
+| Method | Path | Purpose | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/me` | Identify the calling key and its scopes | Read |
+| `GET` | `/api/v1/on-this-day` | Your photos from today's date in earlier years | Read |
+| `POST` | `/api/v1/upload` | Upload one or more files | Upload |
+| `GET` | `/api/v1/files` | List and filter your uploads | Read |
+| `GET` | `/api/v1/files/{id}` | One file | Read |
+| `PATCH` | `/api/v1/files/{id}` | Change `description`, `visibility`, `metadata`, `location`, or the older `public` | Change |
+| `DELETE` | `/api/v1/files/{id}` | Move a file to Trash | Change |
+| `POST` | `/api/v1/files/{id}/tags` | Attach a tag | Change |
+| `POST` | `/api/v1/files/tags` | Add tags to several of your files at once | Change |
+| `DELETE` | `/api/v1/files/{id}/tags/{ref}` | Detach a tag by id, slug or name | Change |
+| `POST` | `/api/v1/library/album` | Add files to an album, or to a new one | Change |
+| `POST` | `/api/v1/library/visibility` | Change visibility of several files | Change |
+| `GET` | `/api/v1/trash` | List your Trash | Read |
+| `POST` | `/api/v1/trash/{id}/restore` | Restore a file from Trash | Change |
+| `DELETE` | `/api/v1/trash/{id}` | Delete a trashed file permanently | Change |
+| `GET` | `/api/v1/tags` | List tags | Read |
+| `GET` | `/api/v1/albums` | List your albums | Read |
+| `POST` | `/api/v1/albums` | Create an album, optionally with `files` | Change |
+| `GET` | `/api/v1/albums/{ref}/preview` | Summary of one of your public albums | Read |
+| `GET` | `/api/v1/albums/{ref}/collage` | Cover thumbnails of one of your albums | Read |
+| `GET` | `/api/v1/albums/{ref}` | An album with its files | Read |
+| `PATCH` | `/api/v1/albums/{ref}` | Update title, description, visibility, `access`, `metadata`, or `location` | Change |
+| `DELETE` | `/api/v1/albums/{ref}` | Delete an album, keeping its files | Change |
+| `POST` | `/api/v1/albums/{ref}/files` | Add files to an album | Change |
+| `DELETE` | `/api/v1/albums/{ref}/files/{id}` | Remove a file from an album | Change |
 
-Another account's file or album returns 404, never 403.
+Another account's file or album returns 404, never 403. 403 means the key
+lacks the permission.

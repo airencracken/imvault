@@ -35,7 +35,7 @@ func (h *harness) seedKey(userID int64, name string, expiresAt *time.Time) strin
 	h.t.Helper()
 
 	gen := apikeys.Generate()
-	if _, err := h.store.CreateAPIKey(h.t.Context(), userID, name, gen.Prefix, gen.Hash, expiresAt); err != nil {
+	if _, err := h.store.CreateAPIKey(h.t.Context(), userID, name, gen.Prefix, gen.Hash, expiresAt, apikeys.Scopes.All()); err != nil {
 		h.t.Fatalf("seed api key: %v", err)
 	}
 	return gen.Full
@@ -454,6 +454,7 @@ func TestAPIKeyManagementPage(t *testing.T) {
 	resp, panel := h.postForm("/settings/api-keys", url.Values{
 		"csrf_token": {h.csrf()},
 		"name":       {"laptop"},
+		"scopes":     {"read", "upload", "write"},
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("create key = %d, want 200", resp.StatusCode)

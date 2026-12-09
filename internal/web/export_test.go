@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"imvault/internal/apikeys"
 	"io"
 	"net/http"
 	"net/url"
@@ -147,7 +148,7 @@ func TestAccountExportNeverCarriesCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	secret := h.enableTwoFactorFor(t, userID)
-	if _, err := h.store.CreateAPIKey(t.Context(), userID, "laptop", "abcdef123456", "hash", nil); err != nil {
+	if _, err := h.store.CreateAPIKey(t.Context(), userID, "laptop", "abcdef123456", "hash", nil, apikeys.Scopes.All()); err != nil {
 		t.Fatal(err)
 	}
 

@@ -15,7 +15,9 @@
 <p class="muted">
   Keys authenticate the programmatic API. Send one as
   <code>Authorization: Bearer &lt;key&gt;</code> or <code>X-API-Key: &lt;key&gt;</code>.
-  Keys act as your account, so keep them secret.
+  Keys act as your account, so keep them secret. Each key holds only the
+  permissions you choose: an API call outside them is refused with
+  <code>403</code> and names the permission it needed.
 </p>
 
 {{template "api_keys_panel" .}}
@@ -65,24 +67,26 @@ curl -H "Authorization: Bearer $IMVAULT_KEY" \
 
   <h2>Endpoints</h2>
   <table class="keys">
-    <thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead>
+    <thead><tr><th>Method</th><th>Path</th><th>Purpose</th><th>Permission</th></tr></thead>
     <tbody>
-      <tr><td><code>GET</code></td><td><code>/api/v1/me</code></td><td>Identify the key</td></tr>
-      <tr><td><code>POST</code></td><td><code>/api/v1/upload</code></td><td>Upload one or more files</td></tr>
-      <tr><td><code>GET</code></td><td><code>/api/v1/files</code></td><td>List and filter your uploads</td></tr>
-      <tr><td><code>GET</code></td><td><code>/api/v1/files/{id}</code></td><td>Metadata for one file</td></tr>
-      <tr><td><code>PATCH</code></td><td><code>/api/v1/files/{id}</code></td><td>Change description, visibility or metadata policy</td></tr>
-      <tr><td><code>DELETE</code></td><td><code>/api/v1/files/{id}</code></td><td>Delete a file</td></tr>
-      <tr><td><code>POST</code></td><td><code>/api/v1/files/{id}/tags</code></td><td>Attach a tag</td></tr>
-      <tr><td><code>DELETE</code></td><td><code>/api/v1/files/{id}/tags/{tag}</code></td><td>Detach a tag by id, slug or name</td></tr>
-      <tr><td><code>GET</code></td><td><code>/api/v1/tags</code></td><td>List tags you can see</td></tr>
-      <tr><td><code>GET</code></td><td><code>/api/v1/albums</code></td><td>List your albums</td></tr>
-      <tr><td><code>POST</code></td><td><code>/api/v1/albums</code></td><td>Create an album</td></tr>
-      <tr><td><code>GET</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Album with its files</td></tr>
-      <tr><td><code>PATCH</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Update title, description, visibility or access</td></tr>
-      <tr><td><code>DELETE</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Delete an album (files are kept)</td></tr>
-      <tr><td><code>POST</code></td><td><code>/api/v1/albums/{ref}/files</code></td><td>Add files to an album</td></tr>
-      <tr><td><code>DELETE</code></td><td><code>/api/v1/albums/{ref}/files/{id}</code></td><td>Remove a file from an album</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/me</code></td><td>Identify the key and its permissions</td><td>Read</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/on-this-day</code></td><td>Your photos from today's date in earlier years</td><td>Read</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/v1/upload</code></td><td>Upload one or more files</td><td>Upload</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/files</code></td><td>List and filter your uploads</td><td>Read</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/files/{id}</code></td><td>Metadata for one file</td><td>Read</td></tr>
+      <tr><td><code>PATCH</code></td><td><code>/api/v1/files/{id}</code></td><td>Change description, visibility or metadata policy</td><td>Change</td></tr>
+      <tr><td><code>DELETE</code></td><td><code>/api/v1/files/{id}</code></td><td>Delete a file</td><td>Change</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/v1/files/{id}/tags</code></td><td>Attach a tag</td><td>Change</td></tr>
+      <tr><td><code>DELETE</code></td><td><code>/api/v1/files/{id}/tags/{tag}</code></td><td>Detach a tag by id, slug or name</td><td>Change</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/tags</code></td><td>List tags you can see</td><td>Read</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/albums</code></td><td>List your albums</td><td>Read</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/v1/albums</code></td><td>Create an album</td><td>Change</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Album with its files</td><td>Read</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/v1/albums/{ref}/collage</code></td><td>Up to four cover thumbnails for one of your albums</td><td>Read</td></tr>
+      <tr><td><code>PATCH</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Update title, description, visibility or access</td><td>Change</td></tr>
+      <tr><td><code>DELETE</code></td><td><code>/api/v1/albums/{ref}</code></td><td>Delete an album (files are kept)</td><td>Change</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/v1/albums/{ref}/files</code></td><td>Add files to an album</td><td>Change</td></tr>
+      <tr><td><code>DELETE</code></td><td><code>/api/v1/albums/{ref}/files/{id}</code></td><td>Remove a file from an album</td><td>Change</td></tr>
     </tbody>
   </table>
 

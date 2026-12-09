@@ -353,21 +353,40 @@ func (s *Server) lookupVisibleFile(w http.ResponseWriter, r *http.Request) (file
 // the owner's own calendar. It shows nothing, rather than an error, if the
 // photos cannot be read: it is a nicety on top of the gallery.
 func (s *Server) onThisDay(r *http.Request, user *models.User) []onThisDayGroup {
-	on, err := s.store.OnThisDayEnabled(r.Context(), user.ID)
-	if err != nil || !on {
-		return nil
-	}
-	location, err := time.LoadLocation(preferredTimezone(r))
-	if err != nil {
-		location = time.UTC
-	}
-	today := time.Now().In(location)
-	files, err := s.store.OnThisDay(r.Context(), user.ID, today)
+	memories, err := s.memories(r, user)
 	if err != nil {
 		s.log.Error("gallery: on this day", "error", err)
 		return nil
 	}
-	return groupOnThisDay(files, today.Year())
+	if !memories.Enabled {
+		return nil
+	}
+	return groupOnThisDay(memories.Files, memories.Today.Year())
+}
+
+// memoriesResult is what "On this day" found for an account.
+type memoriesResult struct {
+	Enabled bool
+	// Today is the account's own calendar date, in its display timezone.
+	Today time.Time
+	Files []*models.File
+}
+
+// memories reads the account's preference and, when it is on, the photos from
+// today's date in earlier years by the account's own calendar. The gallery
+// and the API share it so they always agree.
+func (s *Server) memories(r *http.Request, user *models.User) (memoriesResult, error) {
+	location, err := time.LoadLocation(preferredTimezone(r))
+	if err != nil {
+		location = time.UTC
+	}
+	result := memoriesResult{Today: time.Now().In(location)}
+	result.Enabled, err = s.store.OnThisDayEnabled(r.Context(), user.ID)
+	if err != nil || !result.Enabled {
+		return result, err
+	}
+	result.Files, err = s.store.OnThisDay(r.Context(), user.ID, result.Today)
+	return result, err
 }
 
 // groupOnThisDay splits photos, newest year first, into one group per year.

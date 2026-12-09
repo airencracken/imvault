@@ -3,6 +3,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/ui"
 	"html/template"
@@ -218,6 +219,10 @@ type apiKeysView struct {
 	NewKey  string
 	Error   string
 	BaseURL string
+	// Scopes are the choices offered when creating a key, with Comfylib's
+	// shared wording; Chosen marks the ones to keep ticked after a refusal.
+	Scopes []apiscope.Scope
+	Chosen map[string]bool
 }
 
 // adminDashboardView backs the admin overview.

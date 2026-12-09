@@ -6,7 +6,9 @@ package models
 
 import (
 	"fmt"
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/ui"
+	"imvault/internal/apikeys"
 	"strconv"
 	"strings"
 	"time"
@@ -920,9 +922,25 @@ type APIKey struct {
 	CreatedAt  time.Time
 	LastUsedAt *time.Time
 	ExpiresAt  *time.Time
+	// Scopes is the stored scope list in comfylib apiscope's canonical form.
+	// Read it through Grant, which refuses a list Imvault cannot read.
+	Scopes string
 
 	// Populated by list queries.
 	Username string
+}
+
+// Grant returns what the key may do. A stored list naming a scope Imvault
+// does not declare is an error, and the key must then be treated as invalid.
+func (k *APIKey) Grant() (apiscope.Grant, error) { return apikeys.Scopes.Parse(k.Scopes) }
+
+// ScopeLabels names the key's scopes for the keys page.
+func (k *APIKey) ScopeLabels() string {
+	grant, err := k.Grant()
+	if err != nil {
+		return "Unreadable; revoke this key"
+	}
+	return grant.Labels()
 }
 
 // Expired reports whether the key has passed its expiry.

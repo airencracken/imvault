@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/comfylib/apiscope"
+
 	"imvault/internal/metadata"
 	"imvault/internal/models"
 	"imvault/internal/store"
@@ -177,6 +179,9 @@ func (s *Server) apiMe(w http.ResponseWriter, r *http.Request) {
 		"admin":        user.IsAdmin(),
 		"can_moderate": user.CanModerate(),
 		"created":      user.CreatedAt.UTC().Format(time.RFC3339),
+		// scopes are what this key may do, sorted: some of read, upload and
+		// write. A client that needs only to read can refuse a key holding more.
+		"scopes": apiscope.GrantFrom(r.Context()).Names(),
 	})
 }
 
