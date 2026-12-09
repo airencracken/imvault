@@ -20,6 +20,7 @@ import (
 )
 
 func TestRefreshMetadataRepairsExistingUploads(t *testing.T) {
+	asUnprivileged(t)
 	path := adminTestEnvironment(t)
 	database, err := db.Open(t.Context(), path)
 	if err != nil {
@@ -101,6 +102,7 @@ func TestRefreshMetadataRepairsExistingUploads(t *testing.T) {
 }
 
 func TestRefreshMetadataRequiresAnExistingDatabaseAndNoArguments(t *testing.T) {
+	asUnprivileged(t)
 	path := adminTestEnvironment(t)
 	for _, args := range [][]string{{"refresh-metadata"}, {"refresh-metadata", "extra"}, {"refresh-metadata", "--unknown"}} {
 		if err := runCommand(args, nil, io.Discard); err == nil {

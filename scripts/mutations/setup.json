@@ -22,5 +22,21 @@
     "after": "_ = selected",
     "package": "./cmd/imvault",
     "run": "^TestAccountDataDirectoryOverrideAndServiceReexecution$"
+  },
+  {
+    "name": "the root check reads the real effective user",
+    "file": "cmd/imvault/service.go",
+    "before": "var geteuid = os.Geteuid",
+    "after": "var geteuid = os.Getpid",
+    "package": "./cmd/imvault",
+    "run": "^TestRootCheckReadsTheRealEffectiveUser$"
+  },
+  {
+    "name": "maintenance commands refuse root",
+    "file": "cmd/imvault/service.go",
+    "before": "return privdrop.RefuseRoot(geteuid(), command,",
+    "after": "return privdrop.RefuseRoot(1000, command,",
+    "package": "./cmd/imvault",
+    "run": "^TestMaintenanceRefusesRootWithoutAServiceToBecome$"
   }
 ]

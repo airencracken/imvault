@@ -16,6 +16,7 @@ import (
 )
 
 func TestMaintenanceCommandsHelpAndArguments(t *testing.T) {
+	asUnprivileged(t)
 	adminTestEnvironment(t)
 	for _, command := range []string{"backup", "restore", "migrate-storage", "rebuild-thumbnails"} {
 		if err := runCommand([]string{command, "--help"}, nil, io.Discard); err != nil {
@@ -31,6 +32,7 @@ func TestMaintenanceCommandsHelpAndArguments(t *testing.T) {
 }
 
 func TestScheduledBackupCommandDefaultsToSevenAndAllowsExplicitRetention(t *testing.T) {
+	asUnprivileged(t)
 	path := adminTestEnvironment(t)
 	database, err := db.Open(t.Context(), path)
 	if err != nil {
@@ -89,6 +91,7 @@ func commandBackups(t *testing.T, parent string) []string {
 }
 
 func TestBackupCommandCoexistsWithServerAndRestoresWithoutSourceConfig(t *testing.T) {
+	asUnprivileged(t)
 	path := adminTestEnvironment(t)
 	database, err := db.Open(t.Context(), path)
 	if err != nil {

@@ -21,6 +21,7 @@ import (
 )
 
 func TestCommonOwnerCommandsAndSessionRevocation(t *testing.T) {
+	asUnprivileged(t)
 	path := adminTestEnvironment(t)
 	if err := os.Chmod(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
@@ -72,6 +73,7 @@ func TestCommonOwnerCommandsAndSessionRevocation(t *testing.T) {
 }
 
 func TestCommonAccountHelpAndRejectedInputDoNotCreateData(t *testing.T) {
+	asUnprivileged(t)
 	for _, args := range [][]string{
 		{"setup", "--help"}, {"create-owner", "--help"}, {"set-password", "--help"},
 		{"set-password", "--username", "alex", "--password-stdin"},
@@ -95,6 +97,7 @@ func TestCommonAccountHelpAndRejectedInputDoNotCreateData(t *testing.T) {
 }
 
 func TestAccountDataDirectoryOverrideAndServiceReexecution(t *testing.T) {
+	asUnprivileged(t)
 	defaultDB := adminTestEnvironment(t)
 	t.Setenv("IMVAULT_DB", "")
 	selected := filepath.Join(t.TempDir(), "selected")

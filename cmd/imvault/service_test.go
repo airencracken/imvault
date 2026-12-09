@@ -108,6 +108,25 @@ func TestServiceConfigurationThatNeedsEvaluationIsRefused(t *testing.T) {
 	}
 }
 
+// asUnprivileged makes the root check see an ordinary account for the rest
+// of the test. Tests about something else call it so they pass when the suite
+// itself runs as root, in a container or under `unshare -r`; the check itself
+// still reads the real euid in production.
+func asUnprivileged(t *testing.T) {
+	t.Helper()
+	previous := geteuid
+	geteuid = func() int { return 1000 }
+	t.Cleanup(func() { geteuid = previous })
+}
+
+// The seam tests replace must read the real effective user in production, or
+// the root check would refuse nobody.
+func TestRootCheckReadsTheRealEffectiveUser(t *testing.T) {
+	if got, want := geteuid(), os.Geteuid(); got != want {
+		t.Fatalf("geteuid() = %d, the process runs as %d", got, want)
+	}
+}
+
 func TestMaintenanceRefusesRootWithoutAServiceToBecome(t *testing.T) {
 	previous := geteuid
 	geteuid = func() int { return 0 }

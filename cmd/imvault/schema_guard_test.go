@@ -67,6 +67,7 @@ func migrationRows(t *testing.T, path string) []string {
 // Every command that opens the database, the server first among them, refuses
 // one a newer Imvault has migrated, and says why.
 func TestEveryDatabaseCommandRefusesANewerDatabase(t *testing.T) {
+	asUnprivileged(t)
 	for _, tc := range []struct {
 		name  string
 		args  []string
@@ -122,6 +123,7 @@ func TestEveryDatabaseCommandRefusesANewerDatabase(t *testing.T) {
 // UPDATE, so marking it unapplied gives a database that db.Open would migrate
 // successfully.
 func TestBackupDoesNotMigrateAnOlderDatabase(t *testing.T) {
+	asUnprivileged(t)
 	path := existingInstance(t, `DELETE FROM schema_migrations WHERE version = '027_revoke_orphaned_invites.sql'`)
 	before := migrationRows(t, path)
 	output := filepath.Join(t.TempDir(), "backup")
