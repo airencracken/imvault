@@ -133,17 +133,17 @@ async function checkBulkAlbumCreation(page, base, photoID, enabled) {
   await page.goto(base + '/albums');
   const path = await page.evaluate(`return [...document.querySelectorAll('.album-card-title')].find(a => a.textContent === ${JSON.stringify(title)})?.getAttribute('href');`);
   assert.ok(path?.startsWith('/a/'), 'New album can be opened');
-  await page.waitFor(`[...document.querySelectorAll('.album-collage img')].some(img => img.src.includes('/f/${photoID}/thumb') && img.complete && img.naturalWidth > 0)`);
+  await page.waitFor(`[...document.querySelectorAll('.comfy-collage img')].some(img => img.src.includes('/f/${photoID}/thumb') && img.complete && img.naturalWidth > 0)`);
   for (const width of [320, 768, 1280]) {
     await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
     assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'Album collages overflow at ' + width);
     // Every card has a cover running edge to edge, and no tile spills past it.
     const layout = await page.evaluate(`return [...document.querySelectorAll('.album-card')].map(card => {
-      const cover = card.querySelector('.album-collage');
+      const cover = card.querySelector('.comfy-collage');
       if (!cover) return 'missing cover';
       const box = card.getBoundingClientRect(), frame = cover.getBoundingClientRect();
       if (Math.abs(frame.width - (box.width - 2)) > 1 || Math.abs(frame.top - box.top - 1) > 1) return 'cover is not full-bleed';
-      for (const tile of cover.querySelectorAll('.album-tile')) {
+      for (const tile of cover.querySelectorAll('.comfy-collage-tile')) {
         const t = tile.getBoundingClientRect();
         if (t.width < 8 || t.height < 8 || t.left < frame.left - .5 || t.right > frame.right + .5 || t.bottom > frame.bottom + .5) return 'tile outside cover';
       }

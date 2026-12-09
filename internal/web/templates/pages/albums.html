@@ -7,7 +7,7 @@
     <h2 id="your-albums">Your albums</h2>
     <ul class="album-list">
       {{range .Albums}}
-      <li class="album-card">
+      <li class="album-card comfy-collage-host">
         {{template "album-card-cover" (index $.Covers .ID)}}
         {{template "album-card-title" .}}
         {{template "album-card-details" .}}
@@ -22,7 +22,7 @@
     <h2 id="shared-albums">Shared with everyone here</h2>
     <ul class="album-list">
       {{range .Shared}}
-      <li class="album-card">
+      <li class="album-card comfy-collage-host">
         {{template "album-card-cover" (index $.Covers .ID)}}
         {{template "album-card-title" .}}
         {{if .Username}}<div class="muted album-byline">By <a href="/members/{{.UserID}}">{{.Username}}</a></div>{{end}}
@@ -76,9 +76,4 @@
 </div>
 {{end}}
 
-{{define "album-card-cover"}}
-{{if .Tiles}}<div class="album-collage" data-tiles="{{len .Tiles}}" aria-hidden="true">
-  {{range .Tiles}}<span class="album-tile"><img src="{{.}}" alt="" loading="lazy" decoding="async" width="160" height="120"></span>{{end}}
-  {{if .More}}<span class="album-collage-more">+{{.More}}</span>{{end}}
-</div>{{else}}<div class="album-collage album-collage-blank" aria-hidden="true">{{if .Empty}}<span>No photos yet</span>{{end}}</div>{{end}}
-{{end}}
+{{define "album-card-cover"}}{{.HTML}}{{end}}

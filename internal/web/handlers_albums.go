@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/airencracken/comfylib/ui"
+
 	"imvault/internal/models"
 	"imvault/internal/store"
 )
@@ -60,26 +62,16 @@ func (s *Server) handleAlbumsPage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// maxCoverTiles is the most thumbnails one album card shows. The store returns
-// no more than this; the cap here keeps the layout honest if it ever does.
-const maxCoverTiles = 4
-
-// albumCovers pairs each album with its preview thumbnails. Previews may be
-// nil when they could not be read, in which case every album with files gets
-// a plain cover rather than one claiming it is empty.
-func albumCovers(previews map[int64][]string, lists ...[]*models.Album) map[int64]albumCover {
-	covers := make(map[int64]albumCover)
+// albumCovers pairs each album with its preview thumbnails through Comfylib's
+// shared collage. Previews may be nil when they could not be read, in which
+// case every album with files gets a plain cover rather than one claiming it
+// is empty. FileCount is already limited to what the viewer can see, so the
+// "+N" badge never counts a file the viewer could not open.
+func albumCovers(previews map[int64][]string, lists ...[]*models.Album) map[int64]ui.Collage {
+	covers := make(map[int64]ui.Collage)
 	for _, list := range lists {
 		for _, album := range list {
-			tiles := previews[album.ID]
-			if len(tiles) > maxCoverTiles {
-				tiles = tiles[:maxCoverTiles]
-			}
-			covers[album.ID] = albumCover{
-				Tiles: tiles,
-				More:  max(album.FileCount-len(tiles), 0),
-				Empty: album.FileCount <= 0 && len(tiles) == 0,
-			}
+			covers[album.ID] = ui.NewCollage(previews[album.ID], album.FileCount, "No photos yet")
 		}
 	}
 	return covers

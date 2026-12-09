@@ -16,36 +16,12 @@
     "run": "^TestAlbumCollagesUseOnlyVisibleThumbnails$"
   },
   {
-    "name": "album covers count the visible files beyond the cover",
+    "name": "album covers count only files the viewer can see",
     "file": "internal/web/handlers_albums.go",
-    "before": "More:  max(album.FileCount-len(tiles), 0),",
-    "after": "More:  0,",
+    "before": "ui.NewCollage(previews[album.ID], album.FileCount, \"No photos yet\")",
+    "after": "ui.NewCollage(previews[album.ID], len(previews[album.ID]), \"No photos yet\")",
     "package": "./internal/web",
     "run": "^TestAlbumCollagesUseOnlyVisibleThumbnails$"
-  },
-  {
-    "name": "album covers never count negative extras",
-    "file": "internal/web/handlers_albums.go",
-    "before": "More:  max(album.FileCount-len(tiles), 0),",
-    "after": "More:  album.FileCount-len(tiles),",
-    "package": "./internal/web",
-    "run": "^TestAlbumCoversPairTilesWithCounts$"
-  },
-  {
-    "name": "albums with posterless files are not called empty",
-    "file": "internal/web/handlers_albums.go",
-    "before": "Empty: album.FileCount <= 0 && len(tiles) == 0,",
-    "after": "Empty: len(tiles) == 0,",
-    "package": "./internal/web",
-    "run": "^TestAlbumCardsAlwaysHaveACover$"
-  },
-  {
-    "name": "album covers cap their tiles",
-    "file": "internal/web/handlers_albums.go",
-    "before": "if len(tiles) > maxCoverTiles {",
-    "after": "if false {",
-    "package": "./internal/web",
-    "run": "^TestAlbumCoversPairTilesWithCounts$"
   },
   {
     "name": "stack creation requires ownership of every photo",

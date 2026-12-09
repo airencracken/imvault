@@ -4,6 +4,7 @@ package web
 
 import (
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/ui"
 	"html/template"
 	"imvault/internal/models"
 	"imvault/internal/store"
@@ -374,24 +375,11 @@ type albumsView struct {
 	// shared album is discovered.
 	Shared []*models.Album
 	// Covers holds every listed album's cover, keyed by album id.
-	Covers map[int64]albumCover
+	Covers map[int64]ui.Collage
 	Levels []models.Visibility
 	Access []models.AlbumAccess
 }
 
-// albumCover is what an album card shows above its title: up to
-// maxCoverTiles thumbnails the viewer may see, newest first, and how many more
-// visible files the album holds beyond them.
-type albumCover struct {
-	Tiles []string
-	// More counts the viewer's visible files that are not on the cover,
-	// including clips and files that have no thumbnail.
-	More int
-	// Empty is an album with nothing in it the viewer can see, which gets a
-	// placeholder that says so. An album whose files have no thumbnails is not
-	// empty: it gets a plain cover and keeps its count.
-	Empty bool
-}
 
 // reportFormView backs the report control on a file or album page.
 type reportFormView struct {
