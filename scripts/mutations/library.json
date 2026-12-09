@@ -377,7 +377,7 @@
   },
   {
     "name": "gallery pages come off the owner index unsorted",
-    "file": "internal/db/migrations/041_library_indexes.sql",
+    "file": "internal/db/migrations/042_library_indexes.sql",
     "before": "ON files (user_id, created_at DESC, id DESC);",
     "after": "ON files (user_id, created_at DESC);",
     "package": "./internal/store",
@@ -385,7 +385,7 @@
   },
   {
     "name": "the recent feed walks upload order",
-    "file": "internal/db/migrations/041_library_indexes.sql",
+    "file": "internal/db/migrations/042_library_indexes.sql",
     "before": "CREATE INDEX idx_files_created ON files (created_at DESC, id DESC);",
     "after": "CREATE INDEX idx_files_created ON files (created_at DESC);",
     "package": "./internal/store",
@@ -401,7 +401,7 @@
   },
   {
     "name": "on this day has a month and day index",
-    "file": "internal/db/migrations/041_library_indexes.sql",
+    "file": "internal/db/migrations/042_library_indexes.sql",
     "before": "CREATE INDEX blobs_month_day ON blobs (substr(taken_at, 6, 5), taken_at)",
     "after": "CREATE INDEX blobs_month_day ON blobs (taken_at)",
     "package": "./internal/store",
@@ -409,7 +409,7 @@
   },
   {
     "name": "duplicate review reads only the owner hash index",
-    "file": "internal/db/migrations/041_library_indexes.sql",
+    "file": "internal/db/migrations/042_library_indexes.sql",
     "before": "ON files (user_id, sha256, trashed_at, expires_at, created_at, id);",
     "after": "ON files (user_id, sha256, trashed_at, expires_at);",
     "package": "./internal/store",

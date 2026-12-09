@@ -33,7 +33,7 @@ func indexColumns(t *testing.T, q Queryer, index string) []string {
 
 func TestLibraryIndexMigrationRebuildsListingIndexesAndKeepsRows(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
-	raw := buildDatabaseBefore(t, path, "041_library_indexes.sql")
+	raw := buildDatabaseBefore(t, path, "042_library_indexes.sql")
 	for _, statement := range []string{
 		`INSERT INTO users (id, username, password_hash, created_at) VALUES (1, 'owner', 'x', 1)`,
 		`INSERT INTO blobs (sha256, size, object_key, created_at, taken_at) VALUES ('aa', 1, 'o', 1, '2019-12-09T10:00:00'), ('bb', 1, 'o', 1, '')`,
