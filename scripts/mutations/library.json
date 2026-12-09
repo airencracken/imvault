@@ -1,5 +1,21 @@
 [
   {
+    "name": "album collages filter private photos before selecting tiles",
+    "file": "internal/store/album_collages.go",
+    "before": "AND `+visibility+` AND `+expiryClause+`",
+    "after": "AND (1=1 OR `+visibility+`) AND `+expiryClause+`",
+    "package": "./internal/web",
+    "run": "^TestAlbumCollagesUseOnlyVisibleThumbnails$"
+  },
+  {
+    "name": "album collages filter expired and trashed photos",
+    "file": "internal/store/album_collages.go",
+    "before": "AND `+expiryClause+`",
+    "after": "AND (1=1 OR `+expiryClause+`)",
+    "package": "./internal/web",
+    "run": "^TestAlbumCollagesUseOnlyVisibleThumbnails$"
+  },
+  {
     "name": "stack creation requires ownership of every photo",
     "file": "internal/store/photo_stacks.go",
     "before": "SELECT ?,f.id FROM files f WHERE f.id=? AND f.user_id=? AND f.kind='image'",

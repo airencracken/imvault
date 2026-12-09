@@ -37,12 +37,26 @@ func (s *Server) handleAlbumsPage(w http.ResponseWriter, r *http.Request) {
 		s.log.Error("albums page: visible to viewer", "error", err)
 	}
 
+	ids := make([]int64, 0, len(albums)+len(shared))
+	for _, album := range albums {
+		ids = append(ids, album.ID)
+	}
+	for _, album := range shared {
+		ids = append(ids, album.ID)
+	}
+	previews, err := s.store.AlbumCollages(r.Context(), user.ID, ids)
+	if err != nil {
+		s.log.Error("albums page: album previews", "error", err)
+	}
+
+	noStore(w)
 	s.renderPage(w, r, http.StatusOK, "albums", albumsView{
-		base:   s.base(r, "Albums"),
-		Albums: albums,
-		Shared: shared,
-		Levels: models.VisibilityLevels(),
-		Access: models.AlbumAccessLevels(),
+		base:     s.base(r, "Albums"),
+		Albums:   albums,
+		Shared:   shared,
+		Previews: previews,
+		Levels:   models.VisibilityLevels(),
+		Access:   models.AlbumAccessLevels(),
 	})
 }
 

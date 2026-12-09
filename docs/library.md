@@ -31,6 +31,9 @@ Albums also have **Previous photo** and **Next photo**. **Back to album** return
 to the same photo in the album. With JavaScript enabled, the left and right arrow
 keys move between photos while you browse.
 
+On the Albums page, each album can show up to four recent thumbnails. A
+shared album’s preview uses the files you have permission to open.
+
 From an album, open **Contact sheet** to print the visible thumbnails with
 their filenames or save the sheet as a PDF using your browser. Large albums
 have multiple sheets. The same album and file permissions apply.

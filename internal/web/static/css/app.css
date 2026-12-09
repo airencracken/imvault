@@ -833,3 +833,17 @@ main:focus { outline: none; }
 .stack-photos figcaption { padding: .55rem; }
 .stack-photos label { margin-inline-end: .8rem; }
 .stack-photos figcaption { overflow-wrap: anywhere; }
+
+.album-collage {
+  aspect-ratio: 16 / 10;
+  display: grid;
+  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * .65);
+  margin-block-end: .35rem;
+  background: var(--border);
+}
+.album-collage img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.album-collage[data-tiles="1"] img { grid-area: 1 / 1 / -1 / -1; }
+.album-collage[data-tiles="2"] img, .album-collage[data-tiles="3"] img:first-child { grid-row: span 2; }

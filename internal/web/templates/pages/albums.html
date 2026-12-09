@@ -8,6 +8,7 @@
     <ul class="album-list">
       {{range .Albums}}
       <li class="album-card">
+        {{template "album-card-collage" (index $.Previews .ID)}}
         {{template "album-card-title" .}}
         {{template "album-card-details" .}}
       </li>
@@ -22,6 +23,7 @@
     <ul class="album-list">
       {{range .Shared}}
       <li class="album-card">
+        {{template "album-card-collage" (index $.Previews .ID)}}
         {{template "album-card-title" .}}
         {{if .Username}}<div class="muted album-byline">By <a href="/members/{{.UserID}}">{{.Username}}</a></div>{{end}}
         {{template "album-card-details" .}}
@@ -72,4 +74,10 @@
   {{if not .Visibility.IsPublic}}<span class="badge private">{{.Visibility.ShortLabel}}</span>{{end}}
   {{if .Access.Shared}}<span class="badge">shared</span>{{end}}
 </div>
+{{end}}
+
+{{define "album-card-collage"}}
+{{with .}}<div class="album-collage" data-tiles="{{len .}}" aria-hidden="true">
+  {{range .}}<img src="{{.}}" alt="" loading="lazy" decoding="async" width="160" height="120">{{end}}
+</div>{{end}}
 {{end}}

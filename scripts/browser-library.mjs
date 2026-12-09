@@ -133,6 +133,11 @@ async function checkBulkAlbumCreation(page, base, photoID, enabled) {
   await page.goto(base + '/albums');
   const path = await page.evaluate(`return [...document.querySelectorAll('.album-card-title')].find(a => a.textContent === ${JSON.stringify(title)})?.getAttribute('href');`);
   assert.ok(path?.startsWith('/a/'), 'New album can be opened');
+  await page.waitFor(`[...document.querySelectorAll('.album-collage img')].some(img => img.src.includes('/f/${photoID}/thumb') && img.complete && img.naturalWidth > 0)`);
+  for (const width of [320, 768, 1280]) {
+    await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
+    assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'Album collages overflow at ' + width);
+  }
   await page.goto(base + path);
   assert.equal(await page.evaluate(`return !!document.getElementById('file-${photoID}');`), true, 'Selected photo is attached to the new album');
   await page.goto(base + '/gallery?sort=taken&year=unknown');
