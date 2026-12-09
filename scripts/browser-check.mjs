@@ -145,19 +145,44 @@ export class Page {
     return result.result.value;
   }
 
+  // goto navigates and returns once the new document has loaded. The old
+  // document is marked first, because until the navigation commits it is
+  // still there and still "complete": waiting on readyState alone could
+  // return before the new page existed, which a busy machine made likely.
   async goto(url) {
-    await this.send("Page.navigate", { url });
-    // waitFor takes an expression, not a statement: it is wrapped in a return.
-    await this.waitFor("document.readyState === 'complete'");
-    // app.js finishes its DOMContentLoaded work; give it a tick.
-    await sleep(250);
+    const token = `nav-${this.nextId}-${Date.now()}`;
+    try {
+      await this.evaluate(`window.__imvaultLeaving = ${JSON.stringify(token)};`);
+    } catch {
+      // no document yet, or one that is already going away
+    }
+    const navigation = await this.send("Page.navigate", { url });
+    if (navigation.errorText) throw new Error(`navigate to ${url}: ${navigation.errorText}`);
+    // A navigation within the same document has no loader and keeps the mark.
+    const condition = navigation.loaderId ? `window.__imvaultLeaving !== ${JSON.stringify(token)}` : "true";
+    await this.waitFor(condition, 15000, `the page at ${url} to load`);
+    await this.settled();
   }
 
+  // settled waits for the page's scripts to finish what DOMContentLoaded and
+  // load started: two animation frames after the load event.
+  async settled() {
+    await this.waitFor("true");
+    await this.evaluate(`await new Promise(done => {
+      const fallback = setTimeout(done, 1000);
+      requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(fallback); done(); }));
+    });`);
+  }
+
+  // waitFor polls an expression until it holds in a document that has
+  // finished loading. Requiring the load matters after a click that
+  // navigates: the new page's first lines can satisfy a condition while the
+  // rest, which the next step reads, is still arriving.
   async waitFor(condition, timeoutMs = 10000, label = condition) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       try {
-        if (await this.evaluate(`return !!(${condition});`)) return true;
+        if (await this.evaluate(`return document.readyState === 'complete' && !!(${condition});`)) return true;
       } catch {
         // navigation in flight
       }
@@ -166,6 +191,17 @@ export class Page {
     throw new Error(`timed out waiting for: ${label}`);
   }
 }
+
+// untilInPage is a snippet for page scripts: it waits, inside the page, until
+// a predicate holds or the deadline passes, instead of sleeping for a guess.
+const untilInPage = `const until = async (predicate, timeout = 10000) => {
+  const deadline = Date.now() + timeout;
+  while (!predicate()) {
+    if (Date.now() > deadline) return false;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return true;
+};`;
 
 // --- the checks -------------------------------------------------------------
 
@@ -301,7 +337,8 @@ async function main() {
       const input = document.querySelector(".filter-row input");
       input.value = "alice";
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 80));
+      ${untilInPage}
+      await until(() => [...document.querySelectorAll("tr[data-search]")].filter((row) => row.offsetParent !== null).length === 1, 3000);
       const visible = [...document.querySelectorAll("tr[data-search]")]
         .filter((row) => row.offsetParent !== null).length;
       return { visible, summary: document.querySelector(".filter-row .muted").textContent.trim() };
@@ -315,7 +352,8 @@ async function main() {
       const input = document.querySelector(".filter-row input");
       input.value = "";
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 80));
+      ${untilInPage}
+      await until(() => [...document.querySelectorAll("tr[data-search]")].every((row) => row.offsetParent !== null), 3000);
     `);
 
     // --- the confirmation dialog ---
@@ -323,7 +361,8 @@ async function main() {
       const row = [...document.querySelectorAll("tr[data-search]")]
         .find((r) => r.dataset.search.includes("alice"));
       row.querySelector("button.danger").click();
-      await new Promise((r) => setTimeout(r, 120));
+      ${untilInPage}
+      await until(() => document.querySelector("dialog.modal")?.open, 3000);
       const dialog = document.querySelector("dialog.modal");
       return { open: dialog.open, text: dialog.textContent.replace(/\\s+/g, " ").trim() };
     `);
@@ -337,7 +376,8 @@ async function main() {
     // --- cancelling leaves everything alone ---
     const cancelled = await page.evaluate(`
       document.querySelector("dialog.modal .btn:not(.danger)").click();
-      await new Promise((r) => setTimeout(r, 150));
+      ${untilInPage}
+      await until(() => !document.querySelector("dialog.modal").open, 3000);
       return {
         open: document.querySelector("dialog.modal").open,
         rows: document.querySelectorAll("tr[data-search]").length,
@@ -351,7 +391,8 @@ async function main() {
       const row = [...document.querySelectorAll("tr[data-search]")]
         .find((r) => r.dataset.search.includes("alice"));
       row.querySelector("button.danger").click();
-      await new Promise((r) => setTimeout(r, 120));
+      ${untilInPage}
+      await until(() => document.querySelector("dialog.modal")?.open, 3000);
       document.querySelector("dialog.modal .danger").click();
     `);
 
@@ -505,8 +546,9 @@ async function main() {
     await page.evaluate(`
       [...document.querySelectorAll(".vis-control button")]
         .find((b) => b.textContent.trim() === "Private").click();
-      await new Promise((r) => setTimeout(r, 400));
     `);
+    await page.waitFor(`document.querySelector(".vis-control button[aria-pressed='true']")?.textContent.trim() === "Private"`)
+      .catch(() => {});
     const swapped = await page.evaluate(readPressed);
     record("clicking a level swaps the control in place", swapped === "Private",
       `showed "${swapped}"`);
@@ -604,7 +646,8 @@ async function main() {
       const details = document.querySelector("details.album-settings");
       if (!details) return { open: false, hasAccess: false };
       details.querySelector("summary").click();
-      await new Promise((r) => setTimeout(r, 100));
+      ${untilInPage}
+      await until(() => details.open, 3000);
       return {
         open: details.open,
         hasAccess: !!details.querySelector('select[name="access"]'),
@@ -673,7 +716,8 @@ async function main() {
       if (!select) return { error: "no role picker" };
       select.value = "moderator";
       select.closest("form").querySelector('button[type="submit"]').click();
-      await new Promise((r) => setTimeout(r, 500));
+      ${untilInPage}
+      await until(() => rowFor()?.textContent.includes("moderator"));
       const after = rowFor();
       return {
         badge: after.textContent.includes("moderator"),
@@ -692,7 +736,9 @@ async function main() {
       form.querySelector('input[name="label"]').value = "Browser guest";
       const before = document.querySelectorAll("#invites .invitation-record").length;
       form.querySelector('button[type="submit"]').click();
-      await new Promise((r) => setTimeout(r, 600));
+      ${untilInPage}
+      await until(() => document.querySelector('#invites input[aria-label="Invitation code"]')
+        && document.querySelectorAll("#invites .invitation-record").length > before);
       const reveal = document.querySelector('#invites input[aria-label="Invitation code"]');
       return {
         revealed: reveal ? reveal.value : "",
@@ -748,7 +794,8 @@ async function main() {
       const details = document.querySelector("details.report-form");
       if (!details) return { found: false };
       details.querySelector("summary").click();
-      await new Promise((r) => setTimeout(r, 80));
+      ${untilInPage}
+      await until(() => details.open, 3000);
       return {
         found: true,
         open: details.open,

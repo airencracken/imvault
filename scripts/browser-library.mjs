@@ -35,10 +35,9 @@ export async function checkDuplicates(page, base, fileID) {
 
   await page.goto(base + '/gallery');
   await page.evaluate(`document.querySelector('.library-nav a[href="/duplicates"]').click();`);
-  await page.waitFor(`location.pathname === '/duplicates'`);
-  await page.evaluate(`
-    [...document.querySelectorAll('.card .caption a')].find(a => a.textContent === 'Review 2 copies').click();
-  `);
+  const reviewLink = `[...document.querySelectorAll('.card .caption a')].find(a => a.textContent === 'Review 2 copies')`;
+  await page.waitFor(`location.pathname === '/duplicates' && !!${reviewLink}`, 15000, 'the duplicate group to be listed');
+  await page.evaluate(`${reviewLink}.click();`);
   await page.waitFor(`!!document.getElementById('file-${copy}') && !!document.getElementById('file-${fileID}')`);
   await page.send('Emulation.setDeviceMetricsOverride', {width: 320, height: 900, deviceScaleFactor: 1, mobile: false});
   assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'The review fits a small screen');
@@ -127,9 +126,13 @@ async function checkBulkAlbumCreation(page, base, photoID, enabled) {
     assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'New album fields overflow at ' + width);
   }
   await page.evaluate(`document.querySelector('#bulk-album').click();`);
-  await page.waitFor(`document.querySelector('.flash.ok')?.textContent.includes('Updated 1 selected file.')`);
+  // The flash is near the top of the page and the picker further down, so
+  // wait for the picker too rather than reading it while it may still be
+  // arriving.
+  const newAlbumOption = `[...document.querySelectorAll('#bulk-album-select option')].filter(o => o.textContent === ${JSON.stringify(title)})`;
+  await page.waitFor(`document.querySelector('.flash.ok')?.textContent.includes('Updated 1 selected file.') && ${newAlbumOption}.length > 0`, 15000, 'the new album in the picker');
   assert.equal(await page.evaluate(`return new URL(location.href).searchParams.get('year');`), 'unknown');
-  assert.equal(await page.evaluate(`return [...document.querySelectorAll('#bulk-album-select option')].filter(o => o.textContent === ${JSON.stringify(title)}).length;`), 1, 'New album appears in the picker');
+  assert.equal(await page.evaluate(`return ${newAlbumOption}.length;`), 1, 'New album appears in the picker');
   await page.goto(base + '/albums');
   const path = await page.evaluate(`return [...document.querySelectorAll('.album-card-title')].find(a => a.textContent === ${JSON.stringify(title)})?.getAttribute('href');`);
   assert.ok(path?.startsWith('/a/'), 'New album can be opened');
