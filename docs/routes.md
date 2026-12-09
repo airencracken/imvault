@@ -89,6 +89,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `POST` | `/a/{slug}/delete` | Delete an album, keeping its files |
 | `POST` | `/a/{slug}/files`, `/a/{slug}/files/{fileID}/delete` | Add or remove files |
 | `POST` | `/a/{slug}/share` | Prepare a Witmoot draft with the album link |
+| `POST` | `/a/{slug}/cover` | Pin a file as the album's cover, or clear the pin with an empty `file` (owner or administrator) |
 | `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link (owner or administrator) |
 | `POST` | `/a/{slug}/discussion` | Save or remove a discussion link (owner) |
 | `GET` | `/a/{slug}/discussion-return` | Return from Witmoot with a new discussion (owner) |

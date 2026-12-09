@@ -10,8 +10,9 @@ import (
 	"imvault/internal/models"
 )
 
-// AlbumCollages returns up to four authorized thumbnail URLs per album. The
-// thumbnail route checks permissions again when the browser requests it.
+// AlbumCollages returns up to four authorized thumbnail URLs per album: the
+// pinned cover first when the viewer may see it, then the newest additions.
+// The thumbnail route checks permissions again when the browser requests it.
 func (s *Store) AlbumCollages(ctx context.Context, viewer int64, ids []int64) (map[int64][]string, error) {
 	previews := make(map[int64][]string, len(ids))
 	if len(ids) == 0 {
@@ -29,7 +30,7 @@ func (s *Store) AlbumCollages(ctx context.Context, viewer int64, ids []int64) (m
    SELECT f.id,b.thumb_key,f.rotation FROM album_files af
    JOIN files f ON f.id=af.file_id JOIN blobs b ON b.sha256=f.sha256
    WHERE af.album_id=a.id AND b.thumb_key<>'' AND `+visibility+` AND `+expiryClause+`
-   ORDER BY af.added_at DESC,f.created_at DESC,f.id DESC LIMIT 4
+   ORDER BY f.id IS a.cover_file_id DESC,af.added_at DESC,f.created_at DESC,f.id DESC LIMIT 4
  ))
  FROM json_each(?) requested JOIN albums a ON a.id=requested.value
  WHERE a.user_id=? OR a.visibility IN ('public','members')`, args...)

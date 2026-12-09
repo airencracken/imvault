@@ -135,7 +135,7 @@ func TestAlbumPagePaginatesVisibleFiles(t *testing.T) {
 		t.Fatalf("removing the album membership removed the file: %v", err)
 	}
 	_, after := ownerSession.get(path + "?page=2")
-	if strings.Contains(after, path+"/files/photo-00/delete") || !strings.Contains(after, `value="photo-00"`) {
+	if strings.Contains(after, path+"/files/photo-00/delete") || !strings.Contains(after, `name="files" value="photo-00"`) {
 		t.Error("removed file should move from the album grid back into the gallery picker")
 	}
 }
@@ -151,10 +151,12 @@ func TestAlbumPickerExcludesCurrentMembersBeforeLimiting(t *testing.T) {
 	seedAlbumPageFile(t, h, other.ID, "not-mine", now, models.VisibilityPublic, nil, nil)
 
 	resp, body := h.sessionFor(t, owner.ID).get("/a/" + album.Slug)
-	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `value="older-candidate"`) {
+	// Picker entries are checkboxes named "files"; other forms on the page
+	// (such as the cover control) carry file ids too.
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `name="files" value="older-candidate"`) {
 		t.Fatalf("picker status = %d, missing an eligible older file", resp.StatusCode)
 	}
-	if strings.Contains(body, `value="included-`) || strings.Contains(body, `value="not-mine"`) {
+	if strings.Contains(body, `name="files" value="included-`) || strings.Contains(body, `name="files" value="not-mine"`) {
 		t.Error("picker offered files that cannot be added")
 	}
 }

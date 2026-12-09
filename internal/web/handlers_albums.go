@@ -271,6 +271,11 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 		view.Available = s.albumPicker(r, user.ID, album.ID)
 	}
 	if isOwner {
+		cover, err := s.store.AlbumCoverID(r.Context(), album.ID)
+		if err != nil {
+			s.log.Error("album page: cover", "error", err)
+		}
+		view.Grid.CoverURL, view.Grid.CoverID = "/a/"+album.Slug+"/cover", cover
 		links, err := s.albumLinks(r, album)
 		if err != nil {
 			s.log.Error("album page: share links", "error", err)
@@ -523,4 +528,28 @@ func (s *Server) loadContributableAlbum(w http.ResponseWriter, r *http.Request) 
 		return nil, false
 	}
 	return album, true
+}
+
+// handleAlbumCover pins a file in the album as its cover, or clears the pin.
+// Only the owner and administrators choose an album's cover.
+func (s *Server) handleAlbumCover(w http.ResponseWriter, r *http.Request) {
+	album, ok := s.loadAdministerableAlbum(w, r)
+	if !ok {
+		return
+	}
+	file := strings.TrimSpace(r.FormValue("file"))
+	if err := s.store.SetAlbumCover(r.Context(), album.ID, file); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			s.fail(w, r, http.StatusUnprocessableEntity, "Only a photo or clip in this album can be its cover.")
+			return
+		}
+		s.log.Error("album cover", "album", album.ID, "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "The cover couldn't be changed. Please try again.")
+		return
+	}
+	target := "/a/" + album.Slug
+	if file != "" {
+		target += "#file-" + file
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }

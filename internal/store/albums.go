@@ -4,6 +4,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
@@ -300,4 +301,38 @@ func (s *Store) AlbumsVisibleTo(ctx context.Context, viewerID int64) ([]*models.
 		albums = append(albums, a)
 	}
 	return albums, rows.Err()
+}
+
+// AlbumCoverID returns the file pinned as an album's cover, or "" for none.
+func (s *Store) AlbumCoverID(ctx context.Context, albumID int64) (string, error) {
+	var cover sql.NullString
+	if err := s.db.QueryRowContext(ctx, `SELECT cover_file_id FROM albums WHERE id = ?`, albumID).Scan(&cover); err != nil {
+		return "", mapErr(err)
+	}
+	return cover.String, nil
+}
+
+// SetAlbumCover pins a file in the album as its cover, or clears the pin for
+// an empty id. A file outside the album, or one without a thumbnail, is
+// ErrNotFound: the check and the update are one statement, so the file cannot
+// leave the album in between.
+func (s *Store) SetAlbumCover(ctx context.Context, albumID int64, fileID string) error {
+	if fileID == "" {
+		_, err := s.db.ExecContext(ctx, `UPDATE albums SET cover_file_id = NULL WHERE id = ?`, albumID)
+		return err
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE albums SET cover_file_id = ?
+		WHERE id = ? AND EXISTS (SELECT 1 FROM album_files af JOIN files f ON f.id = af.file_id
+			JOIN blobs b ON b.sha256 = f.sha256
+			WHERE af.album_id = ? AND af.file_id = ? AND b.thumb_key <> '' AND f.trashed_at IS NULL)`,
+		fileID, albumID, albumID, fileID)
+	if err != nil {
+		return fmt.Errorf("set album cover: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }

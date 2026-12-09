@@ -160,12 +160,14 @@ func (s *Store) SharedAlbumFile(ctx context.Context, link *models.AlbumLink, fil
 }
 
 // SharedAlbumTiles returns up to four files a working link may show that have
-// thumbnails, most recently added first, for the link's cover.
+// thumbnails, for the link's cover: the pinned cover first when the link may
+// show it, then the most recently added.
 func (s *Store) SharedAlbumTiles(ctx context.Context, link *models.AlbumLink) ([]*models.File, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT f.id, b.thumb_key, f.rotation
-		FROM album_files af JOIN files f ON f.id = af.file_id JOIN blobs b ON b.sha256 = f.sha256
+		FROM album_files af JOIN albums a ON a.id = af.album_id
+		JOIN files f ON f.id = af.file_id JOIN blobs b ON b.sha256 = f.sha256
 		WHERE af.album_id = ? AND b.thumb_key <> '' AND `+expiryClause+` AND (f.user_id = ? OR f.visibility = 'public')
-		ORDER BY af.added_at DESC, f.created_at DESC, f.id DESC LIMIT 4`,
+		ORDER BY f.id IS a.cover_file_id DESC, af.added_at DESC, f.created_at DESC, f.id DESC LIMIT 4`,
 		link.AlbumID, nowUnix(), link.CreatedBy)
 	if err != nil {
 		return nil, fmt.Errorf("read shared album tiles: %w", err)

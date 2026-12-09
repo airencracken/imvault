@@ -27,6 +27,19 @@
       {{with .File.ExpiryLabel}}<span class="badge warn">{{.}}</span>{{end}}
     </div>
     {{if .UploadOrigin}}{{template "upload-share-links" .}}{{end}}
+    {{if .CoverURL}}
+    <form class="cover-action" method="post" action="{{.CoverURL}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      {{if .IsCover}}
+      <span class="badge">Cover</span>
+      <input type="hidden" name="file" value="">
+      <button class="btn small" type="submit" aria-label="Stop using {{.File.OriginalName}} as the cover">Unpin</button>
+      {{else}}
+      <input type="hidden" name="file" value="{{.File.ID}}">
+      <button class="btn small" type="submit" aria-label="Use {{.File.OriginalName}} as the cover">Use as cover</button>
+      {{end}}
+    </form>
+    {{end}}
   </figcaption>
 
   {{if .Removable}}

@@ -75,6 +75,10 @@ type fileCard struct {
 	ShowOwner bool
 	// RemoveURL is the endpoint that detaches or deletes this tile.
 	RemoveURL string
+	// CoverURL pins or unpins this tile as its album's cover; IsCover marks
+	// the pinned one.
+	CoverURL string
+	IsCover  bool
 }
 
 // fileCardsView backs the reusable grid fragment.
@@ -97,6 +101,10 @@ type fileCardsView struct {
 	// RemovePattern is a printf-style path where %s is the file id.
 	RemovePattern string
 	Empty         string
+	// CoverURL, when set, offers "Use as cover" on tiles with a thumbnail;
+	// CoverID is the file currently pinned.
+	CoverURL string
+	CoverID  string
 }
 
 // paginationView is shared by every paginated listing.

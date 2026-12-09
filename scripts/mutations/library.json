@@ -254,5 +254,37 @@
     "after": "query.Get(\"from\") != \"gallery\" || user == nil || file.UserID == nil",
     "package": "./internal/web",
     "run": "^TestGalleryGroupsDescriptionsAndFilteredNeighbors$"
+  },
+  {
+    "name": "album covers must be files in the album",
+    "file": "internal/store/albums.go",
+    "before": "WHERE id = ? AND EXISTS (SELECT 1 FROM album_files af JOIN files f ON f.id = af.file_id",
+    "after": "WHERE id = ? AND (? IS NOT NULL OR EXISTS (SELECT 1 FROM album_files af JOIN files f ON f.id = af.file_id",
+    "package": "./internal/web",
+    "run": "^TestPinnedCoverClearsWhenTheFileLeaves$"
+  },
+  {
+    "name": "only album administrators choose the cover",
+    "file": "internal/web/handlers_albums.go",
+    "before": "func (s *Server) handleAlbumCover(w http.ResponseWriter, r *http.Request) {\n\talbum, ok := s.loadAdministerableAlbum(w, r)",
+    "after": "func (s *Server) handleAlbumCover(w http.ResponseWriter, r *http.Request) {\n\talbum, ok := s.loadAlbum(w, r)",
+    "package": "./internal/web",
+    "run": "^TestOnlyAlbumAdministratorsChooseTheCover$"
+  },
+  {
+    "name": "the pinned cover leads the collage",
+    "file": "internal/store/album_collages.go",
+    "before": "ORDER BY f.id IS a.cover_file_id DESC,af.added_at DESC",
+    "after": "ORDER BY af.added_at DESC",
+    "package": "./internal/web",
+    "run": "^TestPinnedCoverLeadsEveryViewersCollage$"
+  },
+  {
+    "name": "share link covers follow the pin",
+    "file": "internal/store/album_links.go",
+    "before": "ORDER BY f.id IS a.cover_file_id DESC, af.added_at DESC",
+    "after": "ORDER BY af.added_at DESC",
+    "package": "./internal/web",
+    "run": "^TestPinnedCoverLeadsEveryViewersCollage$"
   }
 ]

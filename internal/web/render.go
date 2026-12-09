@@ -139,6 +139,15 @@ func (s *Server) renderPage(w http.ResponseWriter, r *http.Request, status int, 
 	s.writeBody(w, buf.Bytes())
 }
 
+// coverURL offers a tile as its album's cover when the grid allows pinning and
+// the file has a thumbnail to show.
+func coverURL(view fileCardsView, f *models.File) string {
+	if view.CoverURL == "" || f.ThumbKey == "" {
+		return ""
+	}
+	return view.CoverURL
+}
+
 // templateFuncs returns the helpers exposed to templates.
 func templateFuncs() template.FuncMap {
 	return template.FuncMap{"timezonePreference": displaytime.RenderPreference, "linkNumber": func(i int) int { return i + 1 },
@@ -190,6 +199,8 @@ func templateFuncs() template.FuncMap {
 				Selectable:    view.Selectable,
 				ShowOwner:     view.ShowOwner,
 				RemoveURL:     removeURL,
+				CoverURL:      coverURL(view, f),
+				IsCover:       view.CoverID != "" && view.CoverID == f.ID,
 			}
 		},
 		"default": func(fallback, v string) string {

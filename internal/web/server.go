@@ -254,6 +254,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /a/{slug}/discussion-return", s.requireUser(s.handleAlbumDiscussionReturn))
 	mux.HandleFunc("POST /a/{slug}/discussion", s.requireUser(s.handleAlbumDiscussion))
 	mux.HandleFunc("POST /a/{slug}/share", s.requireUser(s.handleAlbumShare))
+	mux.HandleFunc("POST /a/{slug}/cover", s.requireUser(s.handleAlbumCover))
 	mux.HandleFunc("POST /a/{slug}/links", s.requireUser(s.handleAlbumLinkCreate))
 	mux.HandleFunc("POST /a/{slug}/links/{id}/revoke", s.requireUser(s.handleAlbumLinkRevoke))
 	// Share links: an album for somebody without an account, until it expires.

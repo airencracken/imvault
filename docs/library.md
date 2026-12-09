@@ -37,6 +37,12 @@ album holds more than the cover shows, a small badge says how many more. An
 album with nothing in it yet gets a plain cover that says so. A shared album’s
 cover and its counts use only the files you have permission to open.
 
+To choose the photo that leads an album's cover, open the album and choose
+**Use as cover** under it; **Unpin** goes back to the newest. Only the album's
+owner and administrators can pin a cover. A pinned photo that somebody may not
+open is left off their cover, and the pin clears itself if the photo leaves the
+album or is deleted.
+
 From an album, open **Contact sheet** to print the visible thumbnails with
 their filenames or save the sheet as a PDF using your browser. Large albums
 have multiple sheets. The same album and file permissions apply.
