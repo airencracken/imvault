@@ -11,6 +11,10 @@ tags, album memberships and sharing before using **Move to Trash**. Imvault
 already shares stored originals between identical uploads, so removing one
 copy may leave disk usage unchanged.
 
+## Photo stacks
+
+From **Duplicates**, open **Photo stacks and similar photos**. **Find similar photos** compares thumbnails from your latest 96 unstacked still uploads. Review the suggestions side by side, use the shared zoom control, then select the photos and cover you want in the stack. Open each photo to use the usual tags, albums, or Trash controls. Unstacking only removes the grouping.
+
 ## Browse by date taken
 
 Open **Your gallery** and choose **Date taken** under **Sort by**. Photos with

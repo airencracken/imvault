@@ -359,6 +359,10 @@
   function onInput(event) {
     var target = event.target;
     if (target && target.getAttribute && target.getAttribute("data-table-filter")) filterTable(target);
+    if (target && target.hasAttribute && target.hasAttribute("data-compare-zoom")) {
+      var comparison = target.closest("[data-photo-compare]");
+      if (comparison) comparison.style.setProperty("--stack-zoom", target.value + "%");
+    }
   }
 
   document.addEventListener("submit", onSubmit, true);
@@ -371,6 +375,8 @@
     if (!document.querySelectorAll) return;
     var filters = document.querySelectorAll("[data-table-filter]");
     for (var i = 0; i < filters.length; i++) filterTable(filters[i]);
+    var controls = document.querySelectorAll("[data-compare-control]");
+    for (var j = 0; j < controls.length; j++) controls[j].hidden = false;
   });
 
   if (typeof window !== "undefined") {

@@ -63,8 +63,9 @@ type Server struct {
 	mailRetryInterval time.Duration
 	// processing bounds how many uploads are worked on at once, across
 	// everybody. Rate limiting is per identity and does not bound the total.
-	processing *gate
-	exports    *gate
+	processing   *gate
+	exports      *gate
+	photoReviews *gate
 	// formReadTimeout and uploadReadTimeout bound how long a request body may
 	// take to arrive. They are fields so a test can shorten them.
 	formReadTimeout   time.Duration
@@ -110,6 +111,7 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 		mailRetryInterval: cfg.MailRetryInterval,
 		processing:        newGate(cfg.MaxConcurrentUploads),
 		exports:           newGate(1),
+		photoReviews:      newGate(2),
 		flashKey:          newFlashKey(),
 		formReadTimeout:   formReadTimeout,
 		uploadReadTimeout: uploadReadTimeout,
@@ -209,6 +211,10 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /gallery/{action}", s.requireUser(s.handleBulkLibrary))
 	mux.HandleFunc("GET /trash", s.requireUser(s.handleTrash))
 	mux.HandleFunc("GET /duplicates", s.requireUser(s.handleDuplicateReview))
+	mux.HandleFunc("GET /photo-stacks", s.requireUser(s.showPhotoStacks))
+	mux.HandleFunc("GET /photo-stacks/{stack}", s.requireUser(s.showPhotoStacks))
+	mux.HandleFunc("POST /photo-stacks", s.requireUser(s.changePhotoStack))
+	mux.HandleFunc("POST /photo-stacks/{stack}", s.requireUser(s.changePhotoStack))
 	mux.HandleFunc("GET /duplicates/{id}", s.requireUser(s.handleDuplicateReview))
 	mux.HandleFunc("GET /trash/{id}/thumb", s.requireUser(s.handleTrashThumb))
 	mux.HandleFunc("POST /trash/{id}/restore", s.requireUser(s.handleTrashRestore))

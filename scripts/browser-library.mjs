@@ -14,6 +14,25 @@ export async function checkDuplicates(page, base, fileID) {
     return (await uploaded.text()).match(/id="file-([A-Za-z0-9]+)"/)?.[1];
   `);
   assert.ok(copy && copy !== fileID, 'The test uploaded a second copy');
+  const stackPath = await page.evaluate(`
+    const data = new URLSearchParams({csrf_token: document.querySelector('meta[name="csrf-token"]').content, action: 'create', cover: '${fileID}'});
+    data.append('file', '${fileID}'); data.append('file', '${copy}');
+    const saved = await fetch('/photo-stacks', {method: 'POST', body: data});
+    return new URL(saved.url).pathname;
+  `);
+  assert.match(stackPath, /^\/photo-stacks\/\d+$/);
+  await page.goto(base + stackPath);
+  await page.waitFor(`document.querySelectorAll('[data-photo-compare] img').length === 2`);
+  assert.equal(await page.evaluate(`
+    const zoom = document.querySelector('[data-compare-zoom]');
+    if (zoom.closest('label').hidden) return false;
+    zoom.value = 200;
+    zoom.dispatchEvent(new Event('input', {bubbles:true}));
+    return [...document.querySelectorAll('[data-photo-compare] img')].every(image => getComputedStyle(image).minWidth === '200%');
+  `), true, 'The single zoom control applies to both photos');
+  await page.evaluate(`document.querySelector('button[value="remove"]').click();`);
+  await page.waitFor(`location.pathname === '/photo-stacks'`);
+
   await page.goto(base + '/gallery');
   await page.evaluate(`document.querySelector('.library-nav a[href="/duplicates"]').click();`);
   await page.waitFor(`location.pathname === '/duplicates'`);

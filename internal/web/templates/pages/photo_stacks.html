@@ -1,0 +1,54 @@
+{{define "content"}}
+{{if .Stack}}
+<p><a href="/photo-stacks">All photo stacks</a></p>
+<header class="page-head"><h1>Photo stack</h1></header>
+<div class="stack-review" data-photo-compare>
+  {{if .Stack.Files}}<label hidden data-compare-control>Zoom all photos <input type="range" min="100" max="300" step="25" value="100" data-compare-zoom></label>{{end}}
+  <div class="grid stack-photos">
+    {{range .Stack.Files}}<figure class="card">
+      <div class="stack-photo"><img src="{{.PreviewURL}}" alt="{{.OriginalName}}" loading="lazy"></div>
+      <figcaption><a href="/f/{{.ID}}">{{.OriginalName}}</a>{{if eq .ID $.Stack.Cover}} · Cover{{else}}
+        <form method="post" action="/photo-stacks/{{$.Stack.ID}}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <input type="hidden" name="action" value="cover"><button name="cover" value="{{.ID}}">Use as cover</button>
+        </form>{{end}}
+      </figcaption></figure>{{else}}<p>No available photos in this stack.</p>{{end}}
+  </div>
+</div>
+<form method="post" action="/photo-stacks/{{.Stack.ID}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <button name="action" value="remove">Unstack photos</button>
+</form>
+{{else}}
+<header class="page-head"><h1>Photo stacks</h1><a class="button" href="/photo-stacks?review=1">Find similar photos</a></header>
+{{if .Review}}
+<p>Review similar still photos in batches of 96 unstacked uploads, newest first. Choose which photos to keep together and select a cover.</p>
+{{if .Incomplete}}<p>Some thumbnails could not be checked.</p>{{end}}
+{{range .Suggestions}}
+<form class="panel stack-review" method="post" action="/photo-stacks" data-photo-compare>
+  <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+  <input type="hidden" name="action" value="create">
+  <label hidden data-compare-control>Zoom all photos <input type="range" min="100" max="300" step="25" value="100" data-compare-zoom></label>
+  <div class="grid stack-photos">
+    {{range $i, $photo := .}}<figure class="card">
+        <div class="stack-photo"><img src="{{$photo.PreviewURL}}" alt="{{$photo.OriginalName}}" loading="lazy"></div>
+        <figcaption><a href="/f/{{$photo.ID}}">{{$photo.OriginalName}}</a>
+          <label><input type="checkbox" name="file" value="{{$photo.ID}}" checked> Include</label>
+          <label><input type="radio" name="cover" value="{{$photo.ID}}"{{if eq $i 0}} checked{{end}}> Cover</label>
+        </figcaption>
+    </figure>{{end}}
+  </div>
+  <button type="submit">Save stack</button>
+</form>
+{{else}}<p>No similar photos found in this batch.</p>{{end}}
+{{if or .NewerBatch .OlderBatch}}<nav class="pagination" aria-label="Photo batches">
+  {{if .NewerBatch}}<a href="/photo-stacks?review=1&amp;batch={{.NewerBatch}}">Newer photos</a>{{end}}
+  {{if .OlderBatch}}<a href="/photo-stacks?review=1&amp;batch={{.OlderBatch}}">Older photos</a>{{end}}
+</nav>{{end}}
+{{end}}
+{{if .Stacks}}
+<h2>Your stacks</h2><div class="grid">{{range .Stacks}}{{$stack := .}}{{with index .Files 0}}
+  <article class="card"><a class="thumb" href="/photo-stacks/{{$stack.ID}}" tabindex="-1" aria-hidden="true"><img src="{{.ThumbURL}}" alt="" loading="lazy"></a>
+  <div class="caption"><h3 class="name"><a href="/photo-stacks/{{$stack.ID}}">{{.OriginalName}}</a></h3></div></article>
+{{end}}{{end}}</div>
+{{else if not .Review}}<p>You have no photo stacks yet.</p>{{end}}
+{{end}}
+{{end}}

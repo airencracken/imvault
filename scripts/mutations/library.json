@@ -1,5 +1,13 @@
 [
   {
+    "name": "stack creation requires ownership of every photo",
+    "file": "internal/store/photo_stacks.go",
+    "before": "SELECT ?,f.id FROM files f WHERE f.id=? AND f.user_id=? AND f.kind='image'",
+    "after": "SELECT ?,f.id FROM files f WHERE f.id=? AND ?>0 AND f.kind='image'",
+    "package": "./internal/web",
+    "run": "^TestPhotoStacksSuggestAndKeepOwnedPhotos$"
+  },
+  {
     "name": "the contact sheet pager keeps its view filter",
     "file": "internal/web/views.go",
     "before": "return \"?\" + p.BaseQuery + \"page=\" + strconv.Itoa(n)",

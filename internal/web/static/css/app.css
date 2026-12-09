@@ -825,3 +825,11 @@ main:focus { outline: none; }
 .upload-share-links p { margin: 0; overflow-wrap: anywhere; }
 .upload-share-links summary { cursor: pointer; }
 .upload-share-links details[open] > summary { margin-bottom: .45rem; }
+
+.stack-review { margin-block: 1rem; }
+.stack-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.stack-photo { overflow: auto; aspect-ratio: 1; background: var(--comfy-bg); }
+.stack-photo img { display: block; min-width: var(--stack-zoom, 100%); max-width: none; }
+.stack-photos figcaption { padding: .55rem; }
+.stack-photos label { margin-inline-end: .8rem; }
+.stack-photos figcaption { overflow-wrap: anywhere; }
