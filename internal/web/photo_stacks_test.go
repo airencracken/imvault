@@ -63,6 +63,18 @@ func TestPhotoStacksSuggestAndKeepOwnedPhotos(t *testing.T) {
 	seed("edited-shot", owner.ID, stackThumbnail(t, 4, false))
 	seed("unrelated-shot", owner.ID, stackThumbnail(t, 0, true))
 	seed("other-owners-shot", other.ID, stackThumbnail(t, 8, false))
+	for route, want := range map[string]int{
+		"/photo-stacks/0":                                  http.StatusNotFound,
+		"/photo-stacks/bogus":                              http.StatusNotFound,
+		"/photo-stacks/9223372036854775808":                http.StatusNotFound,
+		"/photo-stacks?review=1&batch=0":                   http.StatusBadRequest,
+		"/photo-stacks?review=1&batch=9223372036854775807": http.StatusBadRequest,
+		"/photo-stacks?batch=0":                            http.StatusOK,
+	} {
+		if result, _ := member.get(route); result.StatusCode != want {
+			t.Errorf("%s: got HTTP %d, want %d", route, result.StatusCode, want)
+		}
+	}
 	resp, body := member.get("/photo-stacks?review=1")
 	if resp.StatusCode != 200 || !strings.Contains(body, "original-shot.png") || !strings.Contains(body, "edited-shot.png") ||
 		strings.Contains(body, "unrelated-shot.png") || strings.Contains(body, "other-owners-shot.png") {

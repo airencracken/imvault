@@ -11,6 +11,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"math"
 	"math/bits"
 	"net/http"
 	"strconv"
@@ -152,73 +153,92 @@ func (s *Server) showPhotoStacks(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	owner := currentUser(r.Context()).ID
 	view := photoStacksView{base: s.base(r, "Photo stacks")}
-	var err error
 	if raw := r.PathValue("stack"); raw != "" {
-		id, parseErr := strconv.ParseInt(raw, 10, 64)
-		if parseErr != nil || id < 1 {
-			s.notFound(w, r, "Photo stack not found.")
-			return
-		}
-		stack, stackErr := s.store.PhotoStack(r.Context(), owner, id)
-		err, view.Stack = stackErr, &stack
-	} else {
-		view.Stacks, err = s.store.PhotoStacks(r.Context(), owner)
-		view.Review = r.URL.Query().Get("review") == "1"
+		s.showPhotoStack(w, r, owner, raw, view)
+		return
 	}
+	var err error
+	view.Stacks, err = s.store.PhotoStacks(r.Context(), owner)
+	view.Review = r.URL.Query().Get("review") == "1"
 	if errors.Is(err, store.ErrNotFound) {
 		s.notFound(w, r, "Photo stack not found.")
 		return
-	}
-	if err == nil && view.Review {
-		batch := 1
-		if raw := r.URL.Query().Get("batch"); raw != "" {
-			var invalid error
-			batch, invalid = strconv.Atoi(raw)
-			if invalid != nil || batch < 1 || batch > (int(^uint(0)>>1)/stackReviewLimit) {
-				s.fail(w, r, http.StatusBadRequest, "Invalid photo batch.")
-				return
-			}
-		}
-		release, ok := s.photoReviews.acquire(r.Context())
-		if !ok {
-			w.Header().Set("Retry-After", "10")
-			s.fail(w, r, http.StatusServiceUnavailable, "Photo review is busy. Try again shortly.")
-			return
-		}
-		defer release()
-		var files []*models.File
-		files, err = s.store.StackCandidates(r.Context(), owner, stackReviewLimit+1, (batch-1)*stackReviewLimit)
-		if err == nil {
-			if batch > 1 {
-				view.NewerBatch = batch - 1
-			}
-			if len(files) > stackReviewLimit {
-				view.OlderBatch = batch + 1
-				files = files[:stackReviewLimit]
-			}
-			ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
-			defer cancel()
-			var photos []similarPhoto
-			for _, file := range files {
-				if ctx.Err() != nil {
-					view.Incomplete = true
-					break
-				}
-				hash, err := s.stackFingerprint(ctx, file)
-				if err != nil {
-					view.Incomplete = true
-					continue
-				}
-				photos = append(photos, similarPhoto{file, hash})
-			}
-			view.Suggestions = suggestStacks(photos)
-		}
 	}
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, "Photo stacks could not be loaded.")
 		return
 	}
+	if view.Review && !s.loadPhotoReview(w, r, owner, &view) {
+		return
+	}
 	s.renderPage(w, r, http.StatusOK, "photo_stacks", view)
+}
+
+func (s *Server) showPhotoStack(w http.ResponseWriter, r *http.Request, owner int64, raw string, view photoStacksView) {
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id < 1 {
+		s.notFound(w, r, "Photo stack not found.")
+		return
+	}
+	stack, err := s.store.PhotoStack(r.Context(), owner, id)
+	if errors.Is(err, store.ErrNotFound) {
+		s.notFound(w, r, "Photo stack not found.")
+		return
+	}
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, "Photo stacks could not be loaded.")
+		return
+	}
+	view.Stack = &stack
+	s.renderPage(w, r, http.StatusOK, "photo_stacks", view)
+}
+
+func (s *Server) loadPhotoReview(w http.ResponseWriter, r *http.Request, owner int64, view *photoStacksView) bool {
+	batch := 1
+	if raw := r.URL.Query().Get("batch"); raw != "" {
+		var err error
+		batch, err = strconv.Atoi(raw)
+		if err != nil || batch < 1 || batch > math.MaxInt/stackReviewLimit {
+			s.fail(w, r, http.StatusBadRequest, "Invalid photo batch.")
+			return false
+		}
+	}
+	release, ok := s.photoReviews.acquire(r.Context())
+	if !ok {
+		w.Header().Set("Retry-After", "10")
+		s.fail(w, r, http.StatusServiceUnavailable, "Photo review is busy. Try again shortly.")
+		return false
+	}
+	defer release()
+	files, err := s.store.StackCandidates(r.Context(), owner, stackReviewLimit+1, (batch-1)*stackReviewLimit)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, "Photo stacks could not be loaded.")
+		return false
+	}
+	if batch > 1 {
+		view.NewerBatch = batch - 1
+	}
+	if len(files) > stackReviewLimit {
+		view.OlderBatch = batch + 1
+		files = files[:stackReviewLimit]
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	var photos []similarPhoto
+	for _, file := range files {
+		if ctx.Err() != nil {
+			view.Incomplete = true
+			break
+		}
+		hash, err := s.stackFingerprint(ctx, file)
+		if err != nil {
+			view.Incomplete = true
+			continue
+		}
+		photos = append(photos, similarPhoto{file, hash})
+	}
+	view.Suggestions = suggestStacks(photos)
+	return true
 }
 
 func (s *Server) changePhotoStack(w http.ResponseWriter, r *http.Request) {
