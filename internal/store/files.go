@@ -223,10 +223,10 @@ func (q FileQuery) where() (string, []any) {
 	// Visibility: an explicit viewer scope wins over the level shorthands.
 	switch {
 	case q.SharedBy != nil:
-		clauses = append(clauses, `(f.user_id = ? OR f.visibility = 'public')`)
+		clauses = append(clauses, `(+f.user_id = ? OR +f.visibility = 'public')`)
 		args = append(args, *q.SharedBy)
 	case q.VisibleTo != nil:
-		clause, extra := visibilityClause("f", q.VisibleTo)
+		clause, extra := visibilityFilter("f", q.VisibleTo)
 		clauses = append(clauses, clause)
 		args = append(args, extra...)
 	case q.PublicOnly:
@@ -281,17 +281,30 @@ func (s *Store) ListFiles(ctx context.Context, q FileQuery) ([]*models.File, err
 	}
 	where, args := q.where()
 	order := `f.created_at DESC, f.id DESC`
+	var orderArgs []any
+	pickFrom := `FROM files f`
 	if q.SortTaken && q.OwnerID != nil {
 		order = `COALESCE(b.taken_at, '') DESC, f.created_at DESC, f.id DESC`
+		pickFrom += ` LEFT JOIN blobs b ON b.sha256 = f.sha256`
 	}
 	if q.FavoritedBy != nil {
 		order = `(SELECT created_at FROM favorites WHERE user_id = ? AND file_id = f.id) DESC, f.id DESC`
-		args = append(args, *q.FavoritedBy)
+		orderArgs = []any{*q.FavoritedBy}
 	}
+	args = append(args, orderArgs...)
 	args = append(args, q.Limit, q.Offset)
+	args = append(args, orderArgs...)
 
+	// The page is chosen first, by row, and only its rows are read in full.
+	// Sorting whole rows would carry every match's camera details through the
+	// sort to keep 48 of them, which on an album of thousands is most of the
+	// cost of the page.
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+fileColumns+` `+fileFrom+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`,
+		`SELECT `+fileColumns+` FROM (SELECT f.rowid AS pick `+pickFrom+where+` ORDER BY `+order+` LIMIT ? OFFSET ?) page
+		JOIN files f ON f.rowid = page.pick
+		LEFT JOIN users u ON u.id = f.user_id
+		LEFT JOIN blobs b ON b.sha256 = f.sha256
+		ORDER BY `+order,
 		args...,
 	)
 	if err != nil {

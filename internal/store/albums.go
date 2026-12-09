@@ -17,8 +17,13 @@ const albumDetails = `a.id, a.user_id, a.title, a.slug, a.description, a.visibil
 const albumCount = `, (SELECT COUNT(*) FROM album_files af JOIN files f ON f.id = af.file_id WHERE af.album_id = a.id AND `
 const albumColumns = albumDetails + albumCount + `f.trashed_at IS NULL)`
 
+// uncountedAlbumColumns leaves FileCount at zero, for a caller that never
+// shows it. Counting reads every file in the album, which on a large album is
+// most of what a page costs.
+const uncountedAlbumColumns = albumDetails + `, 0`
+
 func visibleAlbumColumns(viewerID int64) (string, []any) {
-	visibility, args := visibilityClause("f", &viewerID)
+	visibility, args := visibilityFilter("f", &viewerID)
 	return albumDetails + albumCount + visibility + " AND " + expiryClause + ")", append(args, nowUnix())
 }
 
@@ -138,13 +143,56 @@ func (s *Store) AlbumByID(ctx context.Context, id int64) (*models.Album, error) 
 
 // AlbumBySlug loads an album by its URL slug.
 func (s *Store) AlbumBySlug(ctx context.Context, slug string) (*models.Album, error) {
+	return s.albumWhere(ctx, albumColumns, `a.slug = ?`, slug)
+}
+
+// AlbumByIDVisibleTo loads an album by primary key, counting only the files
+// in it that the viewer may see, which is what the viewer's listing of it
+// shows.
+func (s *Store) AlbumByIDVisibleTo(ctx context.Context, id, viewerID int64) (*models.Album, error) {
+	columns, args := visibleAlbumColumns(viewerID)
 	row := s.db.QueryRowContext(ctx,
-		`SELECT `+albumColumns+` FROM albums a LEFT JOIN users u ON u.id = a.user_id WHERE a.slug = ?`, slug)
+		`SELECT `+columns+` FROM albums a LEFT JOIN users u ON u.id = a.user_id WHERE a.id = ?`, append(args, id)...)
 	a, err := scanAlbum(row)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	return a, nil
+}
+
+// AlbumBySlugUncounted loads an album by its URL slug without counting its
+// files: FileCount is zero.
+func (s *Store) AlbumBySlugUncounted(ctx context.Context, slug string) (*models.Album, error) {
+	return s.albumWhere(ctx, uncountedAlbumColumns, `a.slug = ?`, slug)
+}
+
+// AlbumByIDUncounted loads an album by primary key without counting its
+// files: FileCount is zero.
+func (s *Store) AlbumByIDUncounted(ctx context.Context, id int64) (*models.Album, error) {
+	return s.albumWhere(ctx, uncountedAlbumColumns, `a.id = ?`, id)
+}
+
+func (s *Store) albumWhere(ctx context.Context, columns, where string, arg any) (*models.Album, error) {
+	row := s.db.QueryRowContext(ctx,
+		`SELECT `+columns+` FROM albums a LEFT JOIN users u ON u.id = a.user_id WHERE `+where, arg)
+	a, err := scanAlbum(row)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return a, nil
+}
+
+// AlbumChoices lists the albums a member might file photos into, without
+// counting their files: their own, newest first, then up to 100 albums other
+// people made that they can see. The caller decides which of the second kind
+// accept contributions.
+func (s *Store) AlbumChoices(ctx context.Context, userID int64) ([]*models.Album, error) {
+	own, err := s.albumsByUser(ctx, userID, uncountedAlbumColumns, nil)
+	if err != nil {
+		return nil, err
+	}
+	others, err := s.albumsVisibleTo(ctx, userID, uncountedAlbumColumns, nil)
+	return append(own, others...), err
 }
 
 // AlbumsByUser lists an account's albums, newest first.
@@ -279,6 +327,10 @@ func (s *Store) AlbumsForFile(ctx context.Context, fileID string) ([]*models.Alb
 // collection a group can actually use.
 func (s *Store) AlbumsVisibleTo(ctx context.Context, viewerID int64) ([]*models.Album, error) {
 	columns, args := visibleAlbumColumns(viewerID)
+	return s.albumsVisibleTo(ctx, viewerID, columns, args)
+}
+
+func (s *Store) albumsVisibleTo(ctx context.Context, viewerID int64, columns string, args []any) ([]*models.Album, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+columns+`
 		 FROM albums a

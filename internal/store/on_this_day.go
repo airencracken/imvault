@@ -33,8 +33,13 @@ func (s *Store) OnThisDay(ctx context.Context, owner int64, today time.Time) ([]
 		args = append(args, day)
 	}
 	args = append(args, fmt.Sprintf("%04d", today.Year()), OnThisDayLimit)
-	rows, err := s.db.QueryContext(ctx, `SELECT `+fileColumns+` `+fileFrom+`
-		WHERE f.user_id = ? AND `+expiryClause+` AND COALESCE(b.thumb_key, '') <> ''
+	// The date narrows the most, so the query starts from blobs_month_day
+	// and joins each photo taken on the day to the owner's files. CROSS JOIN
+	// fixes that order: left to choose, SQLite would read every file the
+	// owner has and check each one's date.
+	rows, err := s.db.QueryContext(ctx, `SELECT `+fileColumns+`
+		FROM blobs b CROSS JOIN files f LEFT JOIN users u ON u.id = f.user_id
+		WHERE f.sha256 = b.sha256 AND f.user_id = ? AND `+expiryClause+` AND b.thumb_key <> ''
 		  AND length(b.taken_at) >= 10 AND substr(b.taken_at, 6, 5) IN (`+placeholders+`)
 		  AND substr(b.taken_at, 1, 4) < ?
 		ORDER BY b.taken_at DESC, f.id DESC LIMIT ?`, args...)

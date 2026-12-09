@@ -113,7 +113,7 @@ func (s *Server) albumNavigation(r *http.Request, user *models.User, file *model
 			return galleryNavigation{}
 		}
 	}
-	album, err := s.store.AlbumBySlug(r.Context(), strings.TrimPrefix(back.Path, "/a/"))
+	album, err := s.store.AlbumBySlugUncounted(r.Context(), strings.TrimPrefix(back.Path, "/a/"))
 	if err != nil || !canViewAlbum(user, album) {
 		return galleryNavigation{}
 	}

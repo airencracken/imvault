@@ -342,5 +342,125 @@
     "after": "if err != nil || !on && false {",
     "package": "./internal/web",
     "run": "^TestOnThisDayInTheGallery$"
+  },
+  {
+    "name": "narrowed listings keep the visibility index out of the plan",
+    "file": "internal/store/store.go",
+    "before": "return fmt.Sprintf(\"(+%s.visibility IN ('public', 'members') OR +%s.user_id = ?)\",",
+    "after": "return fmt.Sprintf(\"(%s.visibility IN ('public', 'members') OR %s.user_id = ?)\",",
+    "package": "./internal/store",
+    "run": "^TestNarrowedListingsStartFromTheirRelationNotTheVisibilityIndex$"
+  },
+  {
+    "name": "share link listings keep the visibility index out of the plan",
+    "file": "internal/store/files.go",
+    "before": "`(+f.user_id = ? OR +f.visibility = 'public')`",
+    "after": "`(f.user_id = ? OR f.visibility = 'public')`",
+    "package": "./internal/store",
+    "run": "^TestNarrowedListingsStartFromTheirRelationNotTheVisibilityIndex$"
+  },
+  {
+    "name": "the visibility filter admits what the visibility clause does",
+    "file": "internal/store/store.go",
+    "before": "return fmt.Sprintf(\"+%s.visibility = 'public'\", alias), nil",
+    "after": "return fmt.Sprintf(\"+%s.visibility <> 'private'\", alias), nil",
+    "package": "./internal/store",
+    "run": "^TestVisibilityFilterAdmitsExactlyWhatVisibilityClauseDoes$"
+  },
+  {
+    "name": "a listing page keeps the listing order",
+    "file": "internal/store/files.go",
+    "before": "LEFT JOIN blobs b ON b.sha256 = f.sha256\n\t\tORDER BY `+order,",
+    "after": "LEFT JOIN blobs b ON b.sha256 = f.sha256\n\t\tORDER BY f.id`,",
+    "package": "./internal/store",
+    "run": "^TestListFilesPagesAreSlicesOfTheWholeOrderedListing$"
+  },
+  {
+    "name": "gallery pages come off the owner index unsorted",
+    "file": "internal/db/migrations/041_library_indexes.sql",
+    "before": "ON files (user_id, created_at DESC, id DESC);",
+    "after": "ON files (user_id, created_at DESC);",
+    "package": "./internal/store",
+    "run": "^TestGalleryPageIsReadOffTheOwnerIndexWithoutSorting$"
+  },
+  {
+    "name": "the recent feed walks upload order",
+    "file": "internal/db/migrations/041_library_indexes.sql",
+    "before": "CREATE INDEX idx_files_created ON files (created_at DESC, id DESC);",
+    "after": "CREATE INDEX idx_files_created ON files (created_at DESC);",
+    "package": "./internal/store",
+    "run": "^TestRecentFeedWalksUploadOrderInsteadOfSortingEveryVisibleFile$"
+  },
+  {
+    "name": "on this day starts from the date",
+    "file": "internal/store/on_this_day.go",
+    "before": "FROM blobs b CROSS JOIN files f",
+    "after": "FROM blobs b JOIN files f",
+    "package": "./internal/store",
+    "run": "^TestOnThisDayStartsFromTheDate$"
+  },
+  {
+    "name": "on this day has a month and day index",
+    "file": "internal/db/migrations/041_library_indexes.sql",
+    "before": "CREATE INDEX blobs_month_day ON blobs (substr(taken_at, 6, 5), taken_at)",
+    "after": "CREATE INDEX blobs_month_day ON blobs (taken_at)",
+    "package": "./internal/store",
+    "run": "^TestOnThisDayStartsFromTheDate$"
+  },
+  {
+    "name": "duplicate review reads only the owner hash index",
+    "file": "internal/db/migrations/041_library_indexes.sql",
+    "before": "ON files (user_id, sha256, trashed_at, expires_at, created_at, id);",
+    "after": "ON files (user_id, sha256, trashed_at, expires_at);",
+    "package": "./internal/store",
+    "run": "^TestDuplicateReviewReadsOnlyTheOwnerHashIndex$"
+  },
+  {
+    "name": "the API album list counts only visible files",
+    "file": "internal/web/api_albums.go",
+    "before": "albums, err := s.store.AlbumsByUserWithVisibleCounts(r.Context(), user.ID)",
+    "after": "albums, err := s.store.AlbumsByUser(r.Context(), user.ID)",
+    "package": "./internal/web",
+    "run": "^TestAPIAlbumFileCountCoversOnlyWhatTheCallerMaySee$"
+  },
+  {
+    "name": "the API album detail counts only visible files",
+    "file": "internal/web/api_albums.go",
+    "before": "album, err = s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID)",
+    "after": "album, err = s.store.AlbumByID(r.Context(), album.ID)",
+    "package": "./internal/web",
+    "run": "^TestAPIAlbumFileCountCoversOnlyWhatTheCallerMaySee$"
+  },
+  {
+    "name": "an album page add is capped",
+    "file": "internal/web/handlers_albums.go",
+    "before": "\tif len(refs) > maxAlbumAddFiles {",
+    "after": "\tif false && len(refs) > maxAlbumAddFiles {",
+    "package": "./internal/web",
+    "run": "^TestAlbumPageAddRefusesMoreThanTheCapAndCountsRepeatsOnce$"
+  },
+  {
+    "name": "an album add counts a repeated file once",
+    "file": "internal/web/handlers_albums.go",
+    "before": "if ref == \"\" || seen[ref] {",
+    "after": "if ref == \"\" {",
+    "package": "./internal/web",
+    "run": "^TestAlbumPageAddRefusesMoreThanTheCapAndCountsRepeatsOnce$"
+  },
+  {
+    "name": "an API album create is capped before the album exists",
+    "file": "internal/web/api_albums.go",
+    "before": "if len(uniqueFileRefs(params.strs(\"files\"))) > maxAlbumAddFiles {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestAPIAlbumAddRefusesMoreThanTheCap$"
+  },
+  {
+    "name": "an API album add is capped",
+    "file": "internal/web/api_albums.go",
+    "before": "if len(uniqueFileRefs(refs)) > maxAlbumAddFiles {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestAPIAlbumAddRefusesMoreThanTheCap$"
   }
 ]

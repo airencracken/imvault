@@ -306,7 +306,7 @@ func (s *Store) ListTags(ctx context.Context, viewerID *int64, limit int) ([]mod
 
 // CountTagVisibleTo counts the files carrying a tag that the viewer can see.
 func (s *Store) CountTagVisibleTo(ctx context.Context, tagID int64, viewerID *int64) (int, error) {
-	visibility, visibilityArgs := visibilityClause("f", viewerID)
+	visibility, visibilityArgs := visibilityFilter("f", viewerID)
 
 	args := make([]any, 0, len(visibilityArgs)+2)
 	args = append(args, tagID)

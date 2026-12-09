@@ -19,6 +19,31 @@ import (
 // albumFileLimit caps how many candidates the "add files" picker shows.
 const albumFileLimit = 120
 
+// maxAlbumAddFiles caps how many files one request may add to an album, the
+// same cap as the gallery's bulk actions. Each file is looked up and checked
+// on its own, so without it one form could hold the database for minutes.
+const maxAlbumAddFiles = store.MaxBulkTagFiles
+
+func tooManyAlbumFiles() string {
+	return fmt.Sprintf("Add at most %d files at a time.", maxAlbumAddFiles)
+}
+
+// uniqueFileRefs trims the file ids a request names and drops blanks and
+// repeats, so a file named twice is added, and counted, once.
+func uniqueFileRefs(refs []string) []string {
+	seen := make(map[string]bool, len(refs))
+	out := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		ref = strings.TrimSpace(ref)
+		if ref == "" || seen[ref] {
+			continue
+		}
+		seen[ref] = true
+		out = append(out, ref)
+	}
+	return out
+}
+
 // handleAlbumsPage lists the signed-in user's albums, plus the ones somebody
 // else made that they can see.
 func (s *Server) handleAlbumsPage(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +200,7 @@ func (s *Server) handleAlbumUpdate(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 
-	album, err := s.store.AlbumBySlug(r.Context(), slug)
+	album, err := s.store.AlbumBySlugUncounted(r.Context(), slug)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			s.notFound(w, r, "No album by that name.")
@@ -322,10 +347,16 @@ func (s *Server) handleAlbumAddFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	refs := uniqueFileRefs(r.Form["files"])
+	if len(refs) > maxAlbumAddFiles {
+		s.redirectFlash(w, r, "/a/"+album.Slug, flashError, tooManyAlbumFiles())
+		return
+	}
+
 	user := currentUser(r.Context())
 	added, closed := 0, 0
 
-	for _, fileID := range r.Form["files"] {
+	for _, fileID := range refs {
 		file, err := s.store.FileByID(r.Context(), fileID)
 		if err != nil {
 			continue // vanished or bogus id
@@ -458,7 +489,7 @@ func (s *Server) contributableAlbum(ctx context.Context, user *models.User, ref 
 // not touch are reported identically by the callers, so the routes cannot be
 // used to probe for other people's albums.
 func (s *Server) loadAlbum(w http.ResponseWriter, r *http.Request) (*models.Album, bool) {
-	album, err := s.store.AlbumBySlug(r.Context(), r.PathValue("slug"))
+	album, err := s.store.AlbumBySlugUncounted(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			http.NotFound(w, r)

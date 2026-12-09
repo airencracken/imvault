@@ -4,6 +4,8 @@ package web
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"image"
 	"image/color"
 	"image/png"
@@ -90,6 +92,14 @@ func newHarnessFull(t *testing.T, mutate func(*config.Config), mode mailMode) *h
 // Recorder tests use the complete router without requiring a listening socket.
 func newHarnessTransport(t *testing.T, mutate func(*config.Config), mode mailMode, listen bool) *harness {
 	t.Helper()
+	return newHarnessOpen(t, mutate, mode, listen, db.Open)
+}
+
+// newHarnessOpen builds a harness whose database comes from open, which must
+// migrate it the way db.Open does. The scale tests use it to trace queries.
+func newHarnessOpen(t *testing.T, mutate func(*config.Config), mode mailMode, listen bool,
+	open func(context.Context, string) (*sql.DB, error)) *harness {
+	t.Helper()
 
 	dir := t.TempDir()
 	cfg := &config.Config{
@@ -128,7 +138,7 @@ func newHarnessTransport(t *testing.T, mutate func(*config.Config), mode mailMod
 	}
 
 	ctx := t.Context()
-	database, err := db.Open(ctx, cfg.DBPath)
+	database, err := open(ctx, cfg.DBPath)
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}

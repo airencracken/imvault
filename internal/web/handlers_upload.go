@@ -64,16 +64,13 @@ func (s *Server) uploadPageView(r *http.Request, user *models.User) uploadView {
 // contributableAlbums lists the albums an account may upload into: its own,
 // then the shared albums other people made that it can see.
 func (s *Server) contributableAlbums(r *http.Request, user *models.User) []*models.Album {
-	albums, err := s.store.AlbumsByUser(r.Context(), user.ID)
+	choices, err := s.store.AlbumChoices(r.Context(), user.ID)
 	if err != nil {
 		s.log.Error("upload page: list albums", "error", err)
 	}
-	shared, err := s.store.AlbumsVisibleTo(r.Context(), user.ID)
-	if err != nil {
-		s.log.Error("upload page: list shared albums", "error", err)
-	}
-	for _, album := range shared {
-		if !ownsAlbum(user, album) && canContributeToAlbum(user, album) {
+	var albums []*models.Album
+	for _, album := range choices {
+		if ownsAlbum(user, album) || canContributeToAlbum(user, album) {
 			albums = append(albums, album)
 		}
 	}

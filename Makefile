@@ -29,7 +29,7 @@ DIST_FILES := cmd internal docs go.mod go.sum Makefile README.md LICENSE \
 
 .PHONY: release-check release-snapshot test-proxies
 .PHONY: test-invitation-mutations test-web-mutations test-settings-mutations test-mutations
-.PHONY: test-library-mutations
+.PHONY: test-library-mutations test-scale
 
 # Resolve the mutation engine from the pinned Comfylib module.
 MUTATE := GOWORK=off python3 scripts/comfy.py mutate
@@ -79,6 +79,9 @@ demo: ## Boot a throwaway instance seeded with a representative one
 
 test: ## Run the Go test suite
 	go test $(GOFLAGS) ./...
+
+test-scale: ## Seed a 50,000-file library and check page query plans and timings (slow)
+	go test $(GOFLAGS) -tags scale -run TestScaleLibraryPages -count=1 -timeout 30m -v ./internal/web
 
 test-race: ## Run the Go test suite under the race detector
 	go test $(GOFLAGS) -race ./...

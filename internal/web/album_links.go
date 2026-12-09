@@ -191,7 +191,7 @@ func (s *Server) resolveShareLink(w http.ResponseWriter, r *http.Request) (*mode
 	link, err := s.store.ResolveAlbumLink(r.Context(), r.PathValue("code"), time.Now())
 	if err == nil {
 		var album *models.Album
-		album, err = s.store.AlbumByID(r.Context(), link.AlbumID)
+		album, err = s.store.AlbumByIDUncounted(r.Context(), link.AlbumID)
 		if err == nil {
 			return link, album, r.WithContext(context.WithValue(r.Context(), shareLinkKey, link)), true
 		}

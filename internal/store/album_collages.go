@@ -22,7 +22,7 @@ func (s *Store) AlbumCollages(ctx context.Context, viewer int64, ids []int64) (m
 	if err != nil {
 		return nil, err
 	}
-	visibility, args := visibilityClause("f", &viewer)
+	visibility, args := visibilityFilter("f", &viewer)
 	args = append(args, nowUnix(), string(requested), viewer)
 	rows, err := s.db.QueryContext(ctx, `
  SELECT a.id, (SELECT json_group_array(json_object('id',id,'key',thumb_key,'rotation',rotation))

@@ -57,7 +57,9 @@ func newAPIAlbum(r *http.Request, s *Server, a *models.Album) apiAlbumJSON {
 func (s *Server) apiListAlbums(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 
-	albums, err := s.store.AlbumsByUser(r.Context(), user.ID)
+	// Counts cover only what the caller may see, as the album's own listing
+	// does: a contributor's private upload is not the owner's to count.
+	albums, err := s.store.AlbumsByUserWithVisibleCounts(r.Context(), user.ID)
 	if err != nil {
 		s.log.Error("api: list albums", "error", err)
 		writeAPIError(w, http.StatusInternalServerError, "database error")
@@ -118,6 +120,10 @@ func (s *Server) apiCreateAlbum(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if len(uniqueFileRefs(params.strs("files"))) > maxAlbumAddFiles {
+		writeAPIError(w, http.StatusBadRequest, tooManyAlbumFiles())
+		return
+	}
 	album, err := s.store.CreateAlbum(r.Context(), user.ID, store.AlbumInput{
 		Title:       title,
 		Description: params.str("description"),
@@ -136,7 +142,7 @@ func (s *Server) apiCreateAlbum(w http.ResponseWriter, r *http.Request) {
 		added = s.apiAttachFiles(r, user, album, refs)
 	}
 	if added > 0 {
-		if refreshed, err := s.store.AlbumByID(r.Context(), album.ID); err == nil {
+		if refreshed, err := s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID); err == nil {
 			album = refreshed
 		}
 	}
@@ -152,6 +158,13 @@ func (s *Server) apiGetAlbum(w http.ResponseWriter, r *http.Request) {
 	album, err := s.ownedAlbum(r.Context(), user, r.PathValue("ref"))
 	if err != nil {
 		s.writeAlbumLookupError(w, err)
+		return
+	}
+
+	album, err = s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID)
+	if err != nil {
+		s.log.Error("api: count album files", "error", err)
+		writeAPIError(w, http.StatusInternalServerError, "database error")
 		return
 	}
 
@@ -251,7 +264,7 @@ func (s *Server) apiPatchAlbum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := s.store.AlbumByID(r.Context(), album.ID)
+	updated, err := s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID)
 	if err != nil {
 		s.log.Error("api: reload album", "album", album.ID, "error", err)
 		writeAPIError(w, http.StatusInternalServerError, "could not reload the album")
@@ -308,10 +321,14 @@ func (s *Server) apiAddAlbumFiles(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "no files were provided")
 		return
 	}
+	if len(uniqueFileRefs(refs)) > maxAlbumAddFiles {
+		writeAPIError(w, http.StatusBadRequest, tooManyAlbumFiles())
+		return
+	}
 
 	added := s.apiAttachFiles(r, user, album, refs)
 
-	updated, err := s.store.AlbumByID(r.Context(), album.ID)
+	updated, err := s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID)
 	if err != nil {
 		updated = album
 	}
@@ -354,7 +371,7 @@ func (s *Server) apiRemoveAlbumFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := s.store.AlbumByID(r.Context(), album.ID)
+	updated, err := s.store.AlbumByIDVisibleTo(r.Context(), album.ID, user.ID)
 	if err != nil {
 		updated = album
 	}
@@ -370,11 +387,7 @@ func (s *Server) apiAttachFiles(r *http.Request, user *models.User, album *model
 	ctx := r.Context()
 	added := 0
 
-	for _, ref := range refs {
-		ref = strings.TrimSpace(ref)
-		if ref == "" {
-			continue
-		}
+	for _, ref := range uniqueFileRefs(refs) {
 
 		file, err := s.store.FileByID(ctx, ref)
 		if err != nil {

@@ -151,14 +151,32 @@ const expiryClause = "f.trashed_at IS NULL AND (f.expires_at IS NULL OR f.expire
 // signing in grants nothing over being a stranger, and an instance is a set of
 // personal vaults sharing a disk rather than a place.
 //
-// Every place that exposes files or file-derived data must go through this, so
-// that listings, counts and the tag index can never disagree with the access
-// checks on the routes that serve the bytes.
+// Every place that exposes files or file-derived data must go through this or
+// visibilityFilter, so that listings, counts and the tag index can never
+// disagree with the access checks on the routes that serve the bytes.
 func visibilityClause(alias string, viewerID *int64) (string, []any) {
 	if viewerID == nil {
 		return fmt.Sprintf("%s.visibility = 'public'", alias), nil
 	}
 	return fmt.Sprintf("(%s.visibility IN ('public', 'members') OR %s.user_id = ?)",
+		alias, alias), []any{*viewerID}
+}
+
+// visibilityFilter is visibilityClause for a query that something else
+// narrows: an album, a tag, a member's favorites or the upload order. It
+// admits exactly the same files.
+//
+// The unary plus on each column changes no value; it keeps SQLite from
+// answering the OR with the visibility and owner indexes. Without statistics
+// it believes those narrow a listing to a few rows, when on a busy instance
+// they match most of the files, and it would read and sort all of them to
+// show one page of a twelve-photo album. The plain clause stays right for a
+// query over everything a viewer can see, such as the tag index.
+func visibilityFilter(alias string, viewerID *int64) (string, []any) {
+	if viewerID == nil {
+		return fmt.Sprintf("+%s.visibility = 'public'", alias), nil
+	}
+	return fmt.Sprintf("(+%s.visibility IN ('public', 'members') OR +%s.user_id = ?)",
 		alias, alias), []any{*viewerID}
 }
 
