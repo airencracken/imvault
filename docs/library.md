@@ -15,6 +15,18 @@ copy may leave disk usage unchanged.
 
 From **Duplicates**, open **Photo stacks and similar photos**. **Find similar photos** compares thumbnails from your latest 96 unstacked still uploads. Review the suggestions side by side, use the shared zoom control, then select the photos and cover you want in the stack. Open each photo to use the usual tags, albums, or Trash controls. Unstacking only removes the grouping.
 
+## On this day
+
+Your gallery opens with **On this day**: photos and clips you took on today's
+date in earlier years, grouped by how long ago, up to 12 of them. It uses the
+camera's recorded date and your own calendar day, so it follows the timezone in
+your account settings. Photos taken on 29 February come round on 28 February in
+other years. Only you see it, and only on the first page of your unfiltered
+gallery.
+
+Choose **Hide** to turn it off, or use **Your library** on your account page to
+turn it back on.
+
 ## Browse by date taken
 
 Open **Your gallery** and choose **Date taken** under **Sort by**. Photos with

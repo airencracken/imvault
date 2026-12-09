@@ -36,6 +36,16 @@
   </dl>
 </section>
 
+<section class="panel stack" id="library">
+  <h2>Your library</h2>
+  <form action="/settings/on-this-day" method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <label><input type="checkbox" name="on_this_day" value="1" {{if .OnThisDay}}checked{{end}}> Show On this day</label>
+    <p class="muted">Your gallery opens with photos you took on today's date in earlier years. Only you see them.</p>
+    <div><button class="btn" type="submit">Save</button></div>
+  </form>
+</section>
+
 {{if .OIDCName}}
 <section class="panel stack">
   <h2>Connected sign-in</h2>

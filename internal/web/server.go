@@ -290,6 +290,7 @@ func (s *Server) routes() *http.ServeMux {
 		http.Redirect(w, r, "/settings/account", http.StatusSeeOther)
 	})
 	mux.HandleFunc("POST /settings/account/timezone", s.requireUser(s.handleTimezone))
+	mux.HandleFunc("POST /settings/on-this-day", s.requireUser(s.handleOnThisDayPreference))
 	mux.HandleFunc("GET /settings/account/export", s.requireUser(s.handleAccountExport))
 	mux.HandleFunc("POST /settings/account/delete", s.requireUser(s.rateLimitLogins(s.handleAccountDelete)))
 	mux.HandleFunc("POST /settings/account/identities/{id}/delete", s.requireUser(s.handleUnlinkIdentity))

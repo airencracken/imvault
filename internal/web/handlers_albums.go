@@ -255,34 +255,17 @@ func (s *Server) handleAlbumPage(w http.ResponseWriter, r *http.Request) {
 		Access:        models.AlbumAccessLevels(),
 	}
 
-	// Reporting is for a signed-in member looking at somebody else's album. A
-	// moderator can remove it instead, and an owner has Delete.
-	if user != nil && !ownsAlbum(user, album) && !canModerateContent(user) {
-		view.ReportForm = &reportFormView{
-			base:       s.base(r, album.Title),
-			Kind:       "album",
-			TargetKind: models.TargetAlbum,
-			TargetID:   album.Slug,
-			Reasons:    models.ReportReasons(),
-		}
-	}
+	view.ReportForm = s.albumReportForm(r, user, album)
 
 	if canContribute {
 		view.Available = s.albumPicker(r, user.ID, album.ID)
 	}
 	if isOwner {
-		cover, err := s.store.AlbumCoverID(r.Context(), album.ID)
-		if err != nil {
-			s.log.Error("album page: cover", "error", err)
-		}
-		view.Grid.CoverURL, view.Grid.CoverID = "/a/"+album.Slug+"/cover", cover
-		links, err := s.albumLinks(r, album)
-		if err != nil {
+		if err := s.addAlbumOwnerControls(r, album, &view); err != nil {
 			s.log.Error("album page: share links", "error", err)
 			s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 			return
 		}
-		view.Links = links
 		noStore(w)
 	}
 
@@ -528,6 +511,33 @@ func (s *Server) loadContributableAlbum(w http.ResponseWriter, r *http.Request) 
 		return nil, false
 	}
 	return album, true
+}
+
+// albumReportForm offers reporting to a signed-in member looking at somebody
+// else's album. A moderator can remove it instead, and an owner has Delete.
+func (s *Server) albumReportForm(r *http.Request, user *models.User, album *models.Album) *reportFormView {
+	if user == nil || ownsAlbum(user, album) || canModerateContent(user) {
+		return nil
+	}
+	return &reportFormView{
+		base:       s.base(r, album.Title),
+		Kind:       "album",
+		TargetKind: models.TargetAlbum,
+		TargetID:   album.Slug,
+		Reasons:    models.ReportReasons(),
+	}
+}
+
+// addAlbumOwnerControls adds what only the album's administrators see: the
+// cover control on each tile and the share link panel.
+func (s *Server) addAlbumOwnerControls(r *http.Request, album *models.Album, view *albumView) error {
+	cover, err := s.store.AlbumCoverID(r.Context(), album.ID)
+	if err != nil {
+		s.log.Error("album page: cover", "error", err)
+	}
+	view.Grid.CoverURL, view.Grid.CoverID = "/a/"+album.Slug+"/cover", cover
+	view.Links, err = s.albumLinks(r, album)
+	return err
 }
 
 // handleAlbumCover pins a file in the album as its cover, or clears the pin.

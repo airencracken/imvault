@@ -28,6 +28,9 @@ type accountView struct {
 	// Credentials says how the account proves itself, which decides whether
 	// deletion asks for a password and whether a connection may be removed.
 	Credentials credentialState
+	// OnThisDay is whether the gallery shows earlier years' photos from
+	// today's date.
+	OnThisDay bool
 }
 
 // handleAccountPage shows the account's own settings, including the way out.
@@ -61,6 +64,10 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, statusCode 
 		FileCount:       count,
 		ExportableBytes: status.User.StorageUsed,
 		Identities:      identities,
+	}
+	view.OnThisDay, err = s.store.OnThisDayEnabled(r.Context(), user.ID)
+	if err != nil {
+		s.log.Error("account: on this day", "user", user.ID, "error", err)
 	}
 	view.Notice, view.Error = s.flash(r)
 	view.Credentials = s.credentialsFor(r, user, "/settings/account")

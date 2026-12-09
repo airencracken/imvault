@@ -286,5 +286,61 @@
     "after": "ORDER BY af.added_at DESC",
     "package": "./internal/web",
     "run": "^TestPinnedCoverLeadsEveryViewersCollage$"
+  },
+  {
+    "name": "on this day shows only the owner's photos",
+    "file": "internal/store/on_this_day.go",
+    "before": "WHERE f.user_id = ? AND `+expiryClause+` AND COALESCE(b.thumb_key, '') <> ''",
+    "after": "WHERE f.user_id >= ? AND `+expiryClause+` AND COALESCE(b.thumb_key, '') <> ''",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayFindsOnlyTheOwnersEarlierYears$"
+  },
+  {
+    "name": "on this day shows only earlier years",
+    "file": "internal/store/on_this_day.go",
+    "before": "AND substr(b.taken_at, 1, 4) < ?",
+    "after": "AND substr(b.taken_at, 1, 4) <> ?",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayFindsOnlyTheOwnersEarlierYears$"
+  },
+  {
+    "name": "on this day leaves out trashed and expired files",
+    "file": "internal/store/on_this_day.go",
+    "before": "WHERE f.user_id = ? AND `+expiryClause+` AND",
+    "after": "WHERE f.user_id = ? AND (? > 0) AND",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayFindsOnlyTheOwnersEarlierYears$"
+  },
+  {
+    "name": "leap days come round in other years",
+    "file": "internal/store/on_this_day.go",
+    "before": "if today.Month() == time.February && today.Day() == 28 && !leapYear(today.Year()) {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayBringsBackLeapDays$"
+  },
+  {
+    "name": "century years are not leap years",
+    "file": "internal/store/on_this_day.go",
+    "before": "return year%4 == 0 && (year%100 != 0 || year%400 == 0)",
+    "after": "return year%4 == 0",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayBringsBackLeapDays$"
+  },
+  {
+    "name": "on this day stays off filtered galleries",
+    "file": "internal/web/handlers_pages.go",
+    "before": "if page == 1 && query == \"\" && dates.Year == \"\" && dates.Sort != \"taken\" {",
+    "after": "if true {",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayInTheGallery$"
+  },
+  {
+    "name": "hiding on this day is respected",
+    "file": "internal/web/handlers_pages.go",
+    "before": "if err != nil || !on {",
+    "after": "if err != nil || !on && false {",
+    "package": "./internal/web",
+    "run": "^TestOnThisDayInTheGallery$"
   }
 ]

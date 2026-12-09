@@ -100,6 +100,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | --- | --- | --- |
 | `GET` | `/settings/account` | Account summary, timezone, export and deletion |
 | `POST` | `/settings/account/timezone` | Save your display timezone |
+| `POST` | `/settings/on-this-day` | Show or hide On this day (`on_this_day=1` to show) |
 | `GET` | `/settings/account/export` | Download your export |
 | `POST` | `/settings/account/delete` | Delete your account (*rate-limited*) |
 | `POST` | `/settings/account/identities/{id}/delete` | Disconnect a provider |

@@ -869,3 +869,13 @@ main:focus { outline: none; }
 }
 .shared-download { justify-self: start; font-size: .84rem; }
 .cover-action { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-block-start: .3rem; font-size: .84rem; }
+
+/* On this day: earlier years' photos from today's date, atop the gallery. */
+.on-this-day { display: grid; gap: .6rem; padding: .8rem 1rem; margin-block-end: 1rem; }
+.on-this-day-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.on-this-day h2 { margin: 0; font-size: 1.05rem; }
+.on-this-day h3 { margin: 0 0 .35rem; font-size: .9rem; font-weight: 600; }
+.on-this-day-strip { display: flex; gap: .5rem; margin: 0; padding: 0 0 .25rem; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.on-this-day-strip li { flex: 0 0 auto; scroll-snap-align: start; }
+.on-this-day-strip a { display: block; overflow: hidden; border-radius: calc(var(--radius) * .65); background: var(--bg-media); }
+.on-this-day-strip img { display: block; inline-size: clamp(6.5rem, 18vw, 9.5rem); aspect-ratio: 4 / 3; block-size: auto; object-fit: cover; }

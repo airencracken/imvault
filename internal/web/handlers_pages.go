@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/airencracken/comfylib/navigation"
@@ -70,7 +71,12 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		slices.Sort(years)
 		slices.Reverse(years)
 	}
+	var memories []onThisDayGroup
+	if page == 1 && query == "" && dates.Year == "" && dates.Sort != "taken" {
+		memories = s.onThisDay(r, user)
+	}
 	s.renderPage(w, r, http.StatusOK, "gallery", galleryView{
+		OnThisDay:  memories,
 		base:       s.base(r, "Your gallery"),
 		Grid:       grid,
 		Groups:     groupGallery(grid, dates),
@@ -341,4 +347,68 @@ func (s *Server) lookupVisibleFile(w http.ResponseWriter, r *http.Request) (file
 	}
 
 	return f, true
+}
+
+// onThisDay finds the owner's photos from today's date in earlier years, by
+// the owner's own calendar. It shows nothing, rather than an error, if the
+// photos cannot be read: it is a nicety on top of the gallery.
+func (s *Server) onThisDay(r *http.Request, user *models.User) []onThisDayGroup {
+	on, err := s.store.OnThisDayEnabled(r.Context(), user.ID)
+	if err != nil || !on {
+		return nil
+	}
+	location, err := time.LoadLocation(preferredTimezone(r))
+	if err != nil {
+		location = time.UTC
+	}
+	today := time.Now().In(location)
+	files, err := s.store.OnThisDay(r.Context(), user.ID, today)
+	if err != nil {
+		s.log.Error("gallery: on this day", "error", err)
+		return nil
+	}
+	return groupOnThisDay(files, today.Year())
+}
+
+// groupOnThisDay splits photos, newest year first, into one group per year.
+// Files without a readable year are left out.
+func groupOnThisDay(files []*models.File, thisYear int) []onThisDayGroup {
+	var groups []onThisDayGroup
+	for _, f := range files {
+		if len(f.TakenAt) < 4 {
+			continue
+		}
+		year, err := strconv.Atoi(f.TakenAt[:4])
+		if err != nil || year >= thisYear || year < 1 {
+			continue
+		}
+		if n := len(groups); n == 0 || groups[n-1].Year != year {
+			groups = append(groups, onThisDayGroup{Year: year, YearsAgo: thisYear - year})
+		}
+		groups[len(groups)-1].Files = append(groups[len(groups)-1].Files, f)
+	}
+	return groups
+}
+
+// handleOnThisDayPreference turns the gallery's "On this day" strip on or off.
+func (s *Server) handleOnThisDayPreference(w http.ResponseWriter, r *http.Request) {
+	values := r.PostForm["on_this_day"]
+	if len(values) > 1 || len(values) == 1 && values[0] != "1" {
+		s.fail(w, r, http.StatusUnprocessableEntity, "Choose whether to show On this day.")
+		return
+	}
+	on := len(values) == 1
+	if err := s.store.SetOnThisDay(r.Context(), currentUser(r.Context()).ID, on); err != nil {
+		s.log.Error("on this day preference", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "The preference couldn't be saved. Please try again.")
+		return
+	}
+	target, notice := "/settings/account#library", "On this day is on."
+	if !on {
+		notice = "On this day is hidden. You can turn it back on from your account."
+		if r.FormValue("from") == "gallery" {
+			target = "/gallery"
+		}
+	}
+	s.redirectFlash(w, r, target, flashNotice, notice)
 }

@@ -171,6 +171,24 @@ type galleryView struct {
 	Groups     []galleryGroup
 	Query      string
 	Pagination paginationView
+	// OnThisDay groups the owner's photos from today's date in earlier
+	// years, on the unfiltered first page only.
+	OnThisDay []onThisDayGroup
+}
+
+// onThisDayGroup is one earlier year's photos from today's date.
+type onThisDayGroup struct {
+	Year     int
+	YearsAgo int
+	Files    []*models.File
+}
+
+// Label says how long ago the group was, for a heading.
+func (g onThisDayGroup) Label() string {
+	if g.YearsAgo == 1 {
+		return "1 year ago"
+	}
+	return strconv.Itoa(g.YearsAgo) + " years ago"
 }
 
 // recentView is the instance feed: what everybody has shared, newest first.

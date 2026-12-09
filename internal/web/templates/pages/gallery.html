@@ -3,6 +3,26 @@
   <h1>Your gallery</h1>
   {{if .Grid.Files}}<button class="btn small" id="bulk-toggle" type="button" aria-expanded="false" aria-controls="bulk-selection gallery-photos" hidden>Select photos</button>{{end}}
 </header>
+{{if .OnThisDay}}
+<section class="panel on-this-day" aria-labelledby="on-this-day">
+  <div class="on-this-day-head">
+    <h2 id="on-this-day">On this day</h2>
+    <form method="post" action="/settings/on-this-day">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="from" value="gallery">
+      <button class="btn small" type="submit">Hide</button>
+    </form>
+  </div>
+  {{range .OnThisDay}}
+  <div class="on-this-day-year">
+    <h3>{{.Label}} <span class="muted">· {{.Year}}</span></h3>
+    <ul class="on-this-day-strip">
+      {{range .Files}}<li><a href="/f/{{.ID}}"><img src="{{.ThumbURL}}" alt="{{.OriginalName}}" loading="lazy" decoding="async" width="160" height="120"></a></li>{{end}}
+    </ul>
+  </div>
+  {{end}}
+</section>
+{{end}}
 <form class="library-filters stack" method="get" action="/gallery" role="search">
   <div class="search-row">
     <label class="sr-only" for="gallery-search">Search your gallery</label>
