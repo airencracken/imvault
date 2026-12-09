@@ -47,21 +47,17 @@ Copy completed snapshot directories to another machine and keep them private;
 they contain passwords and private media. Local copies share the live disk's
 fate.
 
-For a restore drill, compare the archive's `sha256sum` with the hash in
-`manifest.json`, then extract into a new private directory:
+Use the Comfylib rehearsal command with an automatic backup directory. For
+an unpacked manual backup, you can also run the native command directly.
 
 ```sh
-umask 077
-mkdir /private/restore-drill
-tar -xf /private/backups/SNAPSHOT/snapshot.tar.zst -C /private/restore-drill
+comfy-rehearse-restore --app imvault --backup /private/backups/SNAPSHOT
+imvault rehearse-restore --input /private/imvault-backup
 ```
 
-Use `snapshot.tar.gz` for gzip copies; zstd copies need zstd to extract. Extract
-only backups you trust, and never over a running data directory. Then restore:
-
-```sh
-imvault restore --input /private/restore-drill --output /private/imvault-restored
-```
+The rehearsal verifies the media, migrates the recovered database and checks
+its inventory and encrypted settings in a disposable local directory. Use
+`--scratch-dir` to put the temporary media on a filesystem with room for it.
 
 The [manual backup command and timers](operations.md#backups-and-restore-drills)
 keep working alongside this. To use only one, disable the timer or cron job, or

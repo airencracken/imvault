@@ -48,6 +48,8 @@ func runCommand(args []string, stdin io.Reader, stdout io.Writer) error {
 		return refreshMetadata(args[1:], stdout)
 	case "migrate-storage", "rebuild-thumbnails", "backup":
 		return runMaintenance(args[0], args[1:], stdout)
+	case "rehearse-restore":
+		return rehearseRestore(args[1:], stdout)
 	case "restore":
 		return restoreBackup(args[1:], stdout)
 	case "help":

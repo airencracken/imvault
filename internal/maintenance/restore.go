@@ -15,17 +15,53 @@ import (
 	"path/filepath"
 
 	"imvault/internal/closer"
+	"imvault/internal/db"
 	"imvault/internal/storage"
 	"imvault/internal/store"
 )
 
 // Restore produces a complete new local data directory. It never overwrites an
 // instance, alters a backup, or requires access to its original S3 credentials.
-func Restore(ctx context.Context, input, output string, out io.Writer) (err error) {
+func Restore(ctx context.Context, input, output string, out io.Writer) error {
 	manifest, err := readManifest(input)
 	if err != nil {
 		return err
 	}
+	return restoreVerified(ctx, input, output, manifest, out)
+}
+
+// RehearseRestore restores the media and database into a private, disposable
+// directory, then exercises migrations and verifies the resulting inventory.
+func RehearseRestore(ctx context.Context, input, scratch string, out io.Writer) (err error) {
+	manifest, err := readManifest(input)
+	if err != nil {
+		return err
+	}
+	dir, err := os.MkdirTemp(scratch, "imvault-rehearsal-")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	restored := filepath.Join(dir, "data")
+	if err := restoreVerified(ctx, input, restored, manifest, out); err != nil {
+		return fmt.Errorf("restore snapshot: %w", err)
+	}
+	path := filepath.Join(restored, manifest.Database.Key)
+	s, err := db.Open(ctx, path)
+	if err != nil {
+		return fmt.Errorf("migrate restored snapshot: %w", err)
+	}
+	if err := s.Close(); err != nil {
+		return err
+	}
+	key, err := os.ReadFile(filepath.Join(restored, manifest.Secret.Key))
+	if err != nil {
+		return err
+	}
+	return validateDatabase(ctx, path, key, manifest.Objects)
+}
+
+func restoreVerified(ctx context.Context, input, output string, manifest Manifest, out io.Writer) (err error) {
 	stage, err := stageDirectory(output)
 	if err != nil {
 		return err
