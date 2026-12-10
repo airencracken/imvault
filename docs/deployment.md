@@ -6,8 +6,8 @@ Debian packages, see [binary releases](releases.md).
 
 ## Build and install
 
-Building needs Go 1.26.11 or later. Install ffmpeg for clip posters and
-duration checks.
+Building needs Go 1.26.12 or later on the 1.26 series, or 1.27.5 or later on
+1.27. Install ffmpeg for clip posters and duration checks.
 
 ```bash
 make build

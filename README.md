@@ -58,8 +58,8 @@ toolbox.
 - **Gentoo, Alpine and other native installs.** `contrib/` has a live ebuild,
   an APKBUILD, and OpenRC and systemd services. See
   [deployment](docs/deployment.md).
-- **From source.** You need Go 1.26.11 or later (1.27.4 or later on the 1.27
-  series). There is no cgo.
+- **From source.** You need Go 1.26.12 or later on the 1.26 series, or
+  1.27.5 or later on 1.27. There is no cgo.
 
   ```bash
   make run                              # :8080, data in ./data
