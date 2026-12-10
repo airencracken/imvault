@@ -462,5 +462,253 @@
     "after": "if false {",
     "package": "./internal/web",
     "run": "^TestAPIAlbumAddRefusesMoreThanTheCap$"
+  },
+  {
+    "name": "a guest link needs downloads allowed",
+    "file": "internal/web/album_download.go",
+    "before": "\tif !link.AllowDownload {",
+    "after": "\tif false {",
+    "package": "./internal/web",
+    "run": "^TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata$"
+  },
+  {
+    "name": "a guest zip comes from the link's own files",
+    "file": "internal/web/album_download.go",
+    "before": "s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy})",
+    "after": "s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID})",
+    "package": "./internal/web",
+    "run": "^TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata$"
+  },
+  {
+    "name": "a signed-in zip holds only what the viewer may open",
+    "file": "internal/web/album_download.go",
+    "before": "s.streamAlbumZip(w, r, album, albumFilesForViewer(album.ID, user))",
+    "after": "s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID})",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipHoldsExactlyWhatEachViewerMayOpen$"
+  },
+  {
+    "name": "a zip download checks the album is visible",
+    "file": "internal/web/album_download.go",
+    "before": "(err == nil && !canViewAlbum(user, album))",
+    "after": "(err == nil && false)",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipHoldsExactlyWhatEachViewerMayOpen$"
+  },
+  {
+    "name": "zip entries use the metadata policy",
+    "file": "internal/web/album_download.go",
+    "before": "key, err := s.objectKeyFor(ctx, file, file.ObjectKey)",
+    "after": "key, err := file.ObjectKey, error(nil)",
+    "package": "./internal/web",
+    "run": "^TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata$"
+  },
+  {
+    "name": "the zip file count is capped",
+    "file": "internal/web/album_download.go",
+    "before": "if total > maxAlbumZipFiles {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipRefusesOverTheLimitsWithAClearMessage$"
+  },
+  {
+    "name": "the zip size is capped",
+    "file": "internal/web/album_download.go",
+    "before": "if size > maxAlbumZipBytes {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipRefusesOverTheLimitsWithAClearMessage$"
+  },
+  {
+    "name": "album downloads are bounded at once",
+    "file": "internal/web/album_download.go",
+    "before": "release, ok := s.albumZips.acquire(r.Context())",
+    "after": "release, ok := func() {}, true",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipRefusesOverTheLimitsWithAClearMessage$"
+  },
+  {
+    "name": "files left out of a zip are listed",
+    "file": "internal/web/album_download.go",
+    "before": "\tif len(skipped) > 0 {",
+    "after": "\tif false {",
+    "package": "./internal/web",
+    "run": "^TestAlbumZipListsWhatItCouldNotInclude$"
+  },
+  {
+    "name": "zip names lose separators",
+    "file": "internal/web/album_download.go",
+    "before": "case r == '/' || r == '\\\\' || r == ':' || unicode.IsControl(r):",
+    "after": "case unicode.IsControl(r):",
+    "package": "./internal/web",
+    "run": "^TestSafeZipNameRefusesEscapes$"
+  },
+  {
+    "name": "zip names lose leading dots",
+    "file": "internal/web/album_download.go",
+    "before": "name = strings.Trim(name, \" .\")",
+    "after": "name = strings.TrimSpace(name)",
+    "package": "./internal/web",
+    "run": "^TestSafeZipNameRefusesEscapes$"
+  },
+  {
+    "name": "zip names do not repeat",
+    "file": "internal/web/album_download.go",
+    "before": "for i := 2; z.used[strings.ToLower(candidate)]; i++ {",
+    "after": "for i := 2; false; i++ {",
+    "package": "./internal/web",
+    "run": "^TestZipNamesAreAlwaysSafeAndUnique$"
+  },
+  {
+    "name": "the slideshow shows only what the viewer may see",
+    "file": "internal/web/album_slideshow.go",
+    "before": "s.renderSlideshow(w, r, album, albumFilesForViewer(album.ID, user), base,",
+    "after": "s.renderSlideshow(w, r, album, store.FileQuery{AlbumID: &album.ID}, base,",
+    "package": "./internal/web",
+    "run": "^TestAlbumSlideshowShowsWhatEachViewerMaySeeInAlbumOrder$"
+  },
+  {
+    "name": "the slideshow checks the album is visible",
+    "file": "internal/web/album_slideshow.go",
+    "before": "(err == nil && !canViewAlbum(user, album))",
+    "after": "(err == nil && false)",
+    "package": "./internal/web",
+    "run": "^TestAlbumSlideshowShowsWhatEachViewerMaySeeInAlbumOrder$"
+  },
+  {
+    "name": "the guest slideshow uses the link's routes",
+    "file": "internal/web/album_slideshow.go",
+    "before": "return slide{Src: sharedURL(code, f.PreviewURL()),",
+    "after": "return slide{Src: f.PreviewURL(),",
+    "package": "./internal/web",
+    "run": "^TestSharedSlideshowUsesTheLinkAndStripsMetadata$"
+  },
+  {
+    "name": "guests see no file names in the slideshow",
+    "file": "internal/web/album_slideshow.go",
+    "before": "Label: slideLabel(f, \"\"), IsVideo: f.IsVideo()}",
+    "after": "Label: slideLabel(f, f.OriginalName), IsVideo: f.IsVideo()}",
+    "package": "./internal/web",
+    "run": "^TestSharedSlideshowUsesTheLinkAndStripsMetadata$"
+  },
+  {
+    "name": "the slideshow position stays in range",
+    "file": "internal/web/album_slideshow.go",
+    "before": "state.Position = min(n, max(total, 1))",
+    "after": "state.Position = n",
+    "package": "./internal/web",
+    "run": "^TestSlideshowCopesWithAdversarialAddresses$"
+  },
+  {
+    "name": "the slideshow interval is one it offers",
+    "file": "internal/web/album_slideshow.go",
+    "before": "if every, err := strconv.Atoi(q.Get(\"every\")); err == nil && slices.Contains(slideshowIntervals, every) {",
+    "after": "if every, err := strconv.Atoi(q.Get(\"every\")); err == nil && !slices.Contains([]int{}, every) {",
+    "package": "./internal/web",
+    "run": "^TestSlideshowStateProperties$"
+  },
+  {
+    "name": "the slideshow wraps round",
+    "file": "internal/web/album_slideshow.go",
+    "before": "st.Position = ((st.Position-1+by)%total+total)%total + 1",
+    "after": "st.Position = st.Position + by",
+    "package": "./internal/web",
+    "run": "^TestSlideshowStateProperties$"
+  },
+  {
+    "name": "a one-slide slideshow does not refresh",
+    "file": "internal/web/album_slideshow.go",
+    "before": "if state.Playing && total > 1 {",
+    "after": "if state.Playing {",
+    "package": "./internal/web",
+    "run": "^TestSlideshowWorksWithoutJavaScriptAndUnderTheCSP$"
+  },
+  {
+    "name": "the download option is stored",
+    "file": "internal/store/album_links.go",
+    "before": "albumID, createdBy, prefix, hash, label, created, expires, allowDownload)",
+    "after": "albumID, createdBy, prefix, hash, label, created, expires, true)",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkDownloadOptionIsStoredAndShown$"
+  },
+  {
+    "name": "the download option is read from the form",
+    "file": "internal/web/album_links.go",
+    "before": "AllowDownload: r.FormValue(\"allow_download\") != \"\",",
+    "after": "AllowDownload: false,",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkDownloadOptionIsStoredAndShown$"
+  },
+  {
+    "name": "Folkweave links never allow downloads",
+    "file": "internal/web/album_folkweave.go",
+    "before": "form.Label, form.AllowDownload = folkweaveLinkLabel, false",
+    "after": "form.Label = folkweaveLinkLabel",
+    "package": "./internal/web",
+    "run": "^TestShareToFolkweaveMakesALinkAndOpensTheComposer$"
+  },
+  {
+    "name": "Folkweave keeps its path",
+    "file": "internal/web/album_folkweave.go",
+    "before": "u.Path = strings.TrimRight(u.Path, \"/\") + \"/share\"",
+    "after": "u.Path = strings.TrimSpace(\"/share\")",
+    "package": "./internal/web",
+    "run": "^TestFolkweaveShareURLEncodesEverything$"
+  },
+  {
+    "name": "Folkweave's query is encoded",
+    "file": "internal/web/album_folkweave.go",
+    "before": "u.RawQuery = url.Values{\"url\": {link}, \"text\": {text}}.Encode()",
+    "after": "u.RawQuery = \"url=\" + link + \"&text=\" + text",
+    "package": "./internal/web",
+    "run": "^TestFolkweaveShareURLEncodesEverything$"
+  },
+  {
+    "name": "only album administrators share to Folkweave",
+    "file": "internal/web/album_folkweave.go",
+    "before": "album, ok := s.loadAdministerableAlbum(w, r)\n\tif !ok {\n\t\treturn\n\t}\n\tback",
+    "after": "album, ok := s.loadAlbum(w, r)\n\tif !ok {\n\t\treturn\n\t}\n\tback",
+    "package": "./internal/web",
+    "run": "^TestShareToFolkweaveMakesALinkAndOpensTheComposer$"
+  },
+  {
+    "name": "sharing to Folkweave needs one configured",
+    "file": "internal/web/album_folkweave.go",
+    "before": "\tif s.folkweaveURL == \"\" {\n\t\ts.notFound",
+    "after": "\tif false {\n\t\ts.notFound",
+    "package": "./internal/web",
+    "run": "^TestShareToFolkweaveMakesALinkAndOpensTheComposer$"
+  },
+  {
+    "name": "the Folkweave form needs a working lifetime",
+    "file": "internal/web/album_folkweave.go",
+    "before": "\tif problem != \"\" {\n\t\ts.redirectFlash(w, r, back, flashError, problem)",
+    "after": "\tif false {\n\t\ts.redirectFlash(w, r, back, flashError, problem)",
+    "package": "./internal/web",
+    "run": "^TestShareToFolkweaveRefusesBadFormsAndTheCap$"
+  },
+  {
+    "name": "Folkweave comes from the Apps setting",
+    "file": "internal/web/album_folkweave.go",
+    "before": "\t\tif app.ID == \"folkweave\" {",
+    "after": "\t\tif app.ID != \"\" {",
+    "package": "./internal/web",
+    "run": "^TestFolkweaveAddressComesFromTheAppsSetting$"
+  },
+  {
+    "name": "old links stay view only",
+    "file": "internal/db/migrations/043_album_link_downloads.sql",
+    "before": "NOT NULL DEFAULT 0",
+    "after": "NOT NULL DEFAULT 1",
+    "package": "./internal/db",
+    "run": "^TestAlbumLinkDownloadMigrationLeavesExistingLinksViewOnly$"
+  },
+  {
+    "name": "the download column holds 0 or 1",
+    "file": "internal/db/migrations/043_album_link_downloads.sql",
+    "before": "\n    CHECK (allow_download IN (0, 1))",
+    "after": "",
+    "package": "./internal/db",
+    "run": "^TestAlbumLinkDownloadMigrationLeavesExistingLinksViewOnly$"
   }
 ]

@@ -91,7 +91,21 @@ make fmt               # format Go source in place
 make check             # config, CLI and format checks, vet, Go and JS tests, complexity, release check
 make test-race
 make test-browser      # drives Chromium against a throwaway instance (needs node)
+make test-scale        # library pages against a seeded 50,000-file instance
 ```
+
+`IMVAULT_BROWSER_TRACE=1 make test-browser` prints each step as it runs, which
+shows where a stuck run stopped; every DevTools command also gives up after a
+minute.
+
+`make test-scale` seeds 8 members, 50,000 files, albums, tags, favorites and
+2,001 share links, then times about two dozen library pages over five runs. It
+fails on a non-200 page, on a median over 1.5 seconds, or on a query plan that
+scans the files, blobs, album or tag tables in full. Set
+`IMVAULT_SCALE_REPORT=<file>` to keep the per-query timings and plans, and
+`IMVAULT_SCALE_DB=<file>` to keep a copy of the seeded database. The query plans
+the library depends on are also pinned by ordinary tests in
+`internal/store/query_plans_test.go`, which run in `make check`.
 
 `make check` does not rewrite files; run `make fmt` first. The complexity
 ceiling is 15 for non-test Go functions, measured with `gocyclo` v0.6.0. Tests

@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/comfylib/autobackup"
 	"log/slog"
 	"net/http"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -66,6 +67,12 @@ type Server struct {
 	processing   *gate
 	exports      *gate
 	photoReviews *gate
+	// albumZips bounds how many album downloads stream at once, since each
+	// one holds a connection and reads every file in the album.
+	albumZips *gate
+	// folkweaveURL is Folkweave's address from the Apps setting, or empty
+	// when the suite has no Folkweave to share to.
+	folkweaveURL string
 	// formReadTimeout and uploadReadTimeout bound how long a request body may
 	// take to arrive. They are fields so a test can shorten them.
 	formReadTimeout   time.Duration
@@ -112,6 +119,8 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 		processing:        newGate(cfg.MaxConcurrentUploads),
 		exports:           newGate(1),
 		photoReviews:      newGate(2),
+		albumZips:         newGate(maxConcurrentAlbumZips),
+		folkweaveURL:      folkweaveAddress(os.Getenv("IMVAULT_APPS")),
 		flashKey:          newFlashKey(),
 		formReadTimeout:   formReadTimeout,
 		uploadReadTimeout: uploadReadTimeout,
@@ -263,6 +272,11 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /s/{code}/f/{id}/thumb", s.handleSharedThumb)
 	mux.HandleFunc("GET /s/{code}/f/{id}/preview", s.handleSharedPreview)
 	mux.HandleFunc("GET /s/{code}/f/{id}/raw", s.handleSharedRaw)
+	mux.HandleFunc("GET /s/{code}/slideshow", s.handleSharedSlideshow)
+	mux.HandleFunc("GET /s/{code}/download", s.handleSharedDownload)
+	mux.HandleFunc("GET /a/{slug}/slideshow", s.handleAlbumSlideshow)
+	mux.HandleFunc("GET /a/{slug}/download", s.requireUser(s.handleAlbumDownload))
+	mux.HandleFunc("POST /a/{slug}/folkweave", s.requireUser(s.handleAlbumFolkweave))
 	mux.HandleFunc("GET /api/v1/albums/{ref}/preview", s.requireAPIKey(s.apiAlbumPreview))
 	mux.HandleFunc("POST /a/{slug}/delete", s.requireUser(s.handleAlbumDelete))
 	mux.HandleFunc("POST /a/{slug}/settings", s.requireUser(s.handleAlbumUpdate))

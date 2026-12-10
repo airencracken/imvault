@@ -393,6 +393,9 @@ type albumView struct {
 	Access        []models.AlbumAccess
 	// Links is the share link panel, for whoever may administer the album.
 	Links *albumLinksView
+	// FolkweaveShare is the Share to Folkweave form, when the suite has a
+	// Folkweave and the viewer may make links.
+	FolkweaveShare *folkweaveShareView
 }
 
 type albumsView struct {

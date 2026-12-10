@@ -11,6 +11,10 @@
   </header>
   <section aria-label="Album files">
     {{if .Files}}
+    <p class="album-actions-row">
+      <a class="btn small primary" href="/s/{{.Code}}/slideshow?play=1">Play slideshow</a>
+      {{if .Link.AllowDownload}}<a class="btn small" href="/s/{{.Code}}/download" rel="noreferrer">Download all as zip</a>{{end}}
+    </p>
     <ul class="shared-grid">
       {{range .Files}}
       <li>

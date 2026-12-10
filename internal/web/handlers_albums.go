@@ -568,7 +568,11 @@ func (s *Server) addAlbumOwnerControls(r *http.Request, album *models.Album, vie
 	}
 	view.Grid.CoverURL, view.Grid.CoverID = "/a/"+album.Slug+"/cover", cover
 	view.Links, err = s.albumLinks(r, album)
-	return err
+	if err != nil {
+		return err
+	}
+	view.FolkweaveShare = s.folkweaveShare(view)
+	return nil
 }
 
 // handleAlbumCover pins a file in the album as its cover, or clears the pin.

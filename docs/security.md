@@ -111,6 +111,32 @@ whatever the file's own setting. Link pages and files are sent with
 `X-Robots-Tag: noindex, nofollow`. A link grants nothing outside `/s/`: the
 signed-in album and file pages still need an account.
 
+A link lets its guests download the whole album as a zip only if whoever made
+it ticked the option, which is off by default and for every link made before it
+existed. The slideshow and the zip go through the same rules as the link's
+pages: the same files, the copies without metadata, the same headers.
+
+### Album slideshows and downloads
+
+The slideshow and the zip download show exactly the files the album page
+lists for the viewer, and each file in a zip is the copy that viewer would get
+opening it on its own. A zip download is capped at 1,000 files and 4 GiB,
+checked before anything is sent, and at most two stream at once. Entry names
+are reduced to one plain file name each, with no folders, no `..`, no
+characters file systems reject and no repeats, so unpacking a download cannot
+write outside the folder it is unpacked into. A file whose metadata can't be
+removed is left out and named in `Not included.txt`, never sent as it is.
+
+The slideshow page loads one script from `/static/` and uses no inline script,
+style or event handler, so it works under the same Content Security Policy as
+every other page. Without JavaScript a playing slideshow moves on with a
+refresh placed inside `<noscript>`.
+
+**Share to Folkweave** makes an ordinary, view-only share link and redirects to
+the Folkweave address from `IMVAULT_APPS`, with the link and title encoded in
+the query and `Referrer-Policy: no-referrer`. It needs the album administrator
+and the form's CSRF token, and it is held to the same 10-link cap.
+
 ## Roles
 
 | Role | Sees | Can remove | Can change visibility or sharing |

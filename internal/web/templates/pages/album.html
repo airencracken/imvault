@@ -36,12 +36,16 @@
   {{end}}
 
   <section class="album-media" aria-label="Album files">
-    {{if .Grid.Files}}<p><a href="?view=contact-sheet{{if .Pagination.HasPrev}}&amp;page={{.Pagination.Page}}{{end}}">Contact sheet</a></p>{{end}}
+    {{if .Grid.Files}}<p class="album-actions-row">
+      <a class="btn small primary" href="/a/{{.Album.Slug}}/slideshow?play=1">Play slideshow</a>
+      {{if .User}}<a class="btn small" href="/a/{{.Album.Slug}}/download" hx-boost="false">Download all as zip</a>{{end}}
+      <a href="?view=contact-sheet{{if .Pagination.HasPrev}}&amp;page={{.Pagination.Page}}{{end}}">Contact sheet</a>
+    </p>{{end}}
     {{template "file_grid" .Grid}}
     {{template "pagination" .Pagination}}
   </section>
 
-  {{if or .Discussions .DiscussionOwner .IsOwner .ReportForm (and .User .DiscussionEnabled)}}
+  {{if or .Discussions .DiscussionOwner .IsOwner .ReportForm .FolkweaveShare (and .User .DiscussionEnabled)}}
   <div class="album-options">
     {{if or .Discussions .DiscussionOwner (and .User .DiscussionEnabled)}}
     <details class="panel album-disclosure album-discussions">
@@ -87,6 +91,24 @@
     <details class="panel album-disclosure album-links-disclosure" id="share-links"{{if .Error}} open{{end}}>
       <summary>Share by link{{if .Working}} ({{.Working}} working){{end}}</summary>
       {{template "album_links_panel" .}}
+    </details>
+    {{end}}
+
+    {{with .FolkweaveShare}}
+    <details class="panel album-disclosure album-folkweave">
+      <summary>Share to Folkweave</summary>
+      <form class="stack" method="post" action="/a/{{$.Album.Slug}}/folkweave" hx-boost="false">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <p class="muted">Makes a share link and opens Folkweave with it ready to post. The link is listed under
+          Share by link, where you can revoke it. It does not allow downloading the album.</p>
+        <label>Link works for
+          <select name="days">
+            {{$days := .Days}}
+            {{range .Choices}}<option value="{{.}}"{{if eq . $days}} selected{{end}}>{{if eq . 1}}1 day{{else if eq . 7}}1 week{{else if eq . 365}}1 year{{else}}{{.}} days{{end}}</option>{{end}}
+          </select>
+        </label>
+        <div><button class="btn primary" type="submit">Share to Folkweave</button></div>
+      </form>
     </details>
     {{end}}
 

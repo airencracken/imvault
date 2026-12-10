@@ -855,6 +855,9 @@ main:focus { outline: none; }
 }
 .album-link-text { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
 .album-link-text .muted { font-size: .86rem; }
+.album-link-download { align-items: flex-start; gap: .5rem; }
+.album-link-download > input[type="checkbox"] { margin-top: .2rem; }
+.album-link-download .muted { display: block; font-size: .86rem; }
 .album-link:not([data-status="working"]) strong { color: var(--muted); font-weight: 600; }
 .shared-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(8rem, 22vw, 15rem)), 1fr));
@@ -879,3 +882,44 @@ main:focus { outline: none; }
 .on-this-day-strip li { flex: 0 0 auto; scroll-snap-align: start; }
 .on-this-day-strip a { display: block; overflow: hidden; border-radius: calc(var(--radius) * .65); background: var(--bg-media); }
 .on-this-day-strip img { display: block; inline-size: clamp(6.5rem, 18vw, 9.5rem); aspect-ratio: 4 / 3; block-size: auto; object-fit: cover; }
+
+/* Slideshow: the album one file at a time, over the whole window. The stage
+   takes the media backdrop of the theme; full screen goes to black, as a
+   projector would. The line along the top of the bar fills while a slide is
+   counting down, and is the only motion. */
+.slideshow {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--bg-media); color: var(--text);
+}
+.slideshow [hidden] { display: none; }
+.slideshow-stage { display: grid; place-items: center; min-height: 0; padding: clamp(.25rem, 2vw, 1.25rem); }
+.slideshow-media { display: block; max-inline-size: 100%; max-block-size: 100%; inline-size: auto; block-size: auto; object-fit: contain; }
+video.slideshow-media { inline-size: 100%; block-size: 100%; }
+.slideshow-empty { display: grid; gap: .8rem; justify-items: center; text-align: center; }
+.slideshow-bar {
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem;
+  padding: .6rem clamp(.6rem, 2.5vw, 1.25rem);
+  background: var(--bg-elev); border-block-start: 1px solid var(--border);
+}
+.slideshow-progress { position: absolute; inset: -1px 0 auto; block-size: 3px; overflow: hidden; }
+.slideshow-progress span { display: block; block-size: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.slideshow.is-counting .slideshow-progress span { animation: slideshow-count var(--slide-interval, 5s) linear forwards; }
+@keyframes slideshow-count { to { transform: scaleX(1); } }
+.slideshow-place { margin: 0; flex: 1 1 12rem; min-width: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.slideshow-title { display: block; overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.slideshow-controls, .slideshow-exit, .slideshow-interval { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.slideshow-controls .btn { min-inline-size: 5.5rem; text-align: center; }
+.slideshow-interval label { color: var(--muted); font-size: .85rem; }
+.slideshow-interval select { inline-size: auto; margin: 0; padding-block: .25rem; }
+.slideshow:fullscreen { background: var(--player-bg); }
+.slideshow:fullscreen .slideshow-stage { padding: 0; }
+@media (max-width: 30rem) {
+  .slideshow-controls { flex: 1 1 100%; }
+  .slideshow-controls .btn { flex: 1; min-inline-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slideshow-progress { display: none; }
+}
+.album-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: 0 1rem; }

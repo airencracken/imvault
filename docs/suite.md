@@ -52,6 +52,25 @@ Identity links live in the SQLite database and are included in full backups,
 not in personal exports. A pending sign-in expires after five minutes and is
 lost on restart. Run one Imvault process per database.
 
+## Share to Folkweave
+
+When `IMVAULT_APPS` includes Folkweave, an album's owner and administrators get
+**Share to Folkweave** on the album page. It makes a view-only share link for the
+lifetime they pick, then sends them to Folkweave's composer with the link and
+the album's title filled in:
+
+```text
+<Folkweave address>/share?text=<album title>&url=<share link>
+```
+
+Both values are URL-encoded, and a Folkweave served under a path keeps it, so
+`https://example.org/folk` becomes `https://example.org/folk/share?...`. The
+share link is absolute, so set `IMVAULT_BASE_URL` to Imvault's public address.
+Nothing is posted until the member posts it in Folkweave, and Imvault never
+contacts Folkweave itself. Folkweave shows a card for the link by reading its
+summary, which stops working when the link is revoked or expires. Without
+Folkweave in the menu, the form is hidden and its address answers `404`.
+
 ## Album discussions
 
 Imvault can prepare a draft for your Witmoot server. Before you leave, it shows

@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -96,23 +97,25 @@ func (s *Server) serveFilePreview(w http.ResponseWriter, r *http.Request, file *
 // objectFor resolves which stored object should be sent, writing the refusal
 // itself when the metadata cannot be removed.
 func (s *Server) objectFor(w http.ResponseWriter, r *http.Request, file *models.File, original string) (string, bool) {
-	var (
-		key string
-		err error
-	)
-	if viaShareLink(r.Context()) {
-		// A share link's guest never gets camera details or a location,
-		// whatever the file's own policy: a private photo keeps both for its
-		// owner, and a link is how it reaches a stranger.
-		key, err = s.cleanObject(r.Context(), file)
-	} else {
-		key, err = s.scopedObjectKey(r.Context(), file, original)
-	}
+	key, err := s.objectKeyFor(r.Context(), file, original)
 	if err != nil {
 		s.metadataUnavailable(w, r, file, err)
 		return "", false
 	}
 	return key, true
+}
+
+// objectKeyFor resolves which stored object a request may be sent: the one
+// the file's own policy allows, or for a share link's guest the copy without
+// any metadata.
+func (s *Server) objectKeyFor(ctx context.Context, file *models.File, original string) (string, error) {
+	if viaShareLink(ctx) {
+		// A share link's guest never gets camera details or a location,
+		// whatever the file's own policy: a private photo keeps both for its
+		// owner, and a link is how it reaches a stranger.
+		return s.cleanObject(ctx, file)
+	}
+	return s.scopedObjectKey(ctx, file, original)
 }
 
 // metadataUnavailable reports content whose metadata should have been removed

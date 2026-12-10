@@ -24,6 +24,7 @@ import { checkThemes } from "./browser-themes.mjs";
 import { checkPhotoRotation } from "./browser-rotation.mjs";
 import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkUploadQueue } from "./browser-library.mjs";
 import { checkAlbumLayout, checkSharedAlbumCard } from "./browser-albums.mjs";
+import { checkAlbumSlideshow } from "./browser-slideshow.mjs";
 import { checkVersionDisplay } from "./browser-version.mjs";
 import { checkAvatars } from "./browser-avatars.mjs";
 import { checkProfiles } from "./browser-profiles.mjs";
@@ -271,6 +272,9 @@ async function main() {
     IMVAULT_ADDR: `127.0.0.1:${port}`,
     IMVAULT_BASE_URL: base,
     IMVAULT_LOG_LEVEL: "error",
+    // A Folkweave in the Apps menu brings out Share to Folkweave. Nothing
+    // contacts it.
+    IMVAULT_APPS: JSON.stringify([{ id: "folkweave", url: "https://folkweave.invalid/folk" }]),
   };
   const admin = spawn(join(dataDir, "imvault"), [
     "create-admin", "--username", "boss", "--email", "boss@example.com", "--password-stdin",
@@ -728,6 +732,9 @@ async function main() {
 
     await checkAlbumLayout(page, base, albumFile);
     record("the album grid and management affordances fit desktop and touch widths", true);
+
+    await checkAlbumSlideshow(page, base, "browser-shared");
+    record("the slideshow plays, pauses, steps and fits in both themes, with and without JavaScript, under the CSP", true);
 
     await page.goto(`${base}/albums`);
     record("a shared album is badged as shared", await page.evaluate(`

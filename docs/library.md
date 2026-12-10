@@ -55,6 +55,40 @@ owner and administrators can pin a cover. A pinned photo that somebody may not
 open is left off their cover, and the pin clears itself if the photo leaves the
 album or is deleted.
 
+## Play a slideshow
+
+From an album, choose **Play slideshow** to see it one file at a time over the
+whole window. It shows the same files the album page shows you, in the same
+order. **Previous** and **Next** step through it and wrap round at the ends,
+**Pause** and **Play** stop and start it, and **Each slide** sets how long each
+one stays up: 3, 5, 10 or 20 seconds. A clip plays to its end before the next
+slide. **Full screen** fills the screen and **Close** returns to the album.
+
+With JavaScript, the arrow keys and Page Up and Page Down step through it, the
+Space bar pauses and plays, F toggles full screen, and a sideways swipe steps
+on a touch screen. Without JavaScript the controls are ordinary links and a
+playing slideshow moves on by reloading the page. If your device asks for
+reduced motion, the slideshow opens paused and shows no countdown line; choose
+**Play** to start it.
+
+A share link has its own slideshow, which its guests open from the shared page.
+It shows only what the link shows, without camera details or location.
+
+## Download an album
+
+Signed in, choose **Download all as zip** on an album to save every file in it
+that you can open, as one zip. Your own files come with the camera details and
+location their settings allow, and other members' files the way they would
+reach you one at a time. A download holds at most 1,000 files and 4 GiB; for a
+larger album, open the files you need from the album page. Only two downloads
+run at once on an instance, and a third is asked to try again in a minute. If a
+file can't be included, the zip has a **Not included.txt** naming it and saying
+why.
+
+File names in the zip are cleaned up: folders, characters that file systems
+reject, and leading dots are removed, and repeated names get a number, such as
+`photo (2).jpg`.
+
 From an album, open **Contact sheet** to print the visible thumbnails with
 their filenames or save the sheet as a PDF using your browser. Large albums
 have multiple sheets. The same album and file permissions apply.
@@ -78,8 +112,11 @@ day to a year; a week is the default) and choose **Make a link**. Copy the link
 straight away: Imvault keeps only a digest of it and cannot show it again. If
 you lose it, make another and revoke the old one.
 
-Anyone with the link sees the album's title, description and files, and can
-download them, until it expires. The link shows your own photos and clips in
+Anyone with the link sees the album's title, description and files, can play
+it as a slideshow and download the files one at a time, until it expires.
+Tick **Let guests download the album as a zip** to also let them download the
+whole album at once; it is off unless you tick it, and the links list says
+**download allowed** or **view only** for each link. The link shows your own photos and clips in
 the album and anything already public. Other members' files that are not public
 stay hidden, even in a shared album. Downloads through a link never include
 camera details or location.
@@ -88,6 +125,17 @@ camera details or location.
 expires. Choose **Revoke** to stop one working at once. An album can have up to
 10 working links. Links stop working by themselves when they expire, when the
 album is deleted, or when the account that made them is disabled or deleted.
+
+### Share to Folkweave
+
+If your Imvault's Apps menu includes Folkweave, the album page offers **Share
+to Folkweave** to the album's owner and administrators. Pick how long the link
+works and choose **Share to Folkweave**: Imvault makes a share link and opens
+Folkweave's composer with the link and the album's title filled in, ready to
+post. The link is an ordinary one, listed under **Share by link** as "Shared to
+Folkweave", counts towards the 10 working links, and can be revoked like any
+other. It never allows the zip download. See
+[Comfyware connections](suite.md#share-to-folkweave).
 
 ## Act on several photos
 

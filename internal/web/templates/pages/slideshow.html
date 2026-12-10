@@ -1,0 +1,55 @@
+{{define "content"}}
+<section class="slideshow" data-slideshow aria-label="{{.Album.Title}} slideshow"
+         data-playing="{{if .State.Playing}}true{{else}}false{{end}}" data-interval="{{.State.Interval}}"
+         {{with .NextImage}}data-next-image="{{.}}"{{end}}>
+  {{with .Advance}}<noscript><meta http-equiv="refresh" content="{{.}}"></noscript>{{end}}
+  <div class="slideshow-stage" data-slide-stage>
+    {{with .Slide}}
+    {{if .IsVideo}}
+    <video class="slideshow-media" controls muted playsinline preload="metadata" poster="{{.Poster}}" data-slide-media>
+      <source src="{{.Original}}" type="{{.Mime}}">
+      Your browser cannot play this clip. <a href="{{.Original}}">Download it</a>.
+    </video>
+    {{else}}
+    <img class="slideshow-media" src="{{.Src}}" alt="{{.Label}}" data-slide-media>
+    {{end}}
+    {{else}}
+    <div class="slideshow-empty">
+      <p>There is nothing in this album to show yet.</p>
+      <a class="btn" href="{{.Exit}}">Back to the album</a>
+    </div>
+    {{end}}
+  </div>
+  <div class="slideshow-bar">
+    {{if .Slide}}
+    <div class="slideshow-progress" aria-hidden="true"><span></span></div>
+    <p class="slideshow-place" aria-live="polite"><span class="slideshow-title">{{.Album.Title}}</span>
+      {{.State.Position}} of {{.Total}}</p>
+    <nav class="slideshow-controls" aria-label="Slideshow controls">
+      <a class="btn small" href="{{.Prev}}" rel="prev" data-slide-control="prev" aria-keyshortcuts="ArrowLeft">Previous</a>
+      {{if .State.Playing}}
+      <a class="btn small primary" href="{{.Pause}}" data-slide-control="toggle" aria-keyshortcuts="Space">Pause</a>
+      {{else}}
+      <a class="btn small primary" href="{{.Play}}" data-slide-control="toggle" aria-keyshortcuts="Space">Play</a>
+      {{end}}
+      <a class="btn small" href="{{.Next}}" rel="next" data-slide-control="next" aria-keyshortcuts="ArrowRight">Next</a>
+    </nav>
+    <form class="slideshow-interval" method="get" action="{{.Action}}" data-slide-interval>
+      <input type="hidden" name="n" value="{{.State.Position}}">
+      {{if .State.Playing}}<input type="hidden" name="play" value="1">{{end}}
+      <label for="slideshow-every">Each slide</label>
+      <select id="slideshow-every" name="every">
+        {{$every := .State.Interval}}
+        {{range .Intervals}}<option value="{{.}}"{{if eq . $every}} selected{{end}}>{{.}} seconds</option>{{end}}
+      </select>
+      <button class="btn small" type="submit" data-slide-apply>Set</button>
+    </form>
+    <div class="slideshow-exit">
+      <button class="btn small" type="button" data-slide-fullscreen aria-keyshortcuts="F" hidden>Full screen</button>
+      <a class="btn small" href="{{.Exit}}" data-slide-control="exit">Close</a>
+    </div>
+    {{end}}
+  </div>
+</section>
+<script src="/static/js/slideshow.js" defer></script>
+{{end}}
