@@ -34,10 +34,20 @@ const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, millise
 const results = [];
 let failures = 0;
 
+// IMVAULT_BROWSER_TRACE=1 prints each check as it is recorded, so a run that
+// stops can be seen stopping, rather than only reporting at the end.
+const trace = process.env.IMVAULT_BROWSER_TRACE === "1";
+
 function record(name, ok, detail = "") {
   results.push({ name, ok, detail });
   if (!ok) failures++;
+  if (trace) console.error(`  [${new Date().toISOString()}] ${ok ? "PASS" : "FAIL"} ${name}`);
 }
+
+// commandTimeout bounds one DevTools command. Without it, a command whose
+// answer never comes (an evaluation stranded by a navigation, say) would hang
+// the run silently instead of failing the check it belongs to.
+const commandTimeout = 60000;
 
 const waitForHttp = async (url, timeoutMs=15000) => waitForHTTP(url,{timeout:timeoutMs});
 // --- a minimal Chrome DevTools Protocol client ------------------------------
@@ -113,7 +123,14 @@ export class Page {
   send(method, params = {}) {
     const id = this.nextId++;
     const promise = new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${method} got no answer in ${commandTimeout / 1000}s`));
+      }, commandTimeout);
+      this.pending.set(id, {
+        resolve: (value) => { clearTimeout(timer); resolve(value); },
+        reject: (error) => { clearTimeout(timer); reject(error); },
+      });
     });
     // A navigation tears the evaluation context down, which can reject a
     // command whose caller has already moved on. Marking the rejection as
@@ -130,9 +147,14 @@ export class Page {
     this.listeners.set(method, handlers);
   }
 
+  off(method, handler) {
+    this.listeners.set(method, (this.listeners.get(method) || []).filter((h) => h !== handler));
+  }
+
   // evaluate runs an expression in the page, awaiting a promise if it returns
   // one, and hands back the value.
   async evaluate(script) {
+    if (trace) console.error(`    evaluate ${script.trim().slice(0, 80).replace(/\s+/g, " ")}`);
     const result = await this.send("Runtime.evaluate", {
       expression: `(async () => { ${script} })()`,
       awaitPromise: true,
@@ -145,33 +167,47 @@ export class Page {
     return result.result.value;
   }
 
-  // goto navigates and returns once the new document has loaded. The old
-  // document is marked first, because until the navigation commits it is
-  // still there and still "complete": waiting on readyState alone could
-  // return before the new page existed, which a busy machine made likely.
+  // goto navigates and returns once the new document has loaded. Until the
+  // navigation commits the old document is still there and still
+  // "complete", so waiting on readyState alone could return before the new
+  // page existed, which a busy machine made likely. The main frame reports
+  // each document it commits with the loader that fetched it, and that is
+  // what is waited for.
   async goto(url) {
-    const token = `nav-${this.nextId}-${Date.now()}`;
+    if (trace) console.error(`    goto ${url}`);
+    const committed = new Set();
+    const seen = (params) => {
+      if (!params.frame.parentId) committed.add(params.frame.loaderId);
+    };
+    this.on("Page.frameNavigated", seen);
     try {
-      await this.evaluate(`window.__imvaultLeaving = ${JSON.stringify(token)};`);
-    } catch {
-      // no document yet, or one that is already going away
+      const navigation = await this.send("Page.navigate", { url });
+      if (navigation.errorText) throw new Error(`navigate to ${url}: ${navigation.errorText}`);
+      // A navigation within the same document has no loader of its own.
+      if (navigation.loaderId) {
+        const deadline = Date.now() + 15000;
+        while (!committed.has(navigation.loaderId)) {
+          if (Date.now() > deadline) throw new Error(`timed out waiting for the page at ${url} to load`);
+          await sleep(25);
+        }
+      }
+    } finally {
+      this.off("Page.frameNavigated", seen);
     }
-    const navigation = await this.send("Page.navigate", { url });
-    if (navigation.errorText) throw new Error(`navigate to ${url}: ${navigation.errorText}`);
-    // A navigation within the same document has no loader and keeps the mark.
-    const condition = navigation.loaderId ? `window.__imvaultLeaving !== ${JSON.stringify(token)}` : "true";
-    await this.waitFor(condition, 15000, `the page at ${url} to load`);
+    await this.waitFor("true", 15000, `the page at ${url} to load`);
     await this.settled();
   }
 
   // settled waits for the page's scripts to finish what DOMContentLoaded and
-  // load started: two animation frames after the load event.
+  // load started: two animation frames after the load event. The bound is
+  // kept out here rather than in the page: with scripts disabled the page's
+  // own timers never fire, and an evaluation awaiting them never answers.
   async settled() {
     await this.waitFor("true");
-    await this.evaluate(`await new Promise(done => {
-      const fallback = setTimeout(done, 1000);
-      requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(fallback); done(); }));
-    });`);
+    await Promise.race([
+      this.evaluate(`await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));`).catch(() => {}),
+      sleep(1000),
+    ]);
   }
 
   // waitFor polls an expression until it holds in a document that has
