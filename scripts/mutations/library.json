@@ -290,8 +290,8 @@
   {
     "name": "on this day shows only the owner's photos",
     "file": "internal/store/on_this_day.go",
-    "before": "WHERE f.user_id = ? AND `+expiryClause+` AND COALESCE(b.thumb_key, '') <> ''",
-    "after": "WHERE f.user_id >= ? AND `+expiryClause+` AND COALESCE(b.thumb_key, '') <> ''",
+    "before": "AND f.user_id = ? AND `+expiryClause+` AND b.thumb_key <> ''",
+    "after": "AND f.user_id >= ? AND `+expiryClause+` AND b.thumb_key <> ''",
     "package": "./internal/web",
     "run": "^TestOnThisDayFindsOnlyTheOwnersEarlierYears$"
   },
@@ -306,8 +306,8 @@
   {
     "name": "on this day leaves out trashed and expired files",
     "file": "internal/store/on_this_day.go",
-    "before": "WHERE f.user_id = ? AND `+expiryClause+` AND",
-    "after": "WHERE f.user_id = ? AND (? > 0) AND",
+    "before": "AND f.user_id = ? AND `+expiryClause+` AND b.thumb_key",
+    "after": "AND f.user_id = ? AND (? > 0) AND b.thumb_key",
     "package": "./internal/web",
     "run": "^TestOnThisDayFindsOnlyTheOwnersEarlierYears$"
   },

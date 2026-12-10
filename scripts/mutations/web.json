@@ -634,15 +634,15 @@
   {
     "name": "share link pages list only the creator's files and public ones",
     "file": "internal/store/files.go",
-    "before": "clauses = append(clauses, `(f.user_id = ? OR f.visibility = 'public')`)",
-    "after": "clauses = append(clauses, `(f.user_id = ? OR 1=1)`)",
+    "before": "clauses = append(clauses, `(+f.user_id = ? OR +f.visibility = 'public')`)",
+    "after": "clauses = append(clauses, `(+f.user_id = ? OR 1=1)`)",
     "package": "./internal/web",
     "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
   },
   {
     "name": "share link guests never receive camera details or location",
     "file": "internal/web/handlers_files.go",
-    "before": "if viaShareLink(r.Context()) {\n\t\t// A share link's guest never gets",
+    "before": "if viaShareLink(ctx) {\n\t\t// A share link's guest never gets",
     "after": "if false {\n\t\t// A share link's guest never gets",
     "package": "./internal/web",
     "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
