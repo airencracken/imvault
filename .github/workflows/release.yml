@@ -75,18 +75,10 @@ jobs:
         with:
           version: v2.18.2
           install-only: true
+      # The race, sandbox, proxy and mutation checks run at the same time
+      # in the race and mutations jobs; containers and publish wait for them.
       - name: Repository checks
-        run: |
-          make check || exit 1
-          make test-sandbox || exit 1
-          make test-sandbox-mutations || exit 1
-          make test-invitation-mutations || exit 1
-          make test-web-mutations || exit 1
-          make test-settings-mutations || exit 1
-          make test-library-mutations || exit 1
-          # The full race suite includes hundreds of database migrations.
-          go test -race -timeout=20m ./... || exit 1
-          make test-proxies || exit 1
+        run: make check || exit 1
       - name: Preflight immutable release source and shared workflows
         run: make release-preflight || exit 1
       - name: Build archives and Debian packages
@@ -118,6 +110,64 @@ jobs:
             dist/*.deb
             dist/*.tar.gz
             dist/*_checksums.txt
+
+  race:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.26.11"
+          check-latest: true
+      # The shared release contract keeps the apt mirror to build and packages.
+      - name: Install test tools
+        run: |
+          sudo apt-get update || exit 1
+          sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate ffmpeg caddy nginx apache2 || exit 1
+      - name: Allow test namespaces on the disposable runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Sandbox, race and proxy tests
+        run: |
+          make test-sandbox || exit 1
+          # The full race suite includes hundreds of database migrations.
+          go test -race -timeout=20m ./... || exit 1
+          make test-proxies || exit 1
+
+  mutations:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Together these run every table make test-mutations runs.
+        targets:
+          - test-web-mutations
+          - test-library-mutations
+          - test-settings-mutations test-invitation-mutations test-sandbox-mutations test-setup-mutations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.26.11"
+          check-latest: true
+      # The shared release contract keeps the apt mirror to build and packages.
+      - name: Install test tools
+        run: |
+          sudo apt-get update || exit 1
+          sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate ffmpeg caddy nginx apache2 || exit 1
+      - name: Allow test namespaces on the disposable runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Mutations
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          read -ra targets <<< "$TARGETS" || exit 1
+          make "${targets[@]}" || exit 1
 
   packages:
     needs: build
@@ -161,8 +211,10 @@ jobs:
               sh scripts/release/test-deb.sh dist/imvault_*_"$PACKAGE_ARCH".deb
             ' || exit 1
 
+  # Containers can publish images, so they wait for every check; publish
+  # waits for containers.
   containers:
-    needs: [build, packages]
+    needs: [build, packages, race, mutations]
     uses: ./.github/workflows/containers.yml
     permissions:
       contents: read

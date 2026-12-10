@@ -120,7 +120,13 @@ check-fmt: ## Verify Go formatting without changing files
 check-complexity: ## Keep production Go functions at cyclomatic complexity 15 or below
 	go run github.com/fzipp/gocyclo/cmd/gocyclo@v0.6.0 -over 15 -ignore '_test\.go$$' cmd internal contrib
 
-check: test-config test-docs test-design-mutations test-cli check-fmt vet test check-js test-js check-complexity release-check ## What CI should run
+# The checks are independent, so check runs them CHECK_JOBS at a time and
+# prints each one's output whole when it finishes. CHECK_JOBS=1 runs them in turn.
+CHECK_JOBS ?= 4
+CHECK_STEPS := test-config test-docs test-design-mutations test-cli check-fmt vet test check-js test-js check-complexity release-check
+
+check: ## What CI should run
+	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target $(CHECK_STEPS)
 
 # --- installing on a server -------------------------------------------------
 
