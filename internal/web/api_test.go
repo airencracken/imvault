@@ -452,9 +452,10 @@ func TestAPIKeyManagementPage(t *testing.T) {
 
 	// Creating a key reveals it exactly once.
 	resp, panel := h.postForm("/settings/api-keys", url.Values{
-		"csrf_token": {h.csrf()},
-		"name":       {"laptop"},
-		"scopes":     {"read", "upload", "write"},
+		"csrf_token":       {h.csrf()},
+		"name":             {"laptop"},
+		"scopes":           {"read", "upload", "write"},
+		"current_password": {"hunter2hunter2"},
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("create key = %d, want 200", resp.StatusCode)

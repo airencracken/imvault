@@ -223,6 +223,9 @@ type apiKeysView struct {
 	// shared wording; Chosen marks the ones to keep ticked after a refusal.
 	Scopes []apiscope.Scope
 	Chosen map[string]bool
+	// Credentials says whether creating a key asks for the password or for a
+	// recent confirmation at the sign-in provider.
+	Credentials credentialState
 }
 
 // adminDashboardView backs the admin overview.

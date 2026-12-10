@@ -19,7 +19,7 @@ Commands:
   serve                Start the HTTP server (also the default with no arguments).
   setup                Show the private key for browser setup.
   create-owner         Create an owner account (administrator).
-  set-password         Reset a password and revoke earlier sessions.
+  set-password         Reset a password and revoke sessions and API keys.
   create-admin         Alias for create-owner.
   refresh-metadata     Refresh photo details from the stored originals.
   migrate-storage      Copy and verify objects to IMVAULT_DEST_* storage.
@@ -64,7 +64,7 @@ More settings and deployment examples: docs/deployment.md and docs/reverse-proxi
 var commandDescriptions = map[string]string{
 	"setup":              "Show the private first-owner setup key and browser address.",
 	"create-owner":       "Create a new owner locally. Prompts for the password by default; use --password-stdin or --password-file in scripts. create-admin is an alias.",
-	"set-password":       "Replace a password and revoke the account’s sessions and recovery links.",
+	"set-password":       "Replace a password and revoke the account’s sessions, API keys and recovery links.",
 	"version":            "Print this binary's build version without opening a database.",
 	"sandbox":            "Start the server confined by Bubblewrap. Run as the service user.\nThe data directory must already exist; see docs/sandbox.md.",
 	"serve":              "Start the HTTP server using IMVAULT_* environment variables. See imvault --help for defaults.",

@@ -121,7 +121,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `GET` | `/settings/2fa/qr` | Setup QR code |
 | `POST` | `/settings/2fa/begin`, `/settings/2fa/confirm` | Start and finish setup |
 | `POST` | `/settings/2fa/disable`, `/settings/2fa/recovery` | Turn off, or issue new recovery codes (*rate-limited*) |
-| `GET` `POST` | `/settings/api-keys` | List and create API keys |
+| `GET` `POST` | `/settings/api-keys` | List API keys, and create one with your current password (*rate-limited* on `POST`) |
 | `POST` | `/settings/api-keys/{id}/delete` | Revoke a key |
 | `GET` `POST` | `/invites` | Your invitations, if you may invite (up to 25 uses and 30 days) |
 | `POST` | `/invites/{id}/revoke` | Revoke one of your invitations |

@@ -434,7 +434,7 @@ func TestKeysPageCreatesScopedKeys(t *testing.T) {
 		{[]string{"Read"}, "permission doesn&#39;t exist"},
 		{[]string{""}, "permission doesn&#39;t exist"},
 	} {
-		_, panel := h.postForm("/settings/api-keys", url.Values{"csrf_token": {h.csrf()}, "name": {"bad"}, "scopes": tc.scopes})
+		_, panel := h.postForm("/settings/api-keys", url.Values{"csrf_token": {h.csrf()}, "name": {"bad"}, "scopes": tc.scopes, "current_password": {"hunter2hunter2"}})
 		if !strings.Contains(panel, tc.error) || extractKey(panel) != "" {
 			t.Errorf("%v: %s", tc.scopes, truncate(panel))
 		}
@@ -447,7 +447,7 @@ func TestKeysPageCreatesScopedKeys(t *testing.T) {
 	}
 
 	// Without the CSRF token, in the form or the header, nothing is created.
-	form := url.Values{"name": {"forged"}, "scopes": {"read", "upload", "write"}}
+	form := url.Values{"name": {"forged"}, "scopes": {"read", "upload", "write"}, "current_password": {"hunter2hunter2"}}
 	req, err := http.NewRequest(http.MethodPost, h.server.URL+"/settings/api-keys", strings.NewReader(form.Encode()))
 	if err != nil {
 		t.Fatal(err)
@@ -465,7 +465,7 @@ func TestKeysPageCreatesScopedKeys(t *testing.T) {
 		t.Fatal("a forged form created a key")
 	}
 
-	_, panel := h.postForm("/settings/api-keys", url.Values{"csrf_token": {h.csrf()}, "name": {"dashboard"}, "scopes": {"read", "read"}})
+	_, panel := h.postForm("/settings/api-keys", url.Values{"csrf_token": {h.csrf()}, "name": {"dashboard"}, "scopes": {"read", "read"}, "current_password": {"hunter2hunter2"}})
 	secret := extractKey(panel)
 	if secret == "" {
 		t.Fatalf("no key revealed: %s", truncate(panel))

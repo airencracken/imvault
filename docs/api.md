@@ -3,9 +3,10 @@
 Use the API to upload and organise your own files from scripts and tools such
 as ShareX.
 
-Create a key under **API keys** in your account settings. It is shown once; if
-you lose it, revoke it and create another. Choose its permissions there; see
-[Key permissions](#key-permissions).
+Create a key under **API keys** in your account settings; creating one asks for
+your current password. It is shown once; if you lose it, revoke it and create
+another. Choose its permissions there; see [Key permissions](#key-permissions).
+A password reset revokes every key the account holds.
 
 ```bash
 export IMVAULT_KEY="imv_lxy8k3m9q0ab_2f8c1d9e4a7b6c0d3e5f8192a4b6c8d0"

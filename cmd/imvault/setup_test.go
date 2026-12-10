@@ -15,6 +15,7 @@ import (
 	"github.com/airencracken/comfylib/setup"
 	"golang.org/x/crypto/bcrypt"
 
+	"imvault/internal/apikeys"
 	"imvault/internal/db"
 	"imvault/internal/store"
 	"imvault/internal/testutil"
@@ -52,6 +53,12 @@ func TestCommonOwnerCommandsAndSessionRevocation(t *testing.T) {
 	if err = st.CreateSession(t.Context(), "session-before-reset", user.ID, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
+	// set-password is a reset: a key made by whoever had the account must not
+	// outlive it.
+	key := apikeys.Generate()
+	if _, err = st.CreateAPIKey(t.Context(), user.ID, "widget", key.Prefix, key.Hash, nil, apikeys.Scopes.All()); err != nil {
+		t.Fatal(err)
+	}
 	secret := "a different private password"
 	output.Reset()
 	if err = runCommand([]string{"set-password", "--username", "alex", "--password-stdin"}, strings.NewReader(secret+"\n"), &output); err != nil {
@@ -69,6 +76,12 @@ func TestCommonOwnerCommandsAndSessionRevocation(t *testing.T) {
 	}
 	if _, err = st.UserBySession(t.Context(), "session-before-reset", time.Now()); err == nil {
 		t.Fatal("old session survived password reset")
+	}
+	if keys, err := st.APIKeysByUser(t.Context(), user.ID); err != nil || len(keys) != 0 {
+		t.Fatalf("%d API keys survived set-password (%v)", len(keys), err)
+	}
+	if !strings.Contains(output.String(), "API keys have been revoked") {
+		t.Errorf("set-password did not say keys were revoked: %q", output.String())
 	}
 }
 

@@ -261,7 +261,10 @@ or not the account exists.
 Without mail, `/forgot` says so, and an administrator issues a link from
 `/admin/users`. The link appears once on the page and is not stored.
 
-Each link works once, and issuing a new one cancels the old one.
+Each link works once, and issuing a new one cancels the old one. Using a reset
+link, whether the member asked for it or an administrator issued it, signs the
+account out everywhere and revokes all of its API keys, since whoever had the
+account may have made keys. `imvault set-password` does the same.
 
 Imvault queues mail in the database before sending, so a relay outage or a
 restart delays messages without losing them. Failed sends retry after about 1
@@ -271,7 +274,8 @@ minute, 4 minutes, 16 minutes, 1 hour and 4 hours. After
 message's body once the relay accepts it, and deletes delivered and failed
 messages after a week.
 
-Changing your password signs out your other devices. Your API keys keep working.
+Changing your password signs out your other devices. Your API keys keep working;
+revoke any you no longer trust under **API keys**.
 
 Email confirmation is optional and gates nothing. It shows administrators who
 has confirmed an address.

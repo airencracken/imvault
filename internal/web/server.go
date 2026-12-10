@@ -323,7 +323,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /settings/email", s.requireUser(s.rateLimitLogins(s.handleChangeEmail)))
 	mux.HandleFunc("POST /settings/reauth", s.requireUser(s.handleReauthStart))
 	mux.HandleFunc("GET /settings/api-keys", s.requireUser(s.handleAPIKeysPage))
-	mux.HandleFunc("POST /settings/api-keys", s.requireUser(s.handleAPIKeyCreate))
+	mux.HandleFunc("POST /settings/api-keys", s.requireUser(s.rateLimitLogins(s.handleAPIKeyCreate)))
 	mux.HandleFunc("POST /settings/api-keys/{id}/delete", s.requireUser(s.handleAPIKeyDelete))
 
 	// Admin. Everything here is instance-wide, so it is administrator-only.

@@ -28,6 +28,13 @@
       {{end}}
       <p class="muted">Give a key only what its job needs. A dashboard widget needs Read alone; a screenshot uploader needs Upload alone.</p>
     </fieldset>
+    {{if .Credentials.PasswordSet}}
+    <label>Current password
+      <input name="current_password" type="password" autocomplete="current-password" required>
+    </label>
+    {{else if not .Credentials.Reauthenticated}}
+    <p class="muted">Confirm it is you with your sign-in provider above before creating a key.</p>
+    {{end}}
     <button class="btn primary" type="submit">Create key</button>
   </form>
 

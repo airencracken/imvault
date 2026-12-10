@@ -72,8 +72,11 @@ func consumeAuthToken(ctx context.Context, tx *sql.Tx, hash string, purpose Toke
 	return userID, mapErr(err)
 }
 
-// ResetPassword spends the link, changes the password, and revokes sessions and
-// other reset/pending-login tokens in one transaction. A failure spends nothing.
+// ResetPassword spends the link, changes the password, and revokes sessions,
+// API keys and other reset/pending-login tokens in one transaction. A failure
+// spends nothing. A reset means the account may have been lost to someone
+// else, who could have made keys that outlive the sessions; the link may be
+// one the member asked for or one an administrator issued.
 func (s *Store) ResetPassword(ctx context.Context, hash, passwordHash string, at time.Time) (*models.User, error) {
 	var userID int64
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
@@ -82,7 +85,7 @@ func (s *Store) ResetPassword(ctx context.Context, hash, passwordHash string, at
 		if err != nil {
 			return err
 		}
-		return setPassword(ctx, tx, userID, passwordHash)
+		return resetPassword(ctx, tx, userID, passwordHash)
 	})
 	if err != nil {
 		return nil, err
@@ -144,11 +147,33 @@ func (s *Store) DeleteExpiredAuthTokens(ctx context.Context, at time.Time) (int6
 }
 
 // SetPassword replaces the password and revokes old sessions and recovery links
-// together, so a failed change cannot leave compromised sessions behind.
+// together, so a failed change cannot leave compromised sessions behind. API
+// keys are kept: this is a member changing their own password, having proved
+// they know the current one. Resets use ResetPassword or ResetPasswordFor.
 func (s *Store) SetPassword(ctx context.Context, userID int64, passwordHash string) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
 		return setPassword(ctx, tx, userID, passwordHash)
 	})
+}
+
+// ResetPasswordFor replaces the password as a reset does, without a link: it
+// revokes sessions, API keys and recovery links in the same transaction. The
+// set-password command uses it.
+func (s *Store) ResetPasswordFor(ctx context.Context, userID int64, passwordHash string) error {
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		return resetPassword(ctx, tx, userID, passwordHash)
+	})
+}
+
+// resetPassword is setPassword plus revoking every API key the account holds.
+func resetPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash string) error {
+	if err := setPassword(ctx, tx, userID, passwordHash); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM api_keys WHERE user_id = ?`, userID); err != nil {
+		return fmt.Errorf("revoke api keys: %w", err)
+	}
+	return nil
 }
 
 func setPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash string) error {

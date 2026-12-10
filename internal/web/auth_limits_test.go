@@ -16,7 +16,7 @@ import (
 func TestCredentialRoutesShareTheSignInBudget(t *testing.T) {
 	signedOut := []string{"/forgot", "/register", "/reset/not-a-token", "/login"}
 	signedIn := []string{"/settings/password", "/settings/email", "/settings/2fa/disable",
-		"/settings/2fa/recovery", "/settings/account/delete"}
+		"/settings/2fa/recovery", "/settings/account/delete", "/settings/api-keys"}
 
 	for _, path := range append(append([]string{}, signedOut...), signedIn...) {
 		t.Run(path, func(t *testing.T) {

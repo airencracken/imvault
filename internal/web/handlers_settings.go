@@ -31,12 +31,16 @@ func (s *Server) handleAPIKeysPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.renderPage(w, r, http.StatusOK, "api_keys", apiKeysView{
-		base:    s.base(r, "API keys"),
-		Keys:    keys,
-		BaseURL: s.absoluteURL(r, ""),
-		Scopes:  apikeys.Scopes.Scopes(),
+		base:        s.base(r, "API keys"),
+		Keys:        keys,
+		BaseURL:     s.absoluteURL(r, ""),
+		Scopes:      apikeys.Scopes.Scopes(),
+		Credentials: s.credentialsFor(r, user, apiKeysPath),
 	})
 }
+
+// apiKeysPath is the keys page, where a provider confirmation returns to.
+const apiKeysPath = "/settings/api-keys"
 
 // handleAPIKeyCreate mints a key and returns the panel with the key shown once.
 func (s *Server) handleAPIKeyCreate(w http.ResponseWriter, r *http.Request) {
@@ -44,6 +48,17 @@ func (s *Server) handleAPIKeyCreate(w http.ResponseWriter, r *http.Request) {
 
 	if err := r.ParseForm(); err != nil {
 		s.fail(w, r, http.StatusBadRequest, "That form couldn't be read. Please try again.")
+		return
+	}
+
+	// A key outlives the session that makes it, so a session left open is not
+	// enough: creating one asks for the current password, or a recent
+	// provider confirmation for an account without one. The route shares the
+	// sign-in rate limit, so the form cannot be used to guess the password.
+	// The refusal is the panel itself, as the other refusals here are, so the
+	// page swaps it in and keeps the ticked permissions.
+	if err := s.checkCurrentPassword(r, user, r.PostFormValue("current_password")); err != nil {
+		s.renderAPIKeysForm(w, r, err.Error(), r.PostForm["scopes"])
 		return
 	}
 
@@ -137,5 +152,6 @@ func (s *Server) renderKeys(w http.ResponseWriter, r *http.Request, view apiKeys
 	view.Keys = keys
 	view.BaseURL = s.absoluteURL(r, "")
 	view.Scopes = apikeys.Scopes.Scopes()
+	view.Credentials = s.credentialsFor(r, user, apiKeysPath)
 	s.renderPartial(w, r, "api_keys_panel", view)
 }

@@ -36,8 +36,8 @@ be a private regular file. `--data-dir DIRECTORY` selects a portable instance.
 Passwords need at least 12 characters and at most 72 UTF-8 bytes.
 
 `create-owner` never promotes or overwrites an existing username;
-`create-admin` is an alias for it. `set-password` signs the account out everywhere
-and cancels its pending recovery links.
+`create-admin` is an alias for it. `set-password` signs the account out everywhere,
+revokes its API keys and cancels its pending recovery links.
 
 Run `imvault help setup` for command help. Invitations and site settings are in
 the app once you sign in.

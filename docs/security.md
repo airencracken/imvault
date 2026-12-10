@@ -52,6 +52,15 @@ Each API key holds one or more permissions, chosen when it is created:
   refuses a malformed permission list.
 - **Keys issued before permissions existed keep all three**, so upgrading
   breaks nothing. Revoke and reissue them with less if they do not need it.
+- **Creating a key asks for the current password.** A key outlives the session
+  that made it, so a session left open is not enough to make one. An account
+  with no password confirms with its sign-in provider instead. Wrong passwords
+  share the sign-in rate limit.
+- **Resets revoke keys.** A reset link, whether the member asked for it or an
+  administrator issued it, and `imvault set-password` revoke every key the
+  account holds in the same transaction that changes the password and ends its
+  sessions, so a failure changes none of them. Disabling an account revokes
+  its keys too. A member's own password change keeps them.
 - `GET /api/v1/me` reports a key's scopes, so a client that only reads, such as
   an Overlook widget, can refuse a key that could do more.
 
@@ -68,7 +77,8 @@ Each API key holds one or more permissions, chosen when it is created:
 - **Turning two-factor on signs out other sessions.**
 - **Only administrators can clear a second factor**, from `/admin/users`.
 
-A password change revokes older sessions, reset links and pending sign-ins.
+A password change revokes older sessions, reset links and pending sign-ins. A
+reset also revokes API keys.
 
 ## Cross-site request forgery
 

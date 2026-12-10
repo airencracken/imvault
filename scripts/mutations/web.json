@@ -830,5 +830,69 @@
     "after": "scopes, err := apikeys.Scopes.Grant(append(chosen, \"write\")...)",
     "package": "./internal/web",
     "run": "^TestKeysPageCreatesScopedKeys$"
+  },
+  {
+    "name": "creating a key checks the current password",
+    "file": "internal/web/handlers_settings.go",
+    "before": "if err := s.checkCurrentPassword(r, user, r.PostFormValue(\"current_password\")); err != nil {",
+    "after": "if err := s.checkCurrentPassword(r, user, r.PostFormValue(\"current_password\")); false && err != nil {",
+    "package": "./internal/web",
+    "run": "^TestCreatingAKeyAsksForTheCurrentPassword$"
+  },
+  {
+    "name": "creating a key shares the sign-in rate limit",
+    "file": "internal/web/server.go",
+    "before": "s.requireUser(s.rateLimitLogins(s.handleAPIKeyCreate))",
+    "after": "s.requireUser(s.handleAPIKeyCreate)",
+    "package": "./internal/web",
+    "run": "^TestCredentialRoutesShareTheSignInBudget$"
+  },
+  {
+    "name": "a reset link revokes API keys",
+    "file": "internal/store/auth_tokens.go",
+    "before": "\t\treturn resetPassword(ctx, tx, userID, passwordHash)\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}",
+    "after": "\t\treturn setPassword(ctx, tx, userID, passwordHash)\n\t})\n\tif err != nil {\n\t\treturn nil, err\n\t}",
+    "package": "./internal/web",
+    "run": "^TestAdminIssuedResetRevokesAPIKeys$"
+  },
+  {
+    "name": "a reset revokes the account's API keys",
+    "file": "internal/store/auth_tokens.go",
+    "before": "`DELETE FROM api_keys WHERE user_id = ?`, userID); err != nil {\n\t\treturn fmt.Errorf(\"revoke api keys",
+    "after": "`DELETE FROM api_keys WHERE user_id = ? AND 0`, userID); err != nil {\n\t\treturn fmt.Errorf(\"revoke api keys",
+    "package": "./internal/store",
+    "run": "^TestResetsRevokeAPIKeysAndChangesKeepThem$"
+  },
+  {
+    "name": "a reset revokes only the account's API keys",
+    "file": "internal/store/auth_tokens.go",
+    "before": "`DELETE FROM api_keys WHERE user_id = ?`, userID); err != nil {\n\t\treturn fmt.Errorf(\"revoke api keys",
+    "after": "`DELETE FROM api_keys WHERE user_id = ? OR 1`, userID); err != nil {\n\t\treturn fmt.Errorf(\"revoke api keys",
+    "package": "./internal/store",
+    "run": "^TestResetsRevokeAPIKeysAndChangesKeepThem$"
+  },
+  {
+    "name": "revoking keys is part of the reset transaction",
+    "file": "internal/store/auth_tokens.go",
+    "before": "\t\treturn fmt.Errorf(\"revoke api keys: %w\", err)\n\t}\n\treturn nil",
+    "after": "\t\treturn nil\n\t}\n\treturn nil",
+    "package": "./internal/store",
+    "run": "^TestFailedResetKeepsKeysAndEverythingElse$"
+  },
+  {
+    "name": "an own password change keeps API keys",
+    "file": "internal/web/handlers_password.go",
+    "before": "if err := s.store.SetPassword(ctx, user.ID, string(hash)); err != nil {",
+    "after": "if err := s.store.ResetPasswordFor(ctx, user.ID, string(hash)); err != nil {",
+    "package": "./internal/web",
+    "run": "^TestOwnPasswordChangeKeepsAPIKeys$"
+  },
+  {
+    "name": "set-password revokes API keys",
+    "file": "cmd/imvault/setup.go",
+    "before": "if err = st.ResetPasswordFor(context.Background(), user.ID, string(hash)); err != nil {",
+    "after": "if err = st.SetPassword(context.Background(), user.ID, string(hash)); err != nil {",
+    "package": "./cmd/imvault",
+    "run": "^TestCommonOwnerCommandsAndSessionRevocation$"
   }
 ]

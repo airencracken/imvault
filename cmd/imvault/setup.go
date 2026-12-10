@@ -124,10 +124,10 @@ func setAccountPassword(args []string, in io.Reader, out io.Writer, paths svccon
 	if err != nil {
 		return err
 	}
-	if err = st.SetPassword(context.Background(), user.ID, string(hash)); err != nil {
+	if err = st.ResetPasswordFor(context.Background(), user.ID, string(hash)); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(out, "Password changed; earlier sessions have been revoked.")
+	_, err = fmt.Fprintln(out, "Password changed; earlier sessions and API keys have been revoked.")
 	return err
 }
 
