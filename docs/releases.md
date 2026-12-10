@@ -3,7 +3,8 @@
 Download Imvault from [GitHub Releases](https://github.com/airencracken/imvault/releases).
 The latest release is [0.31.1](release-notes/0.31.1.md). Every version's
 changes and upgrade steps are in [release notes](release-notes/); read the
-notes for each version you skip.
+notes for each version you skip. Changes waiting for the next version are in
+[unreleased](release-notes/unreleased.md).
 
 Each version has Linux **amd64** (x86-64) and **arm64** (AArch64) builds:
 
