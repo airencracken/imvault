@@ -1020,6 +1020,8 @@ type AlbumLink struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	RevokedAt *time.Time
+	// AllowDownload lets the link's guests download the album as a zip.
+	AllowDownload bool
 
 	// Populated by list queries.
 	Creator string

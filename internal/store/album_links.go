@@ -21,7 +21,7 @@ var ErrTooManyLinks = errors.New("album has too many working share links")
 // albumLinkHistory caps how many links, working or not, an album page lists.
 const albumLinkHistory = 50
 
-const albumLinkColumns = `l.id, l.album_id, l.created_by, l.prefix, l.label, l.created_at, l.expires_at, l.revoked_at`
+const albumLinkColumns = `l.id, l.album_id, l.created_by, l.prefix, l.label, l.created_at, l.expires_at, l.revoked_at, l.allow_download`
 
 func scanAlbumLink(sc rowScanner, extra ...any) (*models.AlbumLink, error) {
 	var (
@@ -30,7 +30,7 @@ func scanAlbumLink(sc rowScanner, extra ...any) (*models.AlbumLink, error) {
 		expires int64
 		revoked sql.NullInt64
 	)
-	dest := append([]any{&l.ID, &l.AlbumID, &l.CreatedBy, &l.Prefix, &l.Label, &created, &expires, &revoked}, extra...)
+	dest := append([]any{&l.ID, &l.AlbumID, &l.CreatedBy, &l.Prefix, &l.Label, &created, &expires, &revoked, &l.AllowDownload}, extra...)
 	if err := sc.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -44,8 +44,8 @@ func scanAlbumLink(sc rowScanner, extra ...any) (*models.AlbumLink, error) {
 
 // CreateAlbumLink stores a new share link. The count of working links and the
 // insert share a transaction, so two owners clicking at once cannot pass the
-// cap together.
-func (s *Store) CreateAlbumLink(ctx context.Context, albumID, createdBy int64, label, prefix, hash string, expiresAt time.Time) (*models.AlbumLink, error) {
+// cap together. allowDownload lets the link's guests download the album.
+func (s *Store) CreateAlbumLink(ctx context.Context, albumID, createdBy int64, label, prefix, hash string, expiresAt time.Time, allowDownload bool) (*models.AlbumLink, error) {
 	created := nowUnix()
 	expires := ts(expiresAt)
 	if expires <= created || expires > created+int64(sharelinks.MaxLifetime/time.Second) {
@@ -62,8 +62,8 @@ func (s *Store) CreateAlbumLink(ctx context.Context, albumID, createdBy int64, l
 			return ErrTooManyLinks
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO album_links
-			(album_id, created_by, prefix, code_hash, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			albumID, createdBy, prefix, hash, label, created, expires)
+			(album_id, created_by, prefix, code_hash, label, created_at, expires_at, allow_download) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			albumID, createdBy, prefix, hash, label, created, expires, allowDownload)
 		if err != nil {
 			return fmt.Errorf("insert share link: %w", err)
 		}
@@ -72,7 +72,7 @@ func (s *Store) CreateAlbumLink(ctx context.Context, albumID, createdBy int64, l
 			return err
 		}
 		link = &models.AlbumLink{ID: id, AlbumID: albumID, CreatedBy: createdBy, Prefix: prefix, Label: label,
-			CreatedAt: toTime(created), ExpiresAt: toTime(expires)}
+			CreatedAt: toTime(created), ExpiresAt: toTime(expires), AllowDownload: allowDownload}
 		return nil
 	})
 	return link, err

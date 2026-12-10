@@ -24,6 +24,11 @@
         {{range .Choices}}<option value="{{.}}"{{if eq . $days}} selected{{end}}>{{if eq . 1}}1 day{{else if eq . 7}}1 week{{else if eq . 365}}1 year{{else}}{{.}} days{{end}}</option>{{end}}
       </select>
     </label>
+    <label class="row album-link-download">
+      <input type="checkbox" name="allow_download" value="1"{{if .AllowDownload}} checked{{end}}>
+      <span>Let guests download the album as a zip
+        <span class="muted">Off unless you tick it. The copies leave out camera details and location.</span></span>
+    </label>
     <div><button class="btn primary" type="submit">Make a link</button></div>
   </form>
   {{if .Rows}}
@@ -37,6 +42,7 @@
           {{else if eq .Status "expired"}}Expired {{date .Link.ExpiresAt}}
           {{else}}Revoked {{date .Link.RevokedAt}}{{end}}
           · made by {{if .Link.Creator}}{{.Link.Creator}}{{else}}a former account{{end}} {{date .Link.CreatedAt}}
+          · {{if .Link.AllowDownload}}download allowed{{else}}view only{{end}}
         </span>
       </div>
       {{if eq .Status "working"}}

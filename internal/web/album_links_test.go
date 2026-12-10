@@ -437,7 +437,7 @@ func TestShareLinkCapHoldsUnderConcurrency(t *testing.T) {
 	for i := range 3 * sharelinks.MaxActivePerAlbum {
 		wg.Go(func() {
 			generated := sharelinks.Generate()
-			_, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, fmt.Sprint(i), generated.Prefix, generated.Hash, time.Now().Add(time.Hour))
+			_, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, fmt.Sprint(i), generated.Prefix, generated.Hash, time.Now().Add(time.Hour), false)
 			if err != nil && err != store.ErrTooManyLinks {
 				t.Error(err)
 			}
@@ -464,10 +464,10 @@ func TestShareLinkSchemaRefusesBadRows(t *testing.T) {
 		}
 	}
 	generated := sharelinks.Generate()
-	if _, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, "", generated.Prefix, generated.Hash, time.Now().Add(sharelinks.MaxLifetime+time.Hour)); err == nil {
+	if _, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, "", generated.Prefix, generated.Hash, time.Now().Add(sharelinks.MaxLifetime+time.Hour), false); err == nil {
 		t.Fatal("the store accepted a lifetime past the maximum")
 	}
-	if _, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, "", generated.Prefix, generated.Hash, time.Now().Add(-time.Hour)); err == nil {
+	if _, err := f.h.store.CreateAlbumLink(t.Context(), f.album.ID, f.owner.ID, "", generated.Prefix, generated.Hash, time.Now().Add(-time.Hour), false); err == nil {
 		t.Fatal("the store accepted a link that is already expired")
 	}
 	var stored int
