@@ -29,8 +29,11 @@ func TestMailQueueRetriesUntilDelivered(t *testing.T) {
 	h := newQueueHarness(t)
 	queue := queueFrom(t, h)
 
-	// A clock the test controls, starting at the moment of the enqueue.
-	current := time.Now().UTC()
+	// A clock the test controls, starting just after the enqueue. The store
+	// stamps the message in whole seconds from the real clock, so a clock
+	// starting at time.Now could fall a second behind that stamp on a busy
+	// machine and find nothing due.
+	current := time.Now().UTC().Add(5 * time.Second)
 	queue.now = func() time.Time { return current }
 
 	// The relay is down to begin with.
@@ -111,7 +114,9 @@ func TestMailQueueGivesUpAndCanBeRetried(t *testing.T) {
 	h := newQueueHarness(t)
 	queue := queueFrom(t, h)
 
-	current := time.Now().UTC()
+	// Ahead of the store's whole-second enqueue stamp; see
+	// TestMailQueueRetriesUntilDelivered.
+	current := time.Now().UTC().Add(5 * time.Second)
 	queue.now = func() time.Time { return current }
 
 	// The harness is configured for three attempts.
