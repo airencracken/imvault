@@ -49,6 +49,7 @@ func buildDatabaseBefore(t *testing.T, path, before string) *sql.DB {
 }
 
 func TestPasswordStateMigration(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-028.db")
 	raw := buildDatabaseBefore(t, path, "028_password_state_and_album_reports.sql")
 	for _, statement := range []string{
@@ -128,6 +129,7 @@ func TestPasswordStateMigration(t *testing.T) {
 }
 
 func TestAlbumReportMigrationUsesIDs(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-028-reports.db")
 	raw := buildDatabaseBefore(t, path, "028_password_state_and_album_reports.sql")
 	for _, statement := range []string{

@@ -11,6 +11,7 @@ import (
 )
 
 func TestOrphanedInviteMigrationRevokesOnlyIssuerlessOpenCodes(t *testing.T) {
+	t.Parallel()
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "upgrade.db")+"?_pragma=foreign_keys(1)")
 	if err != nil {
 		t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 )
 
 func TestPhotoRotationMigrationPreservesOriginalsAndConstrainsAngles(t *testing.T) {
+	t.Parallel()
 	database := buildDatabaseBefore(t, filepath.Join(t.TempDir(), "old.db"), "029_photo_rotation.sql")
 	defer testutil.Close(t, database)
 	if _, err := database.Exec(`INSERT INTO files(id,original_name,ext,mime,size,sha256,created_at,visibility,kind) VALUES

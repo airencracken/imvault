@@ -28,6 +28,7 @@ func recordFutureMigration(t *testing.T, database *sql.DB) {
 // Backup validates its own snapshot, so even a caller that skipped the
 // command's schema check cannot publish a backup of a newer database.
 func TestBackupRefusesADatabaseFromANewerImvault(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	recordFutureMigration(t, f.store.DB())
 	output := filepath.Join(t.TempDir(), "backup")
@@ -44,6 +45,7 @@ func TestBackupRefusesADatabaseFromANewerImvault(t *testing.T) {
 // A backup taken by a newer Imvault is refused by an older restore before any
 // object is copied, rather than producing a directory its server will refuse.
 func TestRestoreRefusesABackupFromANewerImvault(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	backup := filepath.Join(t.TempDir(), "snapshot")
 	if err := Backup(t.Context(), f.cfg, f.store, f.objects, backup, io.Discard); err != nil {

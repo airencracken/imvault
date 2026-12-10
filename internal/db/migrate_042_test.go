@@ -32,6 +32,7 @@ func indexColumns(t *testing.T, q Queryer, index string) []string {
 }
 
 func TestLibraryIndexMigrationRebuildsListingIndexesAndKeepsRows(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	raw := buildDatabaseBefore(t, path, "042_library_indexes.sql")
 	for _, statement := range []string{

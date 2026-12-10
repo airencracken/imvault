@@ -26,6 +26,7 @@ func tableExists(t *testing.T, database *sql.DB, name string) bool {
 }
 
 func TestForgetAnalyticsDeletesIdentifyingRows(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	database, err := sql.Open("sqlite", "file:"+path)
@@ -62,6 +63,7 @@ func TestForgetAnalyticsDeletesIdentifyingRows(t *testing.T) {
 }
 
 func TestForgetAnalyticsOnAFreshDatabase(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, filepath.Join(t.TempDir(), "fresh.db"))
 	if err != nil {
@@ -75,6 +77,7 @@ func TestForgetAnalyticsOnAFreshDatabase(t *testing.T) {
 }
 
 func TestForgetAnalyticsRollsBackWithTheMigration(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "rollback.db")+"?_pragma=foreign_keys(1)")
 	if err != nil {

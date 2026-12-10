@@ -11,6 +11,7 @@ import (
 )
 
 func TestLocationMigrationPreservesExistingSharing(t *testing.T) {
+	t.Parallel()
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "upgrade.db"))
 	if err != nil {
 		t.Fatal(err)

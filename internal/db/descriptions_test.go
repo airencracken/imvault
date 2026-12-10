@@ -12,6 +12,7 @@ import (
 )
 
 func TestDescriptionMigrationPreservesExistingFilesAndLimitsText(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	database, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {

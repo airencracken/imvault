@@ -9,6 +9,7 @@ import (
 )
 
 func TestInventoryRejectsMissingAndConflictingOriginalKeys(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if _, err := f.store.DB().Exec(`UPDATE blobs SET object_key = ''`); err != nil {
 		t.Fatal(err)
@@ -33,6 +34,7 @@ func TestInventoryRejectsMissingAndConflictingOriginalKeys(t *testing.T) {
 }
 
 func TestInventoryLeavesUnreferencedContentToTheSweep(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	// An orphan whose deletion stopped halfway: its record survives, its
 	// original does not.

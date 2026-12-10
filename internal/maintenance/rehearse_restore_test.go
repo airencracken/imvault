@@ -15,6 +15,7 @@ import (
 )
 
 func TestRestoreRehearsalMigratesAndChecksMedia(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	ctx := t.Context()
 	backup := filepath.Join(t.TempDir(), "snapshot")

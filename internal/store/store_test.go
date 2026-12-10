@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"imvault/internal/db"
 	"imvault/internal/models"
 	"imvault/internal/testutil"
+	"imvault/internal/testutil/migrated"
 )
 
 func newTestStore(t *testing.T) (*Store, context.Context) {
 	t.Helper()
 
 	ctx := context.Background()
-	database, err := db.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
+	database, err := migrated.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}

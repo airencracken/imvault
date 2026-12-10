@@ -59,6 +59,7 @@ func datedBackup(t *testing.T, f fixture, parent string, year int, marked bool) 
 }
 
 func TestScheduledRetentionCountsAndRestoresForEachPolicy(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	id := rotationID(t, f)
 	for keep := 1; keep <= 8; keep++ {
@@ -85,6 +86,7 @@ func TestScheduledRetentionCountsAndRestoresForEachPolicy(t *testing.T) {
 }
 
 func TestRotationLeavesManualOtherInstanceMalformedAndSymlinkBackups(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	manual := datedBackup(t, f, parent, 2010, false)
@@ -133,6 +135,7 @@ func TestRotationLeavesManualOtherInstanceMalformedAndSymlinkBackups(t *testing.
 }
 
 func TestFailedScheduledBackupAndMissingCurrentCannotPrune(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	for i := 0; i < 3; i++ {
@@ -166,6 +169,7 @@ func TestFailedScheduledBackupAndMissingCurrentCannotPrune(t *testing.T) {
 }
 
 func TestRotationPreservesNewSnapshotAfterClockMovesBack(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	current := datedBackup(t, f, parent, 2020, true)
@@ -185,6 +189,7 @@ func TestRotationPreservesNewSnapshotAfterClockMovesBack(t *testing.T) {
 }
 
 func TestConcurrentScheduledBackupsSerializeRotation(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -210,6 +215,7 @@ func TestConcurrentScheduledBackupsSerializeRotation(t *testing.T) {
 }
 
 func TestScheduledBackupWaitsForDestinationLock(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	lock, err := lockBackupDestination(t.Context(), parent)
@@ -238,6 +244,7 @@ func TestScheduledBackupWaitsForDestinationLock(t *testing.T) {
 }
 
 func TestRetentionRejectsUnsafeDirectoriesAndMarkerSchemas(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	if _, err := ScheduledBackup(t.Context(), f.cfg, f.store, f.objects, parent, -1, io.Discard); err == nil {
@@ -275,6 +282,7 @@ func TestRetentionRejectsUnsafeDirectoriesAndMarkerSchemas(t *testing.T) {
 }
 
 func TestScheduledBackupRefusesSymlinkLockWithoutTouchingTarget(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
 	target := filepath.Join(t.TempDir(), "unrelated")

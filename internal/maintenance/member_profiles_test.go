@@ -17,6 +17,7 @@ import (
 )
 
 func TestBackupRestorePreservesOptionalMemberProfile(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	want := memberprofile.Profile{Name: "Alice", Bio: "A short bio.", Links: []memberprofile.Link{{Label: "Site", URL: "https://example.org/"}}}
 	if err := f.store.SetMemberProfile(t.Context(), *f.file.UserID, want); err != nil {

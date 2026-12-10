@@ -15,6 +15,7 @@ import (
 // A data directory may be named anything. Before the path was escaped, "?"
 // ended the file name and "#" was dropped, so the database landed elsewhere.
 func TestDatabasePathsWithURICharactersOpenTheRightFile(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"what?", "hash#tag", "per%cent", "two words", "a&b=c"} {
 		dir := filepath.Join(t.TempDir(), name)
 		if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -38,6 +39,7 @@ func TestDatabasePathsWithURICharactersOpenTheRightFile(t *testing.T) {
 // read then write inside a transaction. Deferred transactions would fail one of
 // them with SQLITE_BUSY instead of waiting.
 func TestReadThenWriteTransactionsFromTwoHandlesWait(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "shared.db")
 	first, err := Open(t.Context(), path)
 	if err != nil {

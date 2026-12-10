@@ -15,6 +15,7 @@ import (
 )
 
 func TestBackupRestoreKeepsLocationPolicyAndFilteredObjects(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	shown, hidden := true, false
 	if err := f.store.UpdateFile(t.Context(), f.file.ID, store.FileUpdate{ShowCamera: &hidden, ShowLocation: &shown}); err != nil {

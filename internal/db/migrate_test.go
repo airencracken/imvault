@@ -96,6 +96,7 @@ func buildLegacyDatabase(t *testing.T, path string, versions ...string) {
 }
 
 func TestPerAccountTagMigrationSplitsExistingTags(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "legacy.db")
 	buildLegacyDatabase(t, path)
 
@@ -191,6 +192,7 @@ func TestPerAccountTagMigrationSplitsExistingTags(t *testing.T) {
 }
 
 func TestQuotaMigrationBackfillsUsageAndLeavesAccountsUnlimited(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-quota.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql")
@@ -248,6 +250,7 @@ func TestQuotaMigrationBackfillsUsageAndLeavesAccountsUnlimited(t *testing.T) {
 }
 
 func TestTwoFactorMigrationLeavesExistingAccountsAlone(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-2fa.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql",
@@ -304,6 +307,7 @@ func TestTwoFactorMigrationLeavesExistingAccountsAlone(t *testing.T) {
 }
 
 func TestAnonymousTagMigrationKeepsExistingTags(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-anon-tags.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -388,6 +392,7 @@ func TestAnonymousTagMigrationKeepsExistingTags(t *testing.T) {
 }
 
 func TestBlobMigrationBackfillsCountsAndMovesTheKeys(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-blobs.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -485,6 +490,7 @@ func TestBlobMigrationBackfillsCountsAndMovesTheKeys(t *testing.T) {
 }
 
 func TestVisibilityMigrationKeepsPublicPublic(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-visibility.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -598,6 +604,7 @@ func TestVisibilityMigrationKeepsPublicPublic(t *testing.T) {
 }
 
 func TestSharedAlbumMigrationDefaultsToTheOwner(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-shared-albums.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -667,6 +674,7 @@ func TestSharedAlbumMigrationDefaultsToTheOwner(t *testing.T) {
 }
 
 func TestRoleMigrationKeepsAdministratorsAdministrators(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-roles.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -757,6 +765,7 @@ func TestRoleMigrationKeepsAdministratorsAdministrators(t *testing.T) {
 }
 
 func TestInvitesMigrationArrivesEmpty(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-invites.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -824,6 +833,7 @@ func TestInvitesMigrationArrivesEmpty(t *testing.T) {
 }
 
 func TestModerationMigrationArrivesEmpty(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-moderation.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -892,6 +902,7 @@ func TestModerationMigrationArrivesEmpty(t *testing.T) {
 }
 
 func TestIdentityMigrationArrivesEmpty(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-identities.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -971,6 +982,7 @@ func TestIdentityMigrationArrivesEmpty(t *testing.T) {
 }
 
 func TestMetadataPolicyMigrationDefaultsToInherit(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-metadata.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -1054,6 +1066,7 @@ func TestMetadataPolicyMigrationDefaultsToInherit(t *testing.T) {
 }
 
 func TestBlobDetailsMigrationArrivesEmpty(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-details.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",
@@ -1118,6 +1131,7 @@ func TestBlobDetailsMigrationArrivesEmpty(t *testing.T) {
 }
 
 func TestMigrationIsIdempotent(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "fresh.db")
 	ctx := context.Background()
 
@@ -1159,6 +1173,7 @@ func TestMigrationIsIdempotent(t *testing.T) {
 }
 
 func TestSettingsMigrationLeavesAnExistingInstanceAlone(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "pre-settings.db")
 	buildLegacyDatabase(t, path,
 		"001_init.sql", "002_media_and_api_keys.sql", "003_per_account_tags.sql",

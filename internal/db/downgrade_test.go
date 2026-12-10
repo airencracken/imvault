@@ -78,6 +78,7 @@ func appliedNames(t *testing.T, path string) []string {
 }
 
 func TestOpenRefusesADatabaseFromANewerImvault(t *testing.T) {
+	t.Parallel()
 	path := currentDatabase(t)
 	recordMigrations(t, path, futureMigration)
 
@@ -112,6 +113,7 @@ func TestOpenRefusesADatabaseFromANewerImvault(t *testing.T) {
 // An older binary must not apply even its own migrations to a newer schema:
 // the refusal comes before anything is written.
 func TestANewerDatabaseIsNotMigratedFurther(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "partial.db")
 	buildLegacyDatabase(t, path)
 	recordMigrations(t, path, futureMigration)
@@ -129,6 +131,7 @@ func TestANewerDatabaseIsNotMigratedFurther(t *testing.T) {
 // Migration names are whatever another binary wrote, so they are reported
 // verbatim, never interpreted, and never break the refusal.
 func TestUnknownMigrationNamesAreReportedVerbatim(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{
 		"'; DROP TABLE users; --",
 		"",
@@ -168,6 +171,7 @@ func mustEmbedded(t *testing.T) []string {
 // ones, the runner either lists exactly the rest in order or names exactly the
 // unknown ones.
 func TestPendingMigrationsProperty(t *testing.T) {
+	t.Parallel()
 	known := mustEmbedded(t)
 	rng := rand.New(rand.NewPCG(1, 2))
 	for range 500 {
@@ -203,6 +207,7 @@ func TestPendingMigrationsProperty(t *testing.T) {
 }
 
 func TestOpenCurrentLeavesTheSchemaAlone(t *testing.T) {
+	t.Parallel()
 	t.Run("current", func(t *testing.T) {
 		database, err := OpenCurrent(t.Context(), currentDatabase(t))
 		if err != nil {
@@ -248,6 +253,7 @@ func TestOpenCurrentLeavesTheSchemaAlone(t *testing.T) {
 
 // Pending only reads, so restore can ask it about an immutable snapshot.
 func TestPendingReadsAnImmutableSnapshot(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	empty := filepath.Join(t.TempDir(), "empty.db")
 	recordMigrations(t, empty)

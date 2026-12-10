@@ -11,6 +11,7 @@ import (
 // nothing more: the new option starts off for it, and the column holds only
 // the two values the code reads.
 func TestAlbumLinkDownloadMigrationLeavesExistingLinksViewOnly(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	raw := buildDatabaseBefore(t, path, "043_album_link_downloads.sql")
 	for _, statement := range []string{

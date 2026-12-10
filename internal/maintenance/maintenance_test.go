@@ -91,6 +91,7 @@ func newFixture(t *testing.T) fixture {
 }
 
 func TestBackupRestorePreservesMediaAccountsAndSecrets(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	backup := filepath.Join(t.TempDir(), "snapshot")
 	if err := Backup(t.Context(), f.cfg, f.store, f.objects, backup, io.Discard); err != nil {
@@ -141,6 +142,7 @@ func TestBackupRestorePreservesMediaAccountsAndSecrets(t *testing.T) {
 }
 
 func TestBackupRejectsMissingOriginalsAndWrongSecret(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	output := filepath.Join(t.TempDir(), "backup")
 	f.cfg.SecretKey = strings.Repeat("ab", 32)
@@ -160,6 +162,7 @@ func TestBackupRejectsMissingOriginalsAndWrongSecret(t *testing.T) {
 }
 
 func TestBackupSkipsMissingRenditionsAndStillRestores(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if err := f.objects.Delete(t.Context(), "thumb/old.png"); err != nil {
 		t.Fatal(err)
@@ -178,6 +181,7 @@ func TestBackupSkipsMissingRenditionsAndStillRestores(t *testing.T) {
 }
 
 func TestRestoreRejectsTamperingAndManifestTraversal(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	backup := filepath.Join(t.TempDir(), "snapshot")
 	if err := Backup(t.Context(), f.cfg, f.store, f.objects, backup, io.Discard); err != nil {
@@ -227,6 +231,7 @@ func (f *failCopy) Save(ctx context.Context, key string, src io.Reader) (int64, 
 }
 
 func TestMigrationResumesAndDoesNotOverwriteDifferentObjects(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	disk, err := storage.NewDisk(t.TempDir())
 	if err != nil {
@@ -259,6 +264,7 @@ func TestMigrationResumesAndDoesNotOverwriteDifferentObjects(t *testing.T) {
 }
 
 func TestRegenerationPreservesOriginalsAndChangesCachedURLs(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	before, err := f.store.FileByID(t.Context(), f.file.ID)
 	if err != nil {
@@ -307,6 +313,7 @@ func TestRegenerationPreservesOriginalsAndChangesCachedURLs(t *testing.T) {
 }
 
 func TestRegenerationKeepsAReplacedRenditionSomethingElseUses(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	// Different content whose record names the same thumbnail object.
 	if err := f.store.EnsureBlob(t.Context(), "other-hash", 5, "orig/other.png", "thumb/old.png", "", ""); err != nil {

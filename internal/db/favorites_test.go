@@ -11,6 +11,7 @@ import (
 )
 
 func TestFavoritesUpgradePreservesAccountsAndFiles(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	raw, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {

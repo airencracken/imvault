@@ -22,6 +22,7 @@ type remoteObjects struct{ storage.Backend }
 func (remoteObjects) LocalPath(string) (string, bool) { return "", false }
 
 func TestVideoPosterRepairUsesTemporaryFilesAndRetainsFailedRenditions(t *testing.T) {
+	t.Parallel()
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("ffmpeg required")

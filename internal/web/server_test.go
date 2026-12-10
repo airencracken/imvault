@@ -25,12 +25,12 @@ import (
 	"github.com/airencracken/comfylib/smtp"
 
 	"imvault/internal/config"
-	"imvault/internal/db"
 	"imvault/internal/media"
 	"imvault/internal/models"
 	"imvault/internal/secrets"
 	"imvault/internal/storage"
 	"imvault/internal/store"
+	"imvault/internal/testutil/migrated"
 )
 
 type harness struct {
@@ -92,11 +92,12 @@ func newHarnessFull(t *testing.T, mutate func(*config.Config), mode mailMode) *h
 // Recorder tests use the complete router without requiring a listening socket.
 func newHarnessTransport(t *testing.T, mutate func(*config.Config), mode mailMode, listen bool) *harness {
 	t.Helper()
-	return newHarnessOpen(t, mutate, mode, listen, db.Open)
+	return newHarnessOpen(t, mutate, mode, listen, migrated.Open)
 }
 
 // newHarnessOpen builds a harness whose database comes from open, which must
-// migrate it the way db.Open does. The scale tests use it to trace queries.
+// migrate it the way db.Open does. The scale tests use it to trace queries;
+// the others use migrated.Open, a copy of a database db.Open migrated.
 func newHarnessOpen(t *testing.T, mutate func(*config.Config), mode mailMode, listen bool,
 	open func(context.Context, string) (*sql.DB, error)) *harness {
 	t.Helper()

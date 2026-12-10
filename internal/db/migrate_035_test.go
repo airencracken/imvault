@@ -93,6 +93,7 @@ func legacyEffective(visibility, metadata, location string, albums []legacyAlbum
 }
 
 func TestSimpleSharingMigrationKeepsEffectiveVisibility(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "upgrade.db")+"?_pragma=foreign_keys(1)")
 	if err != nil {
@@ -225,6 +226,7 @@ func TestSimpleSharingMigrationKeepsEffectiveVisibility(t *testing.T) {
 }
 
 func TestSimpleSharingMigrationRollsBackOnFailure(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "upgrade.db"))
 	if err != nil {

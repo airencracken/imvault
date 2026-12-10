@@ -8,6 +8,7 @@ import (
 )
 
 func TestCaptureMigrationBackfillsExistingMetadataInBatches(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	raw := buildDatabaseBefore(t, path, "033_trash.sql")
 	for i := 0; i < 405; i++ {
@@ -66,6 +67,7 @@ func TestCaptureMigrationBackfillsExistingMetadataInBatches(t *testing.T) {
 }
 
 func TestCaptureMigrationRollsBackSchemaAndBackfillOnFailure(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	raw := buildDatabaseBefore(t, path, "034_capture_dates.sql")
 	defer raw.Close()
