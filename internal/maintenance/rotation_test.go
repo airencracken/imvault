@@ -192,7 +192,11 @@ func TestConcurrentScheduledBackupsSerializeRotation(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	parent := privateBackups(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	// The six backups take turns at the destination lock, so the last one
+	// waits for the other five. Since the maintenance tests run in parallel,
+	// a race run on a loaded machine can take well over 10 seconds for that;
+	// the deadline only stops a lock that is never released from hanging.
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	var wg sync.WaitGroup
 	errors := make(chan error, 6)
