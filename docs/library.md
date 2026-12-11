@@ -136,11 +136,24 @@ Disabling an account revokes its links, so they stay stopped if the account is
 enabled again. A link that does not work, for whatever reason, shows the same
 page: "This link has expired or is no longer available".
 
+To preview a link in a terminal, run this command.
+
+```sh
+curl -q -fsS --proto '=https' -H 'Accept: text/plain' --config -
+```
+
+At curl's input, type `url = "https://photos.example.org/s/CODE"` using the link
+you received. Press Enter and then Ctrl+D. This keeps the link out of shell
+history and command arguments. Treat it like a password.
+The preview includes the album description, the number of files visible
+to guests and the expiry. It skips thumbnails, download URLs and private labels.
+
 ### Your share links
 
 **Your share links**, in the account menu and linked from each album's share
-panel as **All your share links**, lists every link you made across your
-albums, newest first: the album, the note, when it expires or stopped, and a
+panel as **All your share links**, shows up to 200 links across your
+albums, newest first. Working links take priority over expired or revoked
+links. Each row shows the album, the note, when it expires or stopped, and a
 **Revoke** button on each working one. A link on an album you no longer manage
 stays listed as "A removed album", so you can still see that it was made.
 
@@ -152,8 +165,8 @@ turned links off.
 
 ### Every member's links, and turning links off
 
-Administrators find **Share links** in the admin menu. It lists every member's
-links, newest first, with the album, who made it, the note and when it expires
+Administrators find **Share links** in the admin menu. It shows up to 200 links
+across all members, prioritizing working links, with the album, who made it, the note and when it expires
 or stopped, and a **Revoke** button on each working one.
 
 The same page has the instance-wide switch, **Let members share items by link

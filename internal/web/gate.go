@@ -102,7 +102,7 @@ func hasBody(r *http.Request) bool {
 func (s *Server) setReadDeadline(w http.ResponseWriter, r *http.Request, deadline time.Time) {
 	err := http.NewResponseController(w).SetReadDeadline(deadline)
 	if err != nil && !errors.Is(err, http.ErrNotSupported) {
-		s.log.Warn("set read deadline", "path", r.URL.Path, "error", err)
+		s.log.Warn("set read deadline", "path", requestLogPath(r), "error", err)
 	}
 }
 

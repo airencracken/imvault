@@ -143,10 +143,15 @@ func guestURL(fileURL string) string {
 // /s/<code>, to its album page at /s/<code>/, whose addresses are relative.
 // A link that does not work gets the neutral page here as well.
 func (s *Server) handleSharedAlbumAddress(w http.ResponseWriter, r *http.Request) {
-	link, _, r, ok := s.resolveShareLink(w, r)
+	link, album, r, ok := s.resolveShareLink(w, r)
 	if !ok {
 		return
 	}
+	if sharelink.WantsText(r) {
+		s.sharedAlbumText(w, r, link, album)
+		return
+	}
+	w.Header().Add("Vary", "Accept")
 	target := "/s/" + url.PathEscape(link.Code) + "/"
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
@@ -181,6 +186,11 @@ func (s *Server) handleSharedAlbum(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if sharelink.WantsText(r) {
+		s.sharedAlbumText(w, r, link, album)
+		return
+	}
+	w.Header().Add("Vary", "Accept")
 	filter := sharedFiles(link)
 	total, err := s.store.CountFiles(r.Context(), filter)
 	if err != nil {
@@ -283,4 +293,24 @@ func (s *Server) handleSharedSummary(w http.ResponseWriter, r *http.Request) {
 		"more":        cover.More,
 		"expires_at":  link.Expires.UTC().Format(time.RFC3339),
 	})
+}
+
+// sharedAlbumText uses the same visibility filter as the gallery. A preview
+// needs neither file identifiers nor the guest code embedded in tile URLs.
+func (s *Server) sharedAlbumText(w http.ResponseWriter, r *http.Request, link *guestLink, album *models.Album) {
+	count, err := s.store.CountFiles(r.Context(), sharedFiles(link))
+	if err != nil {
+		s.log.Error("share link: count files", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Could not load the album. Please try again.")
+		return
+	}
+	label := fmt.Sprintf("%d files", count)
+	if count == 1 {
+		label = "1 file"
+	}
+	card := sharelink.Card{Title: album.Title, Source: label, Summary: album.Description, Sharer: album.Username, Expires: link.Expires}
+	if err := sharelink.WriteCard(w, r, sharelink.Page{}, card); err != nil {
+		s.log.Error("share link: text preview", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Could not show the album. Please try again.")
+	}
 }

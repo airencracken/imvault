@@ -64,7 +64,7 @@ func (s *Server) recoverMW(next http.Handler) http.Handler {
 				}
 				s.log.Error("panic serving request",
 					"method", r.Method,
-					"path", r.URL.Path,
+					"path", requestLogPath(r),
 					"panic", rec,
 					"stack", string(debug.Stack()),
 				)
@@ -97,6 +97,23 @@ func securityHeadersMW(next http.Handler) http.Handler {
 	})
 }
 
+// Share codes, account tokens and join tickets are credentials, even on
+// failed requests. Avoid logging the rest of the path on these routes.
+func requestLogPath(r *http.Request) string {
+	for _, prefix := range []string{"/s/", "/reset/", "/verify/", joinPrefix + "/"} {
+		if strings.Contains(r.URL.Path, prefix) {
+			return prefix + "[redacted]"
+		}
+	}
+	return r.URL.Path
+}
+
+// Guest pages and static files have no session-specific content or forms.
+func anonymousRead(r *http.Request) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		(strings.HasPrefix(r.URL.Path, "/s/") || strings.HasPrefix(r.URL.Path, "/static/"))
+}
+
 // logMW records one line per request.
 func (s *Server) logMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -119,7 +136,7 @@ func (s *Server) logMW(next http.Handler) http.Handler {
 
 		s.log.Log(r.Context(), level, "request",
 			"method", r.Method,
-			"path", r.URL.Path,
+			"path", requestLogPath(r),
 			"status", status,
 			"bytes", rec.bytes,
 			"duration", time.Since(start).Round(time.Millisecond).String(),
@@ -131,6 +148,10 @@ func (s *Server) logMW(next http.Handler) http.Handler {
 // sessionMW resolves the session cookie into a user on the request context.
 func (s *Server) sessionMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if anonymousRead(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		c, err := r.Cookie(s.cookieName(r, sessionCookie))
 		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
@@ -166,6 +187,10 @@ func (s *Server) sessionMW(next http.Handler) http.Handler {
 // a stranger from submitting the sign-in form on somebody's behalf.
 func (s *Server) csrfMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if anonymousRead(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		token := s.expectedCSRF(w, r)
 
 		// join's own pages carry join's CSRF tokens: a random cookie for the
@@ -183,7 +208,7 @@ func (s *Server) csrfMW(next http.Handler) http.Handler {
 				return
 			}
 			if subtle.ConstantTimeCompare([]byte(provided), []byte(token)) != 1 {
-				s.log.Warn("csrf rejection", "method", r.Method, "path", r.URL.Path)
+				s.log.Warn("csrf rejection", "method", r.Method, "path", requestLogPath(r))
 				s.problems().Expired(w, r)
 				return
 			}

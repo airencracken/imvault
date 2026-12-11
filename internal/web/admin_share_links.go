@@ -39,7 +39,7 @@ func (s *Server) handleAdminShareLinks(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
-	links, err := s.shareLinks.List(ctx, sharelink.Actor{Member: currentUser(ctx).ID, Owner: true}, sharelink.Filter{Limit: adminShareLinkHistory})
+	links, err := s.shareLinks.History(ctx, sharelink.Actor{Member: currentUser(ctx).ID, Owner: true}, sharelink.Filter{Limit: adminShareLinkHistory})
 	if err != nil {
 		s.log.Error("admin share links: list", "error", err)
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")

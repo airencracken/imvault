@@ -43,7 +43,7 @@ func (s *Server) handleMemberShareLinks(w http.ResponseWriter, r *http.Request) 
 		fail("setting", err)
 		return
 	}
-	links, err := s.shareLinks.List(ctx, actor, sharelink.Filter{Limit: memberShareLinkHistory})
+	links, err := s.shareLinks.History(ctx, actor, sharelink.Filter{Limit: memberShareLinkHistory})
 	if err != nil {
 		fail("list", err)
 		return

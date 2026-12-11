@@ -89,7 +89,7 @@ func albumLinkRows(links []sharelink.Link, creators map[int64]string, now time.T
 
 // albumLinks builds the share link panel of an album.
 func (s *Server) albumLinks(r *http.Request, album *models.Album) (*albumLinksView, error) {
-	links, err := s.shareLinks.List(r.Context(), sharelink.Actor{Owner: true},
+	links, err := s.shareLinks.History(r.Context(), sharelink.Actor{Owner: true},
 		sharelink.Filter{Item: store.AlbumLinkItem(album.ID), Limit: albumLinkHistory})
 	if err != nil {
 		return nil, err

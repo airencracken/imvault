@@ -1122,8 +1122,8 @@
   {
     "name": "the member's page lists only their own links",
     "file": "internal/web/member_share_links.go",
-    "before": "links, err := s.shareLinks.List(ctx, actor, sharelink.Filter{Limit: memberShareLinkHistory})",
-    "after": "links, err := s.shareLinks.List(ctx, sharelink.Actor{Member: user.ID, Owner: true}, sharelink.Filter{Limit: memberShareLinkHistory})",
+    "before": "links, err := s.shareLinks.History(ctx, actor, sharelink.Filter{Limit: memberShareLinkHistory})",
+    "after": "links, err := s.shareLinks.History(ctx, sharelink.Actor{Member: user.ID, Owner: true}, sharelink.Filter{Limit: memberShareLinkHistory})",
     "package": "./internal/web",
     "run": "^TestMemberShareLinksPage$"
   },
@@ -1174,5 +1174,21 @@
     "after": "",
     "package": "./internal/web",
     "run": "^TestMemberShareLinksPage$"
+  },
+  {
+    "name": "guest request log shows the share code",
+    "file": "internal/web/middleware.go",
+    "before": "return prefix + \"[redacted]\"",
+    "after": "return r.URL.Path",
+    "package": "./internal/web",
+    "run": "^TestGuestLogPrivacy$"
+  },
+  {
+    "name": "album history drops older working links",
+    "file": "internal/web/album_links.go",
+    "before": "s.shareLinks.History(r.Context(),",
+    "after": "s.shareLinks.List(r.Context(),",
+    "package": "./internal/web",
+    "run": "^TestOlderWorkingAlbumLink$"
   }
 ]

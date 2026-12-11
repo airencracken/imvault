@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -790,4 +792,89 @@ func FuzzAlbumLinkForm(f *testing.F) {
 			t.Fatalf("accepted note %q", form.Label)
 		}
 	})
+}
+
+func TestShareLinkTerminalPreview(t *testing.T) {
+	f := newShareFixture(t)
+	code := f.makeLink(t, f.ownerS, url.Values{"label": {"Private label"}})
+	client := f.h.client
+	read := func(method, suffix string, status int) string {
+		r, err := http.NewRequestWithContext(t.Context(), method, f.h.server.URL+"/s/"+code+suffix, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Header.Set("Accept", "text/plain")
+		resp, err := client.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer mustClose(t, resp.Body)
+		assertGuestHeaders(t, resp, "album text")
+		if resp.StatusCode != status || resp.Header.Get("Content-Type") != "text/plain; charset=utf-8" || resp.Header.Get("Set-Cookie") != "" || resp.Request.URL.Path != r.URL.Path {
+			t.Fatal("unexpected preview", resp.StatusCode)
+		}
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(body)
+	}
+	body := read("GET", "", 200)
+	if !strings.Contains(body, "3 files") || !strings.Contains(body, f.album.Title) || !strings.Contains(body, "Expires") || body != read("GET", "/", 200) || read("HEAD", "", 200) != "" {
+		t.Fatal("wrong file count or preview", body)
+	}
+	client = f.ownerS.client
+	if body != read("GET", "", 200) {
+		t.Fatal("owner received a personalized guest view")
+	}
+	for _, private := range []string{code, "Private label", f.ids["guest-private"], f.ids["owner-private"], "share-contributor", "<img"} {
+		if strings.Contains(body, private) {
+			t.Fatal("unexpected secret, file ID or markup")
+		}
+	}
+	if response, _ := f.ownerS.post(fmt.Sprintf("/a/%s/links/%d/revoke", f.album.Slug, f.links(t)[0].ID), url.Values{}); response.StatusCode != 200 {
+		t.Fatal(response.StatusCode)
+	}
+	if body := read("GET", "", 404); !strings.Contains(body, sharelink.UnavailableTitle) || strings.Contains(body, f.album.Title) {
+		t.Fatal("revoked preview still available")
+	}
+}
+
+func TestGuestLogPrivacy(t *testing.T) {
+	var out strings.Builder
+	s := &Server{log: slog.New(slog.NewTextHandler(&out, nil))}
+	for _, path := range []string{"/s/private-code/f/item/raw", "/s/private-code", "/reset/private-code", "/verify/private-code", "/join/private-code", "/other/../s/private-code"} {
+		out.Reset()
+		r := httptest.NewRequest("POST", path, nil)
+		s.logMW(http.NotFoundHandler()).ServeHTTP(httptest.NewRecorder(), r)
+		if anonymousRead(r) || strings.Contains(out.String(), "private-code") || !strings.Contains(out.String(), "[redacted]") {
+			t.Fatal("request exposed an access code or skipped CSRF")
+		}
+	}
+	if requestLogPath(httptest.NewRequest("GET", "/albums", nil)) != "/albums" {
+		t.Fatal("lost ordinary log paths")
+	}
+}
+
+func TestOlderWorkingAlbumLink(t *testing.T) {
+	f := newShareFixture(t)
+	f.makeLink(t, f.ownerS, url.Values{})
+	old := f.links(t)[0]
+	links := f.h.store.AlbumLinks()
+	for range albumLinkHistory {
+		recent := old
+		recent.ID = 0
+		recent.Key = store.AlbumLinkScheme.New().Key
+		created, err := links.Create(t.Context(), recent, sharelink.DefaultLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := links.Revoke(t.Context(), created.ID, created.Member, created.Created); err != nil || !ok {
+			t.Fatal(err)
+		}
+	}
+	response, page := f.ownerS.get("/a/" + f.album.Slug)
+	if response.StatusCode != 200 || !strings.Contains(page, "Share by link (1 working)") || !strings.Contains(page, fmt.Sprintf("/links/%d/revoke", old.ID)) {
+		t.Fatal("history hid the working link", response.StatusCode)
+	}
 }
