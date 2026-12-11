@@ -23,10 +23,6 @@ join, the same code the other Comfyware apps use.
   that worked stops working, everything that meant closed before is now
   invite-only: `IMVAULT_ALLOW_SIGNUP=false`, and the same switch stored under
   instance settings. Choose closed afterwards if you want invitations refused.
-  One rare setup also becomes invite-only rather than open: an instance that
-  stored only the old sign-up switch as on (from before invite-only existed)
-  while running with `IMVAULT_ALLOW_SIGNUP=false`. An upgrade never opens
-  sign-up; choose **open** under **Admin → Settings** to restore it.
 - **Requests mode.** `/join` asks for a username, a password and an optional
   message of up to 500 characters; `/register` without an invitation sends
   people there. The request makes a pending account that is not a member: it
