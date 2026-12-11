@@ -55,7 +55,8 @@ Each API key holds one or more permissions, chosen when it is created:
 - **Creating a key asks for the current password.** A key outlives the session
   that made it, so a session left open is not enough to make one. An account
   with no password confirms with its sign-in provider instead. Wrong passwords
-  share the sign-in rate limit.
+  share the sign-in rate limit, and so do requests to join at `/join`, on top
+  of the request limits an administrator sets.
 - **Resets revoke keys.** A reset link, whether the member asked for it or an
   administrator issued it, and `imvault set-password` revoke every key the
   account holds in the same transaction that changes the password and ends its
@@ -243,8 +244,9 @@ account export, and through the owner's API key.
 Two in-memory budgets:
 
 - **Sign-in**, per client address. It covers the password step, the two-factor
-  prompt, registration, password resets, provider registration and the
-  current-password checks in settings. A reset request answers before any mail
+  prompt, registration, requests to join at `/join` (which also have their
+  own hourly limit per address, set at `/admin/requests`), password resets,
+  provider registration and the current-password checks in settings. A reset request answers before any mail
   is sent, so timing does not reveal whether the account exists.
 - **Uploads**, per account, or per client address for anonymous uploads.
 
