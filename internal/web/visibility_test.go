@@ -331,7 +331,7 @@ func TestInstanceProfilesSetThePolicy(t *testing.T) {
 		t.Fatalf("apply public profile = %d, want 303", resp.StatusCode)
 	}
 	policy = h.srv.policy()
-	if !(policy.SignupMode == join.ModeOpen) || !policy.AllowAnonymousUploads {
+	if policy.SignupMode != join.ModeOpen || !policy.AllowAnonymousUploads {
 		t.Errorf("the public profile did not open the instance: %+v", policy)
 	}
 	if policy.DefaultVisibility != models.VisibilityPublic {

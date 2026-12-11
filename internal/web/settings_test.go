@@ -24,7 +24,7 @@ func TestInstanceSettingsOverrideTheEnvironment(t *testing.T) {
 
 	// Before anything is stored, the configuration is in charge.
 	policy := h.srv.policy()
-	if !(policy.SignupMode == join.ModeOpen) || !policy.AllowAnonymousUploads || policy.AnonymousTTL != 24*time.Hour {
+	if policy.SignupMode != join.ModeOpen || !policy.AllowAnonymousUploads || policy.AnonymousTTL != 24*time.Hour {
 		t.Fatalf("the policy does not match the configuration: %+v", policy)
 	}
 
@@ -282,7 +282,7 @@ func TestClearingSettingsRestoresTheConfiguration(t *testing.T) {
 		"signup_mode":             {"open"},
 		"allow_anonymous_uploads": {"0"},
 	})
-	if !(h.srv.policy().SignupMode == join.ModeOpen) {
+	if h.srv.policy().SignupMode != join.ModeOpen {
 		t.Fatal("the override did not take")
 	}
 

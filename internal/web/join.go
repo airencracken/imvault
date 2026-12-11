@@ -99,7 +99,7 @@ func displayTimes(r *http.Request) displaytime.Formatter {
 // joinUsername applies the username rule registration applies.
 func joinUsername(username string) error {
 	if !accounts.ValidUsername(username) {
-		return errors.New("Username must be 3-32 characters, using letters, digits, dot, dash or underscore.")
+		return userError("Username must be 3-32 characters, using letters, digits, dot, dash or underscore.")
 	}
 	return nil
 }

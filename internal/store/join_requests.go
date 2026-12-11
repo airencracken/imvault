@@ -112,21 +112,8 @@ func (j *JoinRequests) Create(ctx context.Context, account join.NewAccount, limi
 	requested := account.Requested.UTC().Truncate(time.Second)
 	var created join.Request
 	err := j.s.withTx(ctx, func(tx *sql.Tx) error {
-		var taken bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE username = ? COLLATE NOCASE)`,
-			account.Username).Scan(&taken); err != nil {
-			return fmt.Errorf("check username: %w", err)
-		}
-		if taken {
-			return join.ErrTaken
-		}
-		var waiting int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE join_nonce IS NOT NULL AND join_requested_at > ?`,
-			requested.Add(-join.Lifetime).Unix()).Scan(&waiting); err != nil {
-			return fmt.Errorf("count requests: %w", err)
-		}
-		if waiting >= limit {
-			return join.ErrPaused
+		if err := roomFor(ctx, tx, account.Username, requested, limit); err != nil {
+			return err
 		}
 		result, err := tx.ExecContext(ctx, `
 			INSERT INTO users (username, email, password_hash, role, quota_bytes, storage_used, created_at,
@@ -157,6 +144,28 @@ func (j *JoinRequests) Create(ctx context.Context, account join.NewAccount, limi
 		return join.Request{}, err
 	}
 	return created, nil
+}
+
+// roomFor checks, inside Create's transaction, that the username is free in
+// any case and that fewer than limit requests are waiting.
+func roomFor(ctx context.Context, tx *sql.Tx, username string, requested time.Time, limit int) error {
+	var taken bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE username = ? COLLATE NOCASE)`,
+		username).Scan(&taken); err != nil {
+		return fmt.Errorf("check username: %w", err)
+	}
+	if taken {
+		return join.ErrTaken
+	}
+	var waiting int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE join_nonce IS NOT NULL AND join_requested_at > ?`,
+		requested.Add(-join.Lifetime).Unix()).Scan(&waiting); err != nil {
+		return fmt.Errorf("count requests: %w", err)
+	}
+	if waiting >= limit {
+		return join.ErrPaused
+	}
+	return nil
 }
 
 // linkPendingIdentity links a provider identity to the new pending account and

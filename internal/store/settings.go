@@ -20,6 +20,20 @@ import (
 	"imvault/internal/models"
 )
 
+// resolveSignupMode applies a stored sign-up mode. Only a mode this release
+// knows is used; anything else falls back to the configuration rather than
+// guessing, as the other settings do.
+func resolveSignupMode(stored map[string]string, resolved *models.Settings, sources map[string]bool) {
+	raw, ok := stored[models.SettingSignupMode]
+	if !ok {
+		return
+	}
+	if mode, err := join.ParseMode(raw, ""); err == nil {
+		resolved.SignupMode = mode
+		sources[models.SettingSignupMode] = true
+	}
+}
+
 // LoadSettings resolves the instance policy from stored values, falling back to
 // the supplied defaults for anything an administrator has not set.
 //
@@ -53,14 +67,7 @@ func (s *Store) LoadSettings(ctx context.Context, defaults models.Settings) (mod
 		resolved.AllowAnonymousUploads = parsed
 		sources[models.SettingAllowAnonymousUploads] = true
 	}
-	// Only a mode this release knows is used; anything else falls back to the
-	// configuration rather than guessing, as the other settings do.
-	if raw, ok := stored[models.SettingSignupMode]; ok {
-		if mode, err := join.ParseMode(raw, ""); err == nil {
-			resolved.SignupMode = mode
-			sources[models.SettingSignupMode] = true
-		}
-	}
+	resolveSignupMode(stored, &resolved, sources)
 	if raw, ok := stored[models.SettingAnonymousTTLSeconds]; ok {
 		if seconds, err := strconv.ParseInt(raw, 10, 64); err == nil && seconds > 0 {
 			resolved.AnonymousTTL = time.Duration(seconds) * time.Second

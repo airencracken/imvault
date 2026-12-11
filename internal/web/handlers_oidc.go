@@ -533,16 +533,7 @@ func (s *Server) handleOIDCCompleteSubmit(w http.ResponseWriter, r *http.Request
 		QuotaBytes:   s.cfg.DefaultQuotaBytes,
 	}, s.cfg.OIDCIssuer, attempt.Identity.Subject, attempt.Identity.Email, inviteID)
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrConflict):
-			renderErr(http.StatusConflict, "That username is already taken.")
-		case errors.Is(err, store.ErrInviteUnusable):
-			s.recordSecurity(r.Context(), analytics.RecordRejectedToken)
-			renderErr(http.StatusForbidden, "That invitation is not valid, or has already been used.")
-		default:
-			s.log.Error("oidc: create account", "error", err)
-			s.fail(w, r, http.StatusInternalServerError, "Your account couldn't be created. Please try again.")
-		}
+		s.oidcAccountFailed(w, r, err, renderErr)
 		return
 	}
 
@@ -594,6 +585,20 @@ func (s *Server) requestToJoinWithIdentity(w http.ResponseWriter, r *http.Reques
 	if err := s.joinPages(r).SignedIn(w, r, request.ID); err != nil {
 		s.log.Error("oidc: show the waiting page", "account", request.ID, "error", err)
 		s.redirectFlash(w, r, "/login", flashNotice, "Your request was sent. Sign in again later to see whether it was approved.")
+	}
+}
+
+// oidcAccountFailed answers a provider account that could not be created.
+func (s *Server) oidcAccountFailed(w http.ResponseWriter, r *http.Request, err error, renderErr func(int, string)) {
+	switch {
+	case errors.Is(err, store.ErrConflict):
+		renderErr(http.StatusConflict, "That username is already taken.")
+	case errors.Is(err, store.ErrInviteUnusable):
+		s.recordSecurity(r.Context(), analytics.RecordRejectedToken)
+		renderErr(http.StatusForbidden, "That invitation is not valid, or has already been used.")
+	default:
+		s.log.Error("oidc: create account", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Your account couldn't be created. Please try again.")
 	}
 }
 
