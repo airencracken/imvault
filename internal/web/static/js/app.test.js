@@ -19,7 +19,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
 
 function loadBulkSelection() {
   const elements = {};
-  for (const id of ["gallery-photos", "bulk-toggle", "bulk-tags", "bulk-count", "bulk-submit", "bulk-album", "bulk-visibility", "bulk-selection", "bulk-select-all", "bulk-clear", "bulk-album-select", "bulk-album-create", "bulk-album-title", "bulk-album-error", "bulk-panel"]) {
+  for (const id of ["gallery-photos", "bulk-toggle", "bulk-tags", "bulk-count", "bulk-submit", "bulk-album", "bulk-visibility", "bulk-selection", "bulk-select-all", "bulk-clear", "bulk-undo", "bulk-invert", "bulk-album-select", "bulk-album-create", "bulk-album-title", "bulk-album-error", "bulk-panel"]) {
     elements[id] = {
       listeners: {}, dataset: {}, attributes: {},
       addEventListener(name, fn) { this.listeners[name] = fn; },
@@ -491,4 +491,57 @@ test("pasting a clip uploads it, and pasting nothing usable does not submit", ()
   assert.deepEqual(elements["file-input"].files.map((f) => f.name), ["clip.mp4"]);
   paste([{ name: "notes.txt", type: "text/plain" }]);
   assert.deepEqual(triggered, ["submit"], "an unusable paste submitted the form");
+});
+
+test("range selection, inversion and undo keep the original photos after removal", () => {
+  const {elements, picks, listeners} = loadBulkSelection();
+  picks.push({checked:false}, {checked:false}, {checked:false});
+  const choose = (index, shiftKey = false) => {
+    const target = picks[index];
+    target.checked = !target.checked;
+    elements["gallery-photos"].listeners.click({target, shiftKey});
+    listeners.change();
+  };
+  elements["bulk-toggle"].listeners.click();
+  choose(3);
+  choose(0, true);
+  assert.equal(elements["bulk-count"].textContent, "4 selected");
+  elements["bulk-invert"].listeners.click();
+  assert.deepEqual(picks.map(item => item.checked), [false, false, false, false, true]);
+  picks.splice(1, 1);
+  elements["bulk-undo"].listeners.click();
+  assert.deepEqual(picks.map(item => item.checked), [true, true, true, false]);
+  assert.equal(elements["bulk-undo"].disabled, true);
+  choose(0);
+  choose(2, true);
+  assert.ok(picks.every(item => !item.checked));
+  elements["bulk-undo"].listeners.click();
+  assert.deepEqual(picks.map(item => item.checked), [false, true, true, false]);
+  elements["bulk-toggle"].listeners.click();
+  assert.equal(elements["bulk-undo"].disabled, true);
+});
+
+test("range endpoints work in either direction for every pair on a page", () => {
+  for (let left = 0; left < 8; left++) for (let right = 0; right < 8; right++) {
+    const {elements, picks} = loadBulkSelection();
+    while (picks.length < 8) picks.push({checked:false});
+    elements["bulk-toggle"].listeners.click();
+    for (const [index, shiftKey] of [[left, false], [right, true]]) {
+      picks[index].checked = !picks[index].checked;
+      elements["gallery-photos"].listeners.click({target:picks[index], shiftKey});
+    }
+    assert.deepEqual(picks.map(item => item.checked),
+      picks.map((_, i) => left !== right && i >= Math.min(left,right) && i <= Math.max(left,right)));
+  }
+});
+
+test("a reverse range includes the anchor even when a mixed selection changes direction", () => {
+  const {elements, picks} = loadBulkSelection();
+  elements["bulk-toggle"].listeners.click();
+  // The first photo was selected earlier. Move the anchor to the second.
+  picks[0].checked = picks[1].checked = true;
+  elements["gallery-photos"].listeners.click({target:picks[1]});
+  picks[0].checked = false;
+  elements["gallery-photos"].listeners.click({target:picks[0], shiftKey:true});
+  assert.deepEqual(picks.map(item => item.checked), [false, false]);
 });

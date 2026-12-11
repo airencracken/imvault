@@ -185,6 +185,17 @@ export async function checkLibrary(page, base, photoID) {
         assert.equal(await page.evaluate(`return getComputedStyle(document.querySelector('#gallery-photos .pick')).display;`), 'none');
         await page.evaluate(`document.querySelector('#bulk-toggle').click();`);
         assert.equal(await page.evaluate(`return document.querySelector('#bulk-toggle').getAttribute('aria-expanded');`), 'true');
+        assert.equal(await page.evaluate(`
+          const tile = document.querySelector('#gallery-photos a.thumb');
+          const count = document.querySelector('#bulk-count');
+          tile.click();
+          if (count.textContent !== '1 selected') return false;
+          document.querySelector('#bulk-invert').click();
+          document.querySelector('#bulk-undo').click();
+          if (count.textContent !== '1 selected') return false;
+          tile.click();
+          return count.textContent === '0 selected';
+        `), true, 'Tapping thumbnails in selection mode, inverting and undoing preserve the gallery');
       }
       assert.notEqual(await page.evaluate(`return getComputedStyle(document.querySelector('#gallery-photos .pick')).display;`), 'none');
       await checkBulkAlbumCreation(page, base, photoID, enabled);

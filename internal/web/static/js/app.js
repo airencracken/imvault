@@ -34,6 +34,9 @@
     var photos = document.getElementById("gallery-photos");
     var bulkPanel = document.getElementById("bulk-panel");
     var selecting = false;
+    var anchor = null;
+    var undo = document.getElementById("bulk-undo");
+    var previous = null;
     function picks() {
       return Array.prototype.slice.call(document.querySelectorAll('input[name="files"][form="bulk-tags"]'));
     }
@@ -62,12 +65,62 @@
         if (!creating && albumError) albumError.hidden = true;
       }
     }
+    // Remember DOM nodes so a removed photo cannot shift the range or
+    // transfer its selection to another photo in the same grid position.
+    function remember(items, toggled) {
+      previous = new Set(items.filter(function (item) {
+        return item === toggled ? !item.checked : item.checked;
+      }));
+      undo.disabled = false;
+    }
+    function resetHistory() {
+      previous = anchor = null;
+      undo.disabled = true;
+    }
     function selectPage(checked) {
-      picks().forEach(function (pick) { pick.checked = checked; });
+      var items = picks();
+      remember(items);
+      anchor = null;
+      items.forEach(function (pick) {
+        pick.checked = checked === null ? !pick.checked : checked;
+      });
       updateSelection();
     }
+    photos.addEventListener("click", function (event) {
+      if (!selecting || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      var items = picks();
+      var pick = event.target;
+      var thumbnail = pick.closest?.("a.thumb");
+      if (thumbnail) {
+        pick = thumbnail.closest(".card")?.querySelector('input[name="files"][form="bulk-tags"]');
+      }
+      var end = items.indexOf(pick);
+      if (end < 0 || pick.disabled) return;
+      // Native checkboxes have already toggled when click fires.
+      remember(items, thumbnail ? null : pick);
+      if (thumbnail) {
+        event.preventDefault();
+        pick.checked = !pick.checked;
+      }
+      var start = items.indexOf(anchor);
+      if (event.shiftKey && start >= 0) {
+        for (var i = Math.min(start, end); i <= Math.max(start, end); i++) {
+          if (!items[i].disabled) items[i].checked = pick.checked;
+        }
+      }
+      anchor = pick;
+      if (thumbnail) updateSelection();
+    });
+    undo.addEventListener("click", function () {
+      if (!previous) return;
+      picks().forEach(function (pick) { pick.checked = previous.has(pick); });
+      resetHistory();
+      updateSelection();
+    });
+    document.getElementById("bulk-invert").addEventListener("click", function () { selectPage(null); });
     bulkToggle.addEventListener("click", function () {
       if (selecting) selectPage(false);
+      resetHistory();
       showSelection(!selecting);
     });
     showSelection(false);
@@ -76,7 +129,7 @@
     document.getElementById("bulk-clear").addEventListener("click", function () { selectPage(false); });
     document.addEventListener("change", updateSelection);
     document.body.addEventListener("htmx:afterSwap", updateSelection);
-    window.addEventListener("pageshow", updateSelection);
+    window.addEventListener("pageshow", function () { resetHistory(); updateSelection(); });
     bulkForm.addEventListener("submit", function (event) {
       updateSelection();
       if (bulkSubmit.disabled) event.preventDefault();

@@ -199,7 +199,11 @@ Choose **Select photos**, check the items you want, then open **Organize selecte
   Existing links follow the new setting. Making files public hides their camera
   details and location.
 
-Selection covers the current page. **Done selecting** clears your selection.
+Selection covers the current page. In selection mode, tap a thumbnail to
+toggle it or open the photo by its filename. Shift-click a second photo to
+select or clear the range between them. **Invert selection** swaps checked
+and unchecked photos. **Undo selection** restores the previous selection on
+this page. It only affects checkboxes. **Done selecting** clears your selection.
 Without JavaScript the checkboxes are always available on gallery cards.
 If any file in the batch can't be changed, nothing changes. You can bulk-organize
 only your own files, administrators included.

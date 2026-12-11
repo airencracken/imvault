@@ -599,6 +599,14 @@ details.file-details p.muted { margin: .6rem 0 0; font-size: .8rem; }
 #bulk-tags { margin-bottom: 1rem; }
 #bulk-selection { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 #bulk-selection[hidden], #bulk-album-create[hidden] { display: none; }
+#bulk-selection small { flex-basis: 100%; }
+#bulk-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+#gallery-photos[data-selecting="true"] .thumb { cursor: pointer; user-select: none; }
+#gallery-photos[data-selecting="true"] .pick {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border-radius: .6rem; background: var(--bg); cursor: pointer;
+}
+#gallery-photos[data-selecting="true"] .pick input { width: 1.15rem; height: 1.15rem; cursor: inherit; }
 #gallery-photos[data-selecting="false"] .pick { display: none; }
 .card.selectable:has(input[name="files"]:checked) { outline: 2px solid var(--accent); }
 

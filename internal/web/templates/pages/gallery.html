@@ -44,8 +44,11 @@
 {{if .Grid.Files}}
 <div class="actions bulk-toolbar" id="bulk-selection" hidden>
   <button class="btn small" type="button" id="bulk-select-all">Select all on this page</button>
+  <button class="btn small" type="button" id="bulk-invert">Invert selection</button>
   <button class="btn small" type="button" id="bulk-clear">Clear selection</button>
+  <button class="btn small" type="button" id="bulk-undo" disabled>Undo selection</button>
   <span id="bulk-count" role="status" aria-live="polite"></span>
+  <small class="muted">Tap a photo to select it. Shift-click another to select a range. Open a photo by its filename.</small>
 </div>
 <details class="panel stack bulk-panel" id="bulk-panel">
   <summary>Organize selected photos</summary>
