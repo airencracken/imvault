@@ -37,7 +37,8 @@ Opened without an account. Every path answers `404` once the link stops working.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/s/{code}` | The shared album (`page`) |
+| `GET` | `/s/{code}` | The address a link is handed out as: `308` to `/s/{code}/`, keeping the query, or the neutral `404` page for a link that does not work |
+| `GET` | `/s/{code}/` | The shared album (`page`); its addresses are relative, so the page never repeats the code |
 | `GET` | `/s/{code}/summary` | The album as JSON: `title`, `description`, `url`, `file_count`, `tiles` (up to four absolute thumbnail URLs, newest first), `more` and `expires_at` (RFC 3339) |
 | `GET` | `/s/{code}/f/{id}/thumb`, `/s/{code}/f/{id}/preview`, `/s/{code}/f/{id}/raw` | A file in the shared album, without camera details or location |
 | `GET` | `/s/{code}/slideshow` | The shared album as a slideshow; `n` (slide, from 1), `every` (3, 5, 10 or 20 seconds) and `play=1` |
@@ -89,13 +90,13 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `GET` | `/a/{slug}` | Album page |
 | `GET` | `/a/{slug}/slideshow` | The album as a slideshow, for anyone who may see the album; `n`, `every` and `play=1` as for a share link |
 | `GET` | `/a/{slug}/download` | Every file in the album you may open, as a zip (signed in); `422` over 1,000 files or 4 GiB; `503` when two downloads are already running |
-| `POST` | `/a/{slug}/folkweave` | Make a share link with `days` and redirect to Folkweave's `/share?url=…&text=…` (owner or administrator; `404` without Folkweave in `IMVAULT_APPS`) |
+| `POST` | `/a/{slug}/folkweave` | Make a share link with `lifetime` and redirect to Folkweave's `/share?url=…&text=…` (owner or administrator; `404` without Folkweave in `IMVAULT_APPS`) |
 | `POST` | `/a/{slug}/settings` | Rename, or change visibility and access (owner) |
 | `POST` | `/a/{slug}/delete` | Delete an album, keeping its files |
 | `POST` | `/a/{slug}/files`, `/a/{slug}/files/{fileID}/delete` | Add or remove files |
 | `POST` | `/a/{slug}/share` | Prepare a Witmoot draft with the album link |
 | `POST` | `/a/{slug}/cover` | Pin a file as the album's cover, or clear the pin with an empty `file` (owner or administrator) |
-| `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link with `label`, `days` and `allow_download=1` (owner or administrator) |
+| `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link with `label` (at most 80 characters), `lifetime` (1, 7, 30, 90 or 365 days; blank for 7) and `allow_download=1` (owner or administrator). A form from 0.32.0 that posts `days` instead is still read |
 | `POST` | `/a/{slug}/discussion` | Save or remove a discussion link (owner) |
 | `GET` | `/a/{slug}/discussion-return` | Return from Witmoot with a new discussion (owner) |
 
@@ -150,7 +151,10 @@ Administrators only.
 | `POST` | `/admin/users/{id}/limits` | Set storage quota and file size limit |
 | `POST` | `/admin/users/{id}/role` | Set member, moderator or administrator |
 | `POST` | `/admin/users/{id}/invites` | Allow or remove invitation access |
-| `POST` | `/admin/users/{id}/disabled` | Disable or enable an account |
+| `POST` | `/admin/users/{id}/disabled` | Disable or enable an account; disabling revokes its share links |
+| `GET` | `/admin/share-links` | Every member's share links and the instance-wide switch |
+| `POST` | `/admin/share-links` | Turn share links on (`enabled=1`) or off |
+| `POST` | `/admin/share-links/{id}/revoke` | Revoke any member's share link |
 | `POST` | `/admin/users/{id}/delete` | Delete an account and its files |
 | `POST` | `/admin/users/{id}/reset` | Issue a one-time password reset link |
 | `POST` | `/admin/users/{id}/2fa` | Clear a second factor |

@@ -141,16 +141,32 @@ the account that made it, plus files that are public anyway, so a contributor's
 members-only or private photo never reaches a stranger. Trashed and expired
 files are never shown.
 
+Links are Comfylib's share links (`sharelink`): codes look like
+`shr_<12 base36>_<32 base36>`, about 165 bits of randomness in the secret
+alone. Imvault stores the 12-character prefix in the clear, to find the row and
+to tell links apart, and only the SHA-256 digest of the whole code, which is
+compared in constant time. A code of the wrong shape, length or prefix,
+another app's included, is refused before the database is asked.
+
 A link stops working when it expires or is revoked, when its album is deleted,
-when the account that made it is disabled or deleted, or when that account can
-no longer administer the album. Every one of those, and every malformed or
-guessed code, returns the same `404`.
+when the account that made it is disabled or deleted, when that account can no
+longer administer the album, or while an administrator has turned share links
+off for the instance. Every one of those, and every malformed or guessed code,
+returns the same `404` page, byte for byte. Disabling an account revokes its
+working links in the same transaction; deleting it deletes them.
 
 Files reached through a link always have camera details and location removed,
-whatever the file's own setting. Link pages and files are sent with
-`Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
-`X-Robots-Tag: noindex, nofollow`. A link grants nothing outside `/s/`: the
-signed-in album and file pages still need an account.
+whatever the file's own setting. Every response under `/s/` is sent with
+`Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
+`X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff` and
+Comfylib's share link Content Security Policy, which starts from
+`default-src 'none'` and allows this origin's stylesheets, images and media.
+The album page runs no script and carries no navigation, account menu or form
+token, and its addresses are relative to `/s/<code>/`, so the page itself never
+repeats the code. The guest slideshow alone adds `script-src 'self'`,
+`connect-src 'self'` and `form-action 'self'` for its own script. A link grants
+nothing outside `/s/`: the signed-in album and file pages still need an
+account.
 
 A link lets its guests download the whole album as a zip only if whoever made
 it ticked the option, which is off by default and for every link made before it
@@ -170,7 +186,7 @@ removed is left out and named in `Not included.txt`, never sent as it is.
 
 The slideshow page loads one script from `/static/` and uses no inline script,
 style or event handler, so it works under the same Content Security Policy as
-every other page. Without JavaScript a playing slideshow moves on with a
+every other page, and under the share link policy above for guests. Without JavaScript a playing slideshow moves on with a
 refresh placed inside `<noscript>`.
 
 **Share to Folkweave** makes an ordinary, view-only share link and redirects to

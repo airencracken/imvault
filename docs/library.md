@@ -116,6 +116,9 @@ day to a year; a week is the default) and choose **Make a link**. Copy the link
 straight away: Imvault keeps only a digest of it and cannot show it again. If
 you lose it, make another and revoke the old one.
 
+The link looks like `https://photos.example.org/s/shr_…`; opening it takes
+the guest to the album at the same address with a `/` on the end.
+
 Anyone with the link sees the album's title, description and files, can play
 it as a slideshow and download the files one at a time, until it expires.
 Tick **Let guests download the album as a zip** to also let them download the
@@ -129,6 +132,23 @@ camera details or location.
 expires. Choose **Revoke** to stop one working at once. An album can have up to
 10 working links. Links stop working by themselves when they expire, when the
 album is deleted, or when the account that made them is disabled or deleted.
+Disabling an account revokes its links, so they stay stopped if the account is
+enabled again. A link that does not work, for whatever reason, shows the same
+page: "This link has expired or is no longer available".
+
+### Every member's links, and turning links off
+
+Administrators find **Share links** in the admin menu. It lists every member's
+links, newest first, with the album, who made it, the note and when it expires
+or stopped, and a **Revoke** button on each working one.
+
+The same page has the instance-wide switch, **Let members share items by link
+with people who have no account**, which is on unless an administrator turns
+it off. While it is off, no link works and none can be made, and album pages
+say so. Turning it back on brings back every link that has not expired or been
+revoked meanwhile; links keep their own expiry dates throughout. The switch is
+stored with the other instance settings, and **Clear stored settings** leaves
+it as it is.
 
 ### Share to Folkweave
 
