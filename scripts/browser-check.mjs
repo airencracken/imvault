@@ -269,7 +269,7 @@ async function main() {
   const serverEnv = {
     ...process.env,
     IMVAULT_DATA_DIR: dataDir,
-    IMVAULT_INVITE_ONLY: "false",
+    IMVAULT_SIGNUP_MODE: "open",
     IMVAULT_ADDR: `127.0.0.1:${port}`,
     IMVAULT_BASE_URL: base,
     IMVAULT_LOG_LEVEL: "error",
@@ -813,6 +813,7 @@ async function main() {
     record("the list shows the prefix and not the code",
       listed.hasPrefix && !listed.hasCode, JSON.stringify(listed));
     await checkMemberInvitations(page, base);
+    await checkJoinRequests(page, base);
     // --- reporting and moderation ---
     //
     // The whole loop, through a member's eyes first: only they see the report
@@ -1120,6 +1121,137 @@ async function checkMemberInvitations(page, base) {
       ![...r.querySelectorAll(".badge")].some(b => b.textContent.trim() === "can invite"))
   `, 10000, "removed invitation permission");
   record("Remove invite access updates the account status over htmx", true);
+}
+
+// setSignupMode picks one of the four radio buttons under Instance settings
+// and saves the form, as an administrator would.
+async function setSignupMode(page, base, mode) {
+  await page.goto(`${base}/admin/settings`);
+  await page.evaluate(`
+    const radio = document.querySelector('input[name="signup_mode"][value=${JSON.stringify(mode)}]');
+    radio.checked = true;
+    radio.form.requestSubmit();
+  `);
+  await page.waitFor(`location.pathname === "/admin/settings" &&
+    document.querySelector('input[name="signup_mode"][value=${JSON.stringify(mode)}]')?.checked`, 10000, `sign-up mode ${mode}`);
+}
+
+// askToJoin fills the request form as a signed-out visitor.
+async function askToJoin(page, base, username, message) {
+  await page.goto(`${base}/join`);
+  await page.evaluate(`
+    const form = document.querySelector("form.comfy-join-form");
+    form.elements.username.value = ${JSON.stringify(username)};
+    form.elements.password.value = "hunter2hunter2";
+    form.elements.confirm.value = "hunter2hunter2";
+    form.elements.message.value = ${JSON.stringify(message)};
+    form.requestSubmit();
+  `);
+  await page.waitFor(`location.pathname === "/join/waiting" &&
+    document.body.textContent.includes("waiting for an owner to approve it")`, 10000, `the waiting page for ${username}`);
+}
+
+async function signOut(page) {
+  await page.evaluate(`
+    await fetch("/logout", {
+      method: "POST",
+      body: new URLSearchParams({csrf_token: document.querySelector('meta[name="csrf-token"]').content}),
+      redirect: "manual",
+    });
+  `);
+}
+
+// decideRequest presses Approve or Decline beside a request in the queue.
+async function decideRequest(page, base, username, decision) {
+  await page.goto(`${base}/admin/requests`);
+  await page.evaluate(`
+    const row = [...document.querySelectorAll(".comfy-join-request")]
+      .find(r => r.querySelector(".comfy-join-username").textContent === ${JSON.stringify(username)});
+    row.querySelector('button[value=${JSON.stringify(decision)}]').click();
+  `);
+  const word = decision === "approve" ? "Approved" : "Declined";
+  await page.waitFor(`location.pathname === "/admin/requests" &&
+    document.body.textContent.includes(${JSON.stringify(word + " " + username)})`, 10000, `${decision} ${username}`);
+}
+
+async function checkJoinRequests(page, base) {
+  await setSignupMode(page, base, "requests");
+  record("an administrator chooses the requests mode with the radio buttons", true);
+
+  await signOut(page);
+  await askToJoin(page, base, "asker1", "Bob's cousin <b>Ana</b>");
+  record("the request form sends a request and shows the waiting page", true);
+
+  await page.goto(`${base}/gallery`);
+  record("a pending account on a member page sees the waiting page", await page.evaluate(`
+    return location.pathname === "/join/waiting" && !document.querySelector(".comfy-account");
+  `));
+
+  // Forget the ticket, then sign in with the password.
+  await page.evaluate(`document.querySelector('form[action="/join/leave"] button').click();`);
+  await page.waitFor(`location.pathname !== "/join/waiting"`, 10000, "leaving the waiting page");
+  await page.goto(`${base}/login`);
+  await page.evaluate(`
+    const form = document.querySelector('form[action="/login"]');
+    form.elements.username.value = "asker1";
+    form.elements.password.value = "hunter2hunter2";
+    form.requestSubmit();
+  `);
+  await page.waitFor(`location.pathname === "/join/waiting"`, 10000, "the waiting page after signing in");
+  record("signing in while pending shows the waiting page, not a session", await page.evaluate(`
+    return document.body.textContent.includes("waiting for an owner") && !document.querySelector(".comfy-account");
+  `));
+
+  await signIn(page, base, "boss", "/gallery");
+  record("the administrator sees the request count beside the Admin link", await page.evaluate(`
+    const link = document.querySelector('a[href="/admin/requests"] .comfy-join-badge');
+    return !!link && link.textContent.includes("1");
+  `));
+  await page.goto(`${base}/admin/requests`);
+  record("the queue shows the message as plain text", await page.evaluate(`
+    const row = document.querySelector(".comfy-join-request");
+    return row.querySelector(".comfy-join-message").textContent === "Bob's cousin <b>Ana</b>" && !row.querySelector(".comfy-join-message b");
+  `));
+  await decideRequest(page, base, "asker1", "approve");
+  record("approving a request answers with a notice", true);
+
+  // The limits form.
+  await page.evaluate(`
+    const form = document.querySelector('form[action="/admin/requests/limits"]');
+    form.elements.waiting_limit.value = "20";
+    form.elements.hourly_limit.value = "10";
+    form.requestSubmit();
+  `);
+  await page.waitFor(`location.pathname === "/admin/requests" && document.body.textContent.includes("Limits saved.")`, 10000, "saved limits");
+  await page.goto(`${base}/admin/requests`);
+  record("the limits form saves both limits", await page.evaluate(`
+    const form = document.querySelector('form[action="/admin/requests/limits"]');
+    return form.elements.waiting_limit.value === "20" && form.elements.hourly_limit.value === "10";
+  `));
+
+  // A second request, declined.
+  await signOut(page);
+  await askToJoin(page, base, "asker2", "");
+  await signIn(page, base, "boss", "/admin/requests");
+  await decideRequest(page, base, "asker2", "decline");
+  record("declining deletes the request", await page.evaluate(`
+    return !document.querySelector(".comfy-join-request") && !document.querySelector(".comfy-join-badge");
+  `));
+  await page.goto(`${base}/admin/users`);
+  record("the approved member's admin entry records how they joined", await page.evaluate(`
+    const row = [...document.querySelectorAll("tr[data-search]")].find(r => r.dataset.search.includes("asker1"));
+    return !!row && row.textContent.includes("Joined by request") &&
+      ![...document.querySelectorAll("tr[data-search]")].some(r => r.dataset.search.includes("asker2"));
+  `));
+
+  // The approved member uses the app.
+  await switchBrowserUser(page, base, "asker1", "/gallery");
+  record("the approved member signs in and uses the app", await page.evaluate(`
+    return location.pathname === "/gallery" && !!document.querySelector('a[href="/upload"]');
+  `));
+
+  await switchBrowserUser(page, base, "boss", "/admin/settings");
+  await setSignupMode(page, base, "open");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

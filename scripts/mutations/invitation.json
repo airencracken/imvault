@@ -2,7 +2,7 @@
     {
         "name": "issuer authorization",
         "file": "internal/store/invites.go",
-        "before": "WHERE id = ? AND disabled = 0 AND (role = 'admin' OR can_invite = 1)",
+        "before": "WHERE id = ? AND disabled = 0 AND join_nonce IS NULL AND (role = 'admin' OR can_invite = 1)",
         "after": "WHERE id = ?",
         "package": "./internal/store",
         "run": "^TestInviteWritesRecheckIssuerPermission$"
@@ -118,5 +118,229 @@
         "after": "_ = ceiling",
         "package": "./internal/store",
         "run": "^TestDelegatedIssuersAreHeldToTheLimits$"
+    },
+    {
+        "name": "a stale nonce approves a request",
+        "file": "internal/store/join_requests.go",
+        "before": "WHERE id = ? AND join_nonce = ? AND join_requested_at > ?`",
+        "after": "WHERE id = ? AND (join_nonce = ? OR 1) AND join_requested_at > ?`",
+        "package": "./internal/web",
+        "run": "^TestJoinStoreContract$"
+    },
+    {
+        "name": "decline removes an ordinary member",
+        "file": "internal/store/join_requests.go",
+        "before": "`DELETE FROM users WHERE id = ? AND join_nonce = ?`",
+        "after": "`DELETE FROM users WHERE id = ? AND (join_nonce = ? OR join_nonce IS NULL)`",
+        "package": "./internal/web",
+        "run": "^TestJoinStoreContract$"
+    },
+    {
+        "name": "expiry deletes approved members",
+        "file": "internal/store/join_requests.go",
+        "before": "`DELETE FROM users WHERE join_nonce IS NOT NULL AND join_requested_at <= ?`",
+        "after": "`DELETE FROM users WHERE join_requested_at <= ?`",
+        "package": "./internal/web",
+        "run": "^TestJoinStoreContract$"
+    },
+    {
+        "name": "the waiting cap lets one more in",
+        "file": "internal/store/join_requests.go",
+        "before": "if waiting >= limit {",
+        "after": "if waiting > limit {",
+        "package": "./internal/web",
+        "run": "^TestJoinStoreContract$"
+    },
+    {
+        "name": "requests made through a provider skip the identity link",
+        "file": "internal/store/join_requests.go",
+        "before": "\t\tif providerRequest {\n\t\t\tif err := linkPendingIdentity",
+        "after": "\t\tif false && providerRequest {\n\t\t\tif err := linkPendingIdentity",
+        "package": "./internal/web",
+        "run": "^TestJoinStoreContract$"
+    },
+    {
+        "name": "owner mail goes to unconfirmed addresses",
+        "file": "internal/store/join_requests.go",
+        "before": "AND email_verified = 1 AND email <> ''",
+        "after": "AND email <> ''",
+        "package": "./internal/web",
+        "run": "^TestOwnersAreEmailedAboutRequests$"
+    },
+    {
+        "name": "a pending account counts as a member",
+        "file": "internal/store/users.go",
+        "before": "\tif err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE join_nonce IS NULL`).Scan(&n); err != nil {",
+        "after": "\tif err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&n); err != nil {",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "a pending account is listed",
+        "file": "internal/store/users.go",
+        "before": "\t\t`SELECT `+userColumns+` FROM users WHERE join_nonce IS NULL\n",
+        "after": "\t\t`SELECT `+userColumns+` FROM users WHERE 1\n",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "administrators' controls reach a pending account",
+        "file": "internal/store/users.go",
+        "before": "`SELECT `+userColumns+` FROM users WHERE id = ? AND join_nonce IS NULL`",
+        "after": "`SELECT `+userColumns+` FROM users WHERE id = ?`",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "a pending account's role can change",
+        "file": "internal/store/users.go",
+        "before": "`UPDATE users SET role = ? WHERE id = ? AND join_nonce IS NULL`",
+        "after": "`UPDATE users SET role = ? WHERE id = ?`",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "a planted session signs a pending account in",
+        "file": "internal/store/sessions.go",
+        "before": "AND s.expires_at > ? AND u.join_nonce IS NULL`",
+        "after": "AND s.expires_at > ?`",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "a session is made for a pending account",
+        "file": "internal/store/sessions.go",
+        "before": "SELECT ?, id, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL`",
+        "after": "SELECT ?, id, ?, ? FROM users WHERE id = ?`",
+        "package": "./internal/store",
+        "run": "^TestPendingAccountsAreExcludedFromMemberQueries$"
+    },
+    {
+        "name": "a pending password signs in as a member",
+        "file": "internal/web/handlers_auth.go",
+        "before": "\tif user.Pending {\n\t\treturn user, join.ErrPending",
+        "after": "\tif false {\n\t\treturn user, join.ErrPending",
+        "package": "./internal/web",
+        "run": "^TestAPendingAccountOnEveryMemberRouteSeesOnlyTheWaitingPage$"
+    },
+    {
+        "name": "member routes forget the waiting page",
+        "file": "internal/web/middleware.go",
+        "before": "\t\t\tif s.redirectPending(w, r) {",
+        "after": "\t\t\tif false && s.redirectPending(w, r) {",
+        "package": "./internal/web",
+        "run": "^TestAPendingAccountOnEveryMemberRouteSeesOnlyTheWaitingPage$"
+    },
+    {
+        "name": "a pending account's API key works",
+        "file": "internal/web/middleware.go",
+        "before": "\tif !user.Active() {\n\t\ts.log.Warn(\"api auth: disabled or pending account\"",
+        "after": "\tif user.Disabled {\n\t\ts.log.Warn(\"api auth: disabled or pending account\"",
+        "package": "./internal/web",
+        "run": "^TestPendingAccountsHaveNoWayIn$"
+    },
+    {
+        "name": "closed admits invitations",
+        "file": "internal/web/handlers_auth.go",
+        "before": "\tif !mode.AdmitsInvitations() {",
+        "after": "\tif mode == \"\" {",
+        "package": "./internal/web",
+        "run": "^TestMemberInvitationsSkipApprovalExceptWhenClosed$"
+    },
+    {
+        "name": "requests mode registers without an invitation",
+        "file": "internal/web/handlers_auth.go",
+        "before": "\tif mode == join.ModeRequests && !r.PostForm.Has(\"invite\") {",
+        "after": "\tif false {",
+        "package": "./internal/web",
+        "run": "^TestRequestsModeSendsRegistrationToJoin$"
+    },
+    {
+        "name": "requests mode admits without approval",
+        "file": "internal/web/handlers_auth.go",
+        "before": "\t\tcase join.ModeRequests:\n\t\t\treturn admission{Refusal: refusalAskToJoin}",
+        "after": "\t\tcase join.ModeRequests:\n\t\t\treturn admission{}",
+        "package": "./internal/web",
+        "run": "^TestRequestsModeSendsRegistrationToJoin$"
+    },
+    {
+        "name": "members see the request badge",
+        "file": "internal/web/join.go",
+        "before": "\tif !user.IsAdmin() || s.joinRequests == nil {",
+        "after": "\tif user == nil || s.joinRequests == nil {",
+        "package": "./internal/web",
+        "run": "^TestAskToJoinWaitsForApproval$"
+    },
+    {
+        "name": "members decide requests",
+        "file": "internal/web/server.go",
+        "before": "s.requireAdmin(s.handleJoinDecision)",
+        "after": "s.requireUser(s.handleJoinDecision)",
+        "package": "./internal/web",
+        "run": "^TestJoinDecisionsAreGuarded$"
+    },
+    {
+        "name": "members set the limits",
+        "file": "internal/web/server.go",
+        "before": "s.requireAdmin(s.handleJoinLimits)",
+        "after": "s.requireUser(s.handleJoinLimits)",
+        "package": "./internal/web",
+        "run": "^TestJoinLimitsForm$"
+    },
+    {
+        "name": "cleanup keeps expired requests",
+        "file": "internal/web/cleanup.go",
+        "before": "\ts.expireJoinRequests(ctx)",
+        "after": "\t_ = ctx",
+        "package": "./internal/web",
+        "run": "^TestExpiredRequestsAreSweptByCleanup$"
+    },
+    {
+        "name": "the personal profile leaves invitations working",
+        "file": "internal/web/handlers_admin_settings.go",
+        "before": "\t\t\tSignupMode: join.ModeClosed,",
+        "after": "\t\t\tSignupMode: join.ModeInviteOnly,",
+        "package": "./internal/web",
+        "run": "^TestSignupModeRadiosInSettings$"
+    },
+    {
+        "name": "a repeated sign-up mode is read",
+        "file": "internal/web/handlers_admin_settings.go",
+        "before": "\tif len(values) != 1 {",
+        "after": "\tif len(values) == 0 {",
+        "package": "./internal/web",
+        "run": "^TestSignupModeRadiosInSettings$"
+    },
+    {
+        "name": "the old switches open more",
+        "file": "internal/config/config.go",
+        "before": "\tif allowSignup && !inviteOnly {",
+        "after": "\tif allowSignup || !inviteOnly {",
+        "package": "./internal/config",
+        "run": "^TestLegacySignupModeProperty$"
+    },
+    {
+        "name": "the database lets a pending account hold a session",
+        "file": "internal/db/migrations/044_join_requests.sql",
+        "before": "WHEN EXISTS (SELECT 1 FROM users WHERE id = NEW.user_id AND join_nonce IS NOT NULL)\nBEGIN\n    SELECT RAISE(ABORT, 'a pending account has no session');",
+        "after": "WHEN 0\nBEGIN\n    SELECT RAISE(ABORT, 'a pending account has no session');",
+        "package": "./internal/db",
+        "run": "^TestJoinMigrationColumnsAndTriggers$"
+    },
+    {
+        "name": "the upgrade keeps closed as closed",
+        "file": "internal/db/migrations/044_join_requests.sql",
+        "before": "    SELECT CASE WHEN allow_signup = 'false' OR invite_only = 'true' THEN 'invite-only'",
+        "after": "    SELECT CASE WHEN allow_signup = 'false' THEN 'closed' WHEN invite_only = 'true' THEN 'invite-only'",
+        "package": "./internal/db",
+        "run": "^TestJoinMigrationMapsTheOldSwitches$"
+    },
+    {
+        "name": "the upgrade opens on one switch",
+        "file": "internal/db/migrations/044_join_requests.sql",
+        "before": "                WHEN allow_signup = 'true' AND invite_only = 'false' THEN 'open' END AS mode",
+        "after": "                WHEN allow_signup = 'true' OR invite_only = 'false' THEN 'open' END AS mode",
+        "package": "./internal/db",
+        "run": "^TestJoinMigrationOpensOnlyWhatWasOpen$"
     }
 ]
