@@ -61,6 +61,9 @@ Each API key holds one or more permissions, chosen when it is created:
   account holds in the same transaction that changes the password and ends its
   sessions, so a failure changes none of them. Disabling an account revokes
   its keys too. A member's own password change keeps them.
+- **Resets revoke share links.** The same transaction revokes every working
+  album share link the account made, since whoever had the account before the
+  reset may have published albums. A member's own password change keeps them.
 - `GET /api/v1/me` reports a key's scopes, so a client that only reads, such as
   an Overlook widget, can refuse a key that could do more.
 
@@ -78,7 +81,7 @@ Each API key holds one or more permissions, chosen when it is created:
 - **Only administrators can clear a second factor**, from `/admin/users`.
 
 A password change revokes older sessions, reset links and pending sign-ins. A
-reset also revokes API keys.
+reset also revokes API keys and album share links.
 
 ## Cross-site request forgery
 

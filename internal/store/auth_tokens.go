@@ -148,7 +148,7 @@ func (s *Store) DeleteExpiredAuthTokens(ctx context.Context, at time.Time) (int6
 
 // SetPassword replaces the password and revokes old sessions and recovery links
 // together, so a failed change cannot leave compromised sessions behind. API
-// keys are kept: this is a member changing their own password, having proved
+// keys and album share links are kept: this is a member changing their own password, having proved
 // they know the current one. Resets use ResetPassword or ResetPasswordFor.
 func (s *Store) SetPassword(ctx context.Context, userID int64, passwordHash string) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
@@ -157,7 +157,8 @@ func (s *Store) SetPassword(ctx context.Context, userID int64, passwordHash stri
 }
 
 // ResetPasswordFor replaces the password as a reset does, without a link: it
-// revokes sessions, API keys and recovery links in the same transaction. The
+// revokes sessions, API keys, recovery links and working album share links in
+// the same transaction. The
 // set-password command uses it.
 func (s *Store) ResetPasswordFor(ctx context.Context, userID int64, passwordHash string) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
@@ -165,9 +166,15 @@ func (s *Store) ResetPasswordFor(ctx context.Context, userID int64, passwordHash
 	})
 }
 
-// resetPassword is setPassword plus revoking every API key the account holds.
+// resetPassword is setPassword plus revoking every API key and every working
+// album share link the account holds. A reset is account recovery: whoever
+// had the account before it may have published albums, so their links stop
+// with the old password, in the same transaction.
 func resetPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash string) error {
 	if err := setPassword(ctx, tx, userID, passwordHash); err != nil {
+		return err
+	}
+	if _, err := revokeMemberAlbumLinks(ctx, tx, userID, nowUnix()); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM api_keys WHERE user_id = ?`, userID); err != nil {

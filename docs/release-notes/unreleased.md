@@ -24,6 +24,10 @@ the zip download and slideshow work as they did.
 - **Disabling an account revokes its links.** Before, they came back if the
   account was enabled again; now they stay stopped. Deleting an account still
   deletes them.
+- **Account recovery revokes links too.** A password reset, by emailed link
+  or `imvault set-password`, revokes every working link the account made in the
+  same transaction as the new password, since whoever had the account may have
+  published albums. A member changing their own password keeps their links.
 - **One page for a link that does not work.** Expired, revoked, turned off or
   mistyped, a guest sees "This link has expired or is no longer available" and
   nothing else.

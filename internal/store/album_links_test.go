@@ -287,3 +287,83 @@ func TestShareLinksSwitchIsStoredWithTheSettings(t *testing.T) {
 		t.Fatalf("an unreadable switch reads %v, %v; want off", on, err)
 	}
 }
+
+// Account recovery, by reset link or by the set-password command, revokes the
+// member's working share links with the old password; a member changing their
+// own password keeps them. Nobody else's links change.
+func TestResetsRevokeShareLinksAndChangesKeepThem(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		revokes bool
+		apply   func(*Store, context.Context, int64) error
+	}{
+		{"reset link", true, func(s *Store, ctx context.Context, _ int64) error {
+			_, err := s.ResetPassword(ctx, "reset-hash", "replacement-hash", time.Now())
+			return err
+		}},
+		{"set-password command", true, func(s *Store, ctx context.Context, id int64) error {
+			return s.ResetPasswordFor(ctx, id, "replacement-hash")
+		}},
+		{"own change", false, func(s *Store, ctx context.Context, id int64) error {
+			return s.SetPassword(ctx, id, "replacement-hash")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, items := albumLinkTestStore(t)
+			ctx := context.Background()
+			now := time.Now().UTC().Truncate(time.Second)
+			limits := AlbumLinkLimits(items[0])
+			mine, err := s.AlbumLinks().Create(ctx, testLink(items[0], 1, now, time.Hour), limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			theirs, err := s.AlbumLinks().Create(ctx, testLink(items[1], 2, now, time.Hour), limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := s.CreateAuthToken(ctx, 1, TokenPasswordReset, "reset-hash", time.Now().Add(time.Hour)); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.apply(s, ctx, 1); err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := s.AlbumLinks().Lookup(ctx, mine.Key); got.Revoked.IsZero() == tc.revokes {
+				t.Errorf("the member's link revoked = %v, want %v", !got.Revoked.IsZero(), tc.revokes)
+			}
+			if got, _ := s.AlbumLinks().Lookup(ctx, theirs.Key); !got.Revoked.IsZero() {
+				t.Error("another member's link was revoked")
+			}
+		})
+	}
+}
+
+// A reset that fails after the links were revoked rolls the revocation back
+// with the password: the links and the old password stand together.
+func TestFailedResetKeepsShareLinks(t *testing.T) {
+	s, items := albumLinkTestStore(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	link, err := s.AlbumLinks().Create(ctx, testLink(items[0], 1, now, time.Hour), AlbumLinkLimits(items[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CreateAuthToken(ctx, 1, TokenPasswordReset, "reset-hash", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	// Revoking API keys comes after the links; make it fail.
+	if _, err := s.DB().ExecContext(ctx, `CREATE TRIGGER fail_key_revoke BEFORE DELETE ON api_keys
+		BEGIN SELECT RAISE(ABORT, 'refused for the test'); END`); err != nil {
+		t.Fatal(err)
+	}
+	seedStoreKey(t, s, ctx, 1, "widget")
+	if _, err := s.ResetPassword(ctx, "reset-hash", "replacement-hash", time.Now()); err == nil {
+		t.Fatal("the reset went through despite the refusal")
+	}
+	if got, _ := s.AlbumLinks().Lookup(ctx, link.Key); !got.Revoked.IsZero() {
+		t.Fatal("a failed reset revoked the member's link")
+	}
+	user, err := s.UserByID(ctx, 1)
+	if err != nil || user.PasswordHash == "replacement-hash" {
+		t.Fatalf("a failed reset changed the password (%v)", err)
+	}
+}
