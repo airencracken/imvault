@@ -270,6 +270,10 @@ async function main() {
     ...process.env,
     IMVAULT_DATA_DIR: dataDir,
     IMVAULT_SIGNUP_MODE: "open",
+    // One browser signs in as several people from one address in quick
+    // succession, past the default budget of 10 at once and 30 an hour.
+    IMVAULT_LOGIN_RATE_PER_HOUR: "300",
+    IMVAULT_LOGIN_BURST: "100",
     IMVAULT_ADDR: `127.0.0.1:${port}`,
     IMVAULT_BASE_URL: base,
     IMVAULT_LOG_LEVEL: "error",
@@ -1056,7 +1060,10 @@ async function signIn(page, base, username, destination = "/admin/users") {
     return !document.querySelector('form[action="/login"]')
       && document.querySelector(".comfy-account")?.textContent.includes(${JSON.stringify(username)});
   `);
-  if (!signedIn) throw new Error("sign in did not take: still on the login page");
+  if (!signedIn) {
+    const where = await page.evaluate(`return location.pathname + " " + (document.querySelector("main")?.textContent || "").replace(/\\s+/g, " ").slice(0, 300);`);
+    throw new Error(`sign in as ${username} did not take; the browser is at ${where}`);
+  }
 }
 
 async function switchBrowserUser(page, base, username, destination) {
@@ -1197,7 +1204,12 @@ async function checkJoinRequests(page, base) {
     form.elements.password.value = "hunter2hunter2";
     form.requestSubmit();
   `);
-  await page.waitFor(`location.pathname === "/join/waiting"`, 10000, "the waiting page after signing in");
+  try {
+    await page.waitFor(`location.pathname === "/join/waiting"`, 10000, "the waiting page after signing in");
+  } catch (error) {
+    const where = await page.evaluate(`return location.pathname + " " + document.querySelector("main")?.textContent.replace(/\\s+/g, " ").slice(0, 300);`);
+    throw new Error(`${error.message}; the browser is at ${where}`);
+  }
   record("signing in while pending shows the waiting page, not a session", await page.evaluate(`
     return document.body.textContent.includes("waiting for an owner") && !document.querySelector(".comfy-account");
   `));
