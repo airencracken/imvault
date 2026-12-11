@@ -1,5 +1,5 @@
-github.com/airencracken/comfylib v0.17.0 h1:Va4KSVVhOvTAOYHK+vQalIu6yBPKQbM6pCgMDMDt7pg=
-github.com/airencracken/comfylib v0.17.0/go.mod h1:ZBTLYYWo0uSvs/qN8vL+bNnFyENAX87VsrwWUj/kovY=
+github.com/airencracken/comfylib v0.18.0 h1:CjS0JJAcYOU9EXAqDHV9ADKb7NTAMA3PxwchOX7cUXE=
+github.com/airencracken/comfylib v0.18.0/go.mod h1:ZBTLYYWo0uSvs/qN8vL+bNnFyENAX87VsrwWUj/kovY=
 github.com/airencracken/comfylib/oidc v0.1.1 h1:Y/SGW4Vd6OhuGQ4/DQA2Vm/opEwywYrUIziD1fIqE+c=
 github.com/airencracken/comfylib/oidc v0.1.1/go.mod h1:NcFUqH0d8oiXAyPrZ7uD6cAQKM9Q7402/LsBVdzlv+0=
 github.com/aws/aws-sdk-go-v2 v1.47.0 h1:0jsHallhJCeaU0Ko48c/3FK1ctOQ7NpzggxriJOQ8MQ=
