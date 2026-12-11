@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"imvault/internal/sharelinks"
+	"imvault/internal/store"
 )
 
 // Options sizes the library.
@@ -369,9 +369,9 @@ func (s *seeder) albums() error {
 func (s *seeder) links() error {
 	now := s.opt.Now.Unix()
 	add := func(album Album, created, expires int64, revoked any) (string, error) {
-		code := sharelinks.Generate()
+		code := store.AlbumLinkScheme.New()
 		if _, err := s.exec(`INSERT INTO album_links (album_id, created_by, prefix, code_hash, created_at, expires_at, revoked_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`, album.ID, album.Owner, code.Prefix, code.Hash, created, expires, revoked); err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?)`, album.ID, album.Owner, code.Prefix, code.Digest, created, expires, revoked); err != nil {
 			return "", fmt.Errorf("seed share link: %w", err)
 		}
 		s.fx.Links++

@@ -3,25 +3,22 @@
   <p class="muted">Anyone with a link can see this album without an account until the link expires.
     It shows your own photos and clips in the album and anything already public. Other members' files
     that are not public stay hidden.</p>
-  {{if .NewURL}}
-  <section class="album-link-result" role="status" aria-labelledby="album-link-ready">
-    <h3 id="album-link-ready">Copy this link now</h3>
-    <p class="muted">Send it to the people you want to see the album. It cannot be shown again.</p>
-    <label for="album-link-url">Share link</label>
-    <input id="album-link-url" readonly value="{{.NewURL}}" data-select-on-focus data-comfy-copy>
-  </section>
-  {{end}}
+  {{.NewLink}}
   {{if .Error}}<p class="comfy-notice comfy-notice-error flash err" role="alert">{{.Error}}</p>{{end}}
+  {{if .Disabled}}
+  <p class="comfy-notice" role="status">An administrator has turned off sharing albums by link on this Imvault.
+    None of these links work, and no new ones can be made, until it is turned back on.</p>
+  {{else}}
   <form class="stack album-link-form" method="post" action="/a/{{.Album.Slug}}/links"
         hx-post="/a/{{.Album.Slug}}/links" hx-target="#album-links" hx-swap="outerHTML">
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-    <label>Note <span class="muted">(optional, only you see it)</span>
-      <input name="label" maxlength="80" autocomplete="off" placeholder="e.g. for Grandma" value="{{.Label}}">
+    <label>Note <span class="muted">(optional, guests never see it)</span>
+      <input name="label" maxlength="80" autocomplete="off" placeholder="e.g. for Grandma" value="{{.Label}}" dir="auto">
     </label>
     <label>Works for
-      <select name="days">
-        {{$days := .Days}}
-        {{range .Choices}}<option value="{{.}}"{{if eq . $days}} selected{{end}}>{{if eq . 1}}1 day{{else if eq . 7}}1 week{{else if eq . 365}}1 year{{else}}{{.}} days{{end}}</option>{{end}}
+      <select name="lifetime">
+        {{$days := .Lifetime}}
+        {{range .Lifetimes}}<option value="{{.Days}}"{{if eq .Days $days}} selected{{end}}>{{.Label}}</option>{{end}}
       </select>
     </label>
     <label class="row album-link-download">
@@ -31,25 +28,26 @@
     </label>
     <div><button class="btn primary" type="submit">Make a link</button></div>
   </form>
+  {{end}}
   {{if .Rows}}
   <ul class="album-link-list">
     {{range .Rows}}
     <li class="album-link" data-status="{{.Status}}">
       <div class="album-link-text">
-        <strong>{{if .Link.Label}}{{.Link.Label}}{{else}}Link {{.Link.Prefix}}{{end}}</strong>
+        <strong dir="auto">{{if .Link.Note}}{{.Link.Note}}{{else}}Link {{.Link.Prefix}}{{end}}</strong>
         <span class="muted">
-          {{if eq .Status "working"}}Works until {{date .Link.ExpiresAt}}
-          {{else if eq .Status "expired"}}Expired {{date .Link.ExpiresAt}}
-          {{else}}Revoked {{date .Link.RevokedAt}}{{end}}
-          · made by {{if .Link.Creator}}{{.Link.Creator}}{{else}}a former account{{end}} {{date .Link.CreatedAt}}
-          · {{if .Link.AllowDownload}}download allowed{{else}}view only{{end}}
+          {{if eq .Status "working"}}Works until {{date .Link.Expires}}
+          {{else if eq .Status "expired"}}Expired {{date .Link.Expires}}
+          {{else}}Revoked {{date .Link.Revoked}}{{end}}
+          · made by {{if .Creator}}{{.Creator}}{{else}}a former account{{end}} {{date .Link.Created}}
+          · {{if .Download}}download allowed{{else}}view only{{end}}
         </span>
       </div>
       {{if eq .Status "working"}}
       <form method="post" action="/a/{{$.Album.Slug}}/links/{{.Link.ID}}/revoke"
             hx-post="/a/{{$.Album.Slug}}/links/{{.Link.ID}}/revoke" hx-target="#album-links" hx-swap="outerHTML">
         <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-        <button class="btn small" type="submit" aria-label="Revoke {{if .Link.Label}}{{.Link.Label}}{{else}}link {{.Link.Prefix}}{{end}}"
+        <button class="btn small" type="submit" aria-label="Revoke {{if .Link.Note}}{{.Link.Note}}{{else}}link {{.Link.Prefix}}{{end}}"
                 data-confirm="Revoke this link?" data-confirm-detail="Anyone holding it can no longer see the album." data-confirm-action="Revoke">Revoke</button>
       </form>
       {{end}}

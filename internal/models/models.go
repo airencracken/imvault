@@ -414,6 +414,10 @@ const (
 	SettingOwnerContact          = "owner_contact"
 	SettingShowVersion           = "show_version"
 	SettingPalette               = "palette"
+	// SettingShareLinks is the owner's switch for album share links. It has
+	// no configuration default: links are on until an administrator turns
+	// them off, and clearing the other settings leaves it as it is.
+	SettingShareLinks = "share_links_enabled"
 )
 
 // Branding is the public-facing identity resolved from database settings and
@@ -1024,33 +1028,4 @@ func HumanTime(t time.Time) string {
 	default:
 		return t.Format("2006-01-02")
 	}
-}
-
-// AlbumLink is a share link: it lets somebody without an account look at one
-// album until ExpiresAt. The code itself is never stored, only its prefix and a
-// digest.
-type AlbumLink struct {
-	ID        int64
-	AlbumID   int64
-	CreatedBy int64
-	Prefix    string
-	Label     string
-	CreatedAt time.Time
-	ExpiresAt time.Time
-	RevokedAt *time.Time
-	// AllowDownload lets the link's guests download the album as a zip.
-	AllowDownload bool
-
-	// Populated by list queries.
-	Creator string
-}
-
-// Active reports whether the link still works at now.
-func (l *AlbumLink) Active(now time.Time) bool {
-	return l.RevokedAt == nil && now.Before(l.ExpiresAt)
-}
-
-// Expired reports whether the link ran out rather than being revoked.
-func (l *AlbumLink) Expired(now time.Time) bool {
-	return l.RevokedAt == nil && !now.Before(l.ExpiresAt)
 }

@@ -102,9 +102,9 @@
         <p class="muted">Makes a share link and opens Folkweave with it ready to post. The link is listed under
           Share by link, where you can revoke it. It does not allow downloading the album.</p>
         <label>Link works for
-          <select name="days">
-            {{$days := .Days}}
-            {{range .Choices}}<option value="{{.}}"{{if eq . $days}} selected{{end}}>{{if eq . 1}}1 day{{else if eq . 7}}1 week{{else if eq . 365}}1 year{{else}}{{.}} days{{end}}</option>{{end}}
+          <select name="lifetime">
+            {{$days := .Lifetime}}
+            {{range .Lifetimes}}<option value="{{.Days}}"{{if eq .Days $days}} selected{{end}}>{{.Label}}</option>{{end}}
           </select>
         </label>
         <div><button class="btn primary" type="submit">Share to Folkweave</button></div>

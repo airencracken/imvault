@@ -292,7 +292,7 @@ func (s *Server) handleAdminSetDisabled(w http.ResponseWriter, r *http.Request) 
 
 	message := user.Username + " can sign in again."
 	if disabled {
-		message = user.Username + " is disabled; their sessions and API keys were revoked."
+		message = user.Username + " is disabled; their sessions, API keys and share links were revoked."
 	}
 
 	updated := s.reloadAdminUser(r, userID)

@@ -100,7 +100,7 @@ func (s *Server) handleAlbumSlideshow(w http.ResponseWriter, r *http.Request) {
 		noStore(w)
 	}
 	base := "/a/" + album.Slug
-	s.renderSlideshow(w, r, album, albumFilesForViewer(album.ID, user), base, func(f *models.File) slide {
+	s.renderSlideshow(w, r, album, albumFilesForViewer(album.ID, user), base, base+"/slideshow", func(f *models.File) slide {
 		return slide{Src: f.PreviewURL(), Poster: f.ThumbURL(), Original: "/f/" + f.ID + "/raw", Mime: f.Mime,
 			Label: slideLabel(f, f.OriginalName), IsVideo: f.IsVideo()}
 	})
@@ -113,11 +113,11 @@ func (s *Server) handleSharedSlideshow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	code := r.PathValue("code")
-	filter := store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy}
-	s.renderSlideshow(w, r, album, filter, "/s/"+code, func(f *models.File) slide {
-		return slide{Src: sharedURL(code, f.PreviewURL()), Poster: sharedURL(code, f.ThumbURL()),
-			Original: "/s/" + code + "/f/" + f.ID + "/raw", Mime: f.Mime, Label: slideLabel(f, ""), IsVideo: f.IsVideo()}
+	// Every address is relative to /s/<code>/slideshow, so the page never
+	// repeats the token: "./" is the album page.
+	s.renderSlideshow(w, r, album, sharedFiles(link), "./", "slideshow", func(f *models.File) slide {
+		return slide{Src: guestURL(f.PreviewURL()), Poster: guestURL(f.ThumbURL()),
+			Original: "f/" + f.ID + "/raw", Mime: f.Mime, Label: slideLabel(f, ""), IsVideo: f.IsVideo()}
 	})
 }
 
@@ -137,7 +137,7 @@ func slideLabel(f *models.File, name string) string {
 
 // renderSlideshow reads the slide the address asks for, and the one after it
 // to fetch ahead, and renders the page.
-func (s *Server) renderSlideshow(w http.ResponseWriter, r *http.Request, album *models.Album, filter store.FileQuery, base string, toSlide func(*models.File) slide) {
+func (s *Server) renderSlideshow(w http.ResponseWriter, r *http.Request, album *models.Album, filter store.FileQuery, exit, action string, toSlide func(*models.File) slide) {
 	total, err := s.store.CountFiles(r.Context(), filter)
 	if err != nil {
 		s.log.Error("slideshow: count", "album", album.ID, "error", err)
@@ -147,7 +147,7 @@ func (s *Server) renderSlideshow(w http.ResponseWriter, r *http.Request, album *
 	state := readSlideshowState(r.URL.Query(), total)
 	view := slideshowView{
 		base: s.base(r, album.Title+" slideshow"), Album: album, State: state, Total: total,
-		Exit: base, Action: base + "/slideshow", Intervals: slideshowIntervals,
+		Exit: exit, Action: action, Intervals: slideshowIntervals,
 	}
 	if total > 0 {
 		filter.Limit, filter.Offset = 2, state.Position-1
@@ -164,7 +164,11 @@ func (s *Server) renderSlideshow(w http.ResponseWriter, r *http.Request, album *
 		if len(files) > 1 && !files[1].IsVideo() {
 			view.NextImage = toSlide(files[1]).Src
 		}
-		view.fillControls(base+"/slideshow", total)
+		view.fillControls(action, total)
+	}
+	if viaShareLink(r.Context()) {
+		s.renderGuestPage(w, r, http.StatusOK, guestSlideshowPolicy, "slideshow", view)
+		return
 	}
 	s.renderPage(w, r, http.StatusOK, "slideshow", view)
 }

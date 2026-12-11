@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/reference"
+	"github.com/airencracken/comfylib/sharelink"
 	"github.com/airencracken/comfylib/smtp"
 	"github.com/airencracken/comfylib/ui"
 
@@ -55,6 +56,8 @@ type Server struct {
 	secrets *secrets.Cipher
 	log     *slog.Logger
 	render  *renderer
+	// shareLinks makes, resolves and revokes album share links.
+	shareLinks *sharelink.Links
 	// oidc is the optional identity provider. It resolves on first use, so an
 	// issuer that is briefly unreachable does not need a restart.
 	oidc    *oidc.Lazy
@@ -107,7 +110,13 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 		return nil, err
 	}
 
+	shareLinks, err := newShareLinks(st)
+	if err != nil {
+		return nil, err
+	}
+
 	s := &Server{
+		shareLinks:        shareLinks,
 		cfg:               cfg,
 		store:             st,
 		monitor:           analytics.NewMonitor(st.AnalyticsDB()),
@@ -272,7 +281,8 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /a/{slug}/links", s.requireUser(s.handleAlbumLinkCreate))
 	mux.HandleFunc("POST /a/{slug}/links/{id}/revoke", s.requireUser(s.handleAlbumLinkRevoke))
 	// Share links: an album for somebody without an account, until it expires.
-	mux.HandleFunc("GET /s/{code}", s.handleSharedAlbum)
+	mux.HandleFunc("GET /s/{code}", s.handleSharedAlbumAddress)
+	mux.HandleFunc("GET /s/{code}/{$}", s.handleSharedAlbum)
 	mux.HandleFunc("GET /s/{code}/summary", s.handleSharedSummary)
 	mux.HandleFunc("GET /s/{code}/f/{id}/thumb", s.handleSharedThumb)
 	mux.HandleFunc("GET /s/{code}/f/{id}/preview", s.handleSharedPreview)
@@ -352,6 +362,9 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /admin/settings", s.requireAdmin(s.handleAdminSaveSettings))
 	mux.HandleFunc("POST /admin/settings/branding-assets", s.requireAdmin(s.handleAdminSaveBrandingAssets))
 	mux.HandleFunc("POST /admin/settings/clear", s.requireAdmin(s.handleAdminClearSettings))
+	mux.HandleFunc("GET /admin/share-links", s.requireAdmin(s.handleAdminShareLinks))
+	mux.HandleFunc("POST /admin/share-links", s.requireAdmin(s.handleAdminShareLinksSwitch))
+	mux.HandleFunc("POST /admin/share-links/{id}/revoke", s.requireAdmin(s.handleAdminShareLinkRevoke))
 	mux.HandleFunc("GET /admin/files", s.requireModerator(s.handleAdminFiles))
 	mux.HandleFunc("POST /admin/files/{id}/delete", s.requireModerator(s.handleAdminDeleteFile))
 

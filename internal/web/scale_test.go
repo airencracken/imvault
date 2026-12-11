@@ -124,7 +124,7 @@ func TestScaleLibraryPages(t *testing.T) {
 		{"tags index", "/tags", "heavy"},
 		{"tags index, guest", "/tags", ""},
 		{"home, guest", "/", ""},
-		{"share link page", "/s/" + fixture.LinkCode, ""},
+		{"share link page", "/s/" + fixture.LinkCode + "/", ""},
 		{"share link summary", "/s/" + fixture.LinkCode + "/summary", ""},
 	}
 

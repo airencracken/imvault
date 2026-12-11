@@ -73,3 +73,41 @@
   </footer>
 </body>
 </html>{{end}}
+
+{{/*
+  guest_layout frames the pages a share link's guest sees. It loads no script
+  of its own and carries no navigation, account menu or CSRF token: the
+  guest has no account, and the share link policy allows no script on the
+  album page. Only the slideshow adds its own script, under its own policy.
+*/}}
+{{define "guest_layout"}}<!doctype html>
+<html lang="en" data-comfy-app="imvault" {{.PaletteAttrs}}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{{if .Title}}{{.Title}} · {{.SiteName}}{{else}}{{.SiteName}}{{end}}</title>
+  {{if .FaviconURL}}<link rel="icon" type="image/png" href="{{.FaviconURL}}">
+  {{else}}<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16.png">{{end}}
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/comfyware/palettes.css">
+  <link rel="stylesheet" href="/static/comfyware/components.css">
+</head>
+<body class="guest">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <span class="brand"><img src="{{.MascotURL}}" alt="" width="32" height="32">{{.SiteName}}</span>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    {{template "content" .}}
+  </main>
+  <footer class="foot">
+    <span>{{.SiteName}}</span>
+    <span class="muted">Self-hosted photos and clips{{if .SourceURL}} ·
+      <a href="{{.SourceURL}}" rel="noopener noreferrer">source</a> · AGPLv3{{end}}</span>
+  </footer>
+</body>
+</html>{{end}}

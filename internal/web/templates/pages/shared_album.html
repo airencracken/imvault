@@ -6,14 +6,14 @@
     <ul class="album-meta muted">
       <li>{{.Pagination.Total}} file{{if ne .Pagination.Total 1}}s{{end}}</li>
       {{if .Album.Username}}<li>Shared by {{.Album.Username}}</li>{{end}}
-      <li>This link works until {{date .Link.ExpiresAt}}</li>
+      <li>This link works until {{date .Link.Expires}}</li>
     </ul>
   </header>
   <section aria-label="Album files">
     {{if .Files}}
     <p class="album-actions-row">
-      <a class="btn small primary" href="/s/{{.Code}}/slideshow?play=1">Play slideshow</a>
-      {{if .Link.AllowDownload}}<a class="btn small" href="/s/{{.Code}}/download" rel="noreferrer">Download all as zip</a>{{end}}
+      <a class="btn small primary" href="slideshow?play=1">Play slideshow</a>
+      {{if .Link.AllowDownload}}<a class="btn small" href="download" rel="noreferrer">Download all as zip</a>{{end}}
     </p>
     <ul class="shared-grid">
       {{range .Files}}

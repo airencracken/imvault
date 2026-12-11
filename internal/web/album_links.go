@@ -3,33 +3,43 @@
 package web
 
 import (
-	"context"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
-	"github.com/airencracken/comfylib/ui"
+	"github.com/airencracken/comfylib/plaintext"
+	"github.com/airencracken/comfylib/sharelink"
 
 	"imvault/internal/models"
-	"imvault/internal/sharelinks"
 	"imvault/internal/store"
 )
 
-var shareLinkKey = ctxKey{"shareLink"}
-
-// viaShareLink reports whether the request is a share link guest's.
-func viaShareLink(ctx context.Context) bool {
-	_, ok := ctx.Value(shareLinkKey).(*models.AlbumLink)
-	return ok
+// newShareLinks connects comfylib's share links to Imvault's album_links
+// table, the owner's switch in the settings table and the album rules.
+func newShareLinks(st *store.Store) (*sharelink.Links, error) {
+	return sharelink.New(sharelink.Config{
+		Scheme:    store.AlbumLinkScheme,
+		Store:     st.AlbumLinks(),
+		Enabled:   st.ShareLinksEnabled,
+		Available: st.AlbumLinkAvailable,
+		Limits:    store.AlbumLinkLimits,
+	})
 }
 
-// albumLinkRow is one share link as the owner sees it.
+// albumLinkRow is one share link as the album's administrators see it.
 type albumLinkRow struct {
-	Link   *models.AlbumLink
-	Status string // "working", "expired" or "revoked"
+	Link sharelink.Link
+	// Status is "working", "expired" or "revoked".
+	Status string
+	// Creator is the username of whoever made it, or empty for a removed
+	// account.
+	Creator  string
+	Download bool
 }
 
 type albumLinksView struct {
@@ -37,13 +47,16 @@ type albumLinksView struct {
 	Album   *models.Album
 	Rows    []albumLinkRow
 	Working int
-	// NewURL is the link just made. It is shown once.
-	NewURL  string
-	Error   string
-	Label   string
-	Days    int
-	Choices []int
-	Max     int
+	// NewLink is the "copy this link now" panel for the link just made. It
+	// is shown once.
+	NewLink   template.HTML
+	Error     string
+	Label     string
+	Lifetime  int
+	Lifetimes []sharelink.Lifetime
+	Max       int
+	// Disabled says an administrator has turned share links off.
+	Disabled bool
 	// AllowDownload keeps the box ticked when a form comes back with an
 	// error.
 	AllowDownload bool
@@ -53,38 +66,47 @@ type albumLinksView struct {
 // form that comes back with an error still holds it.
 type albumLinkForm struct {
 	Label         string
-	Days          int
+	Lifetime      sharelink.Lifetime
 	AllowDownload bool
 }
 
-func albumLinkRows(links []*models.AlbumLink, now time.Time) ([]albumLinkRow, int) {
+// albumLinkHistory caps how many links, working or not, an album page lists.
+const albumLinkHistory = 50
+
+func albumLinkRows(links []sharelink.Link, creators map[int64]string, now time.Time) ([]albumLinkRow, int) {
 	rows := make([]albumLinkRow, 0, len(links))
 	working := 0
 	for _, link := range links {
-		status := "working"
-		switch {
-		case link.RevokedAt != nil:
-			status = "revoked"
-		case link.Expired(now):
-			status = "expired"
-		default:
+		status := link.Status(now)
+		if status == sharelink.Working {
 			working++
 		}
-		rows = append(rows, albumLinkRow{Link: link, Status: status})
+		rows = append(rows, albumLinkRow{Link: link, Status: string(status), Creator: creators[link.Member],
+			Download: store.AlbumLinkAllowsDownload(link)})
 	}
 	return rows, working
 }
 
-// albumLinks builds the owner's share link panel.
+// albumLinks builds the share link panel of an album.
 func (s *Server) albumLinks(r *http.Request, album *models.Album) (*albumLinksView, error) {
-	links, err := s.store.AlbumLinks(r.Context(), album.ID)
+	links, err := s.shareLinks.List(r.Context(), sharelink.Actor{Owner: true},
+		sharelink.Filter{Item: store.AlbumLinkItem(album.ID), Limit: albumLinkHistory})
 	if err != nil {
 		return nil, err
 	}
-	rows, working := albumLinkRows(links, time.Now())
+	extra, err := s.store.AlbumLinkContextFor(r.Context(), links)
+	if err != nil {
+		return nil, err
+	}
+	enabled, err := s.shareLinks.Enabled(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	rows, working := albumLinkRows(links, extra.Creators, time.Now())
 	return &albumLinksView{
 		base: s.base(r, album.Title+" share links"), Album: album, Rows: rows, Working: working,
-		Days: int(sharelinks.DefaultLifetime / (24 * time.Hour)), Choices: sharelinks.Choices(), Max: sharelinks.MaxActivePerAlbum,
+		Lifetime: sharelink.DefaultLifetimeDays, Lifetimes: sharelink.Lifetimes(), Max: store.MaxWorkingAlbumLinks,
+		Disabled: !enabled,
 	}, nil
 }
 
@@ -98,15 +120,36 @@ func (s *Server) renderAlbumLinks(w http.ResponseWriter, r *http.Request, album 
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
-	view.NewURL, view.Error = newURL, problem
+	if newURL != "" {
+		view.NewLink = sharelink.CopyPanel(newURL)
+	}
+	view.Error = problem
 	if problem != "" {
-		view.Label, view.Days, view.AllowDownload = form.Label, form.Days, form.AllowDownload
+		view.Label, view.AllowDownload = form.Label, form.AllowDownload
+		if form.Lifetime.Days != 0 {
+			view.Lifetime = form.Lifetime.Days
+		}
 	}
 	if isHTMX(r) {
 		s.renderPartialStatus(w, r, status, "album_links_panel", view)
 		return
 	}
 	s.renderPage(w, r, status, "album_links", view)
+}
+
+// albumLinkRefusal turns a refused create into a status and a sentence.
+func albumLinkRefusal(err error, folkweave bool) (int, string, bool) {
+	switch {
+	case errors.Is(err, sharelink.ErrItemLimit), errors.Is(err, sharelink.ErrMemberLimit):
+		where := "Revoke one to make another."
+		if folkweave {
+			where = "Revoke one under Share by link to share it to Folkweave."
+		}
+		return http.StatusConflict, fmt.Sprintf("This album already has %d working links. %s", store.MaxWorkingAlbumLinks, where), true
+	case errors.Is(err, sharelink.ErrDisabled):
+		return http.StatusConflict, "An administrator has turned off sharing albums by link on this Imvault.", true
+	}
+	return 0, "", false
 }
 
 // handleAlbumLinkCreate makes a share link for an album its owner or an
@@ -116,15 +159,14 @@ func (s *Server) handleAlbumLinkCreate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	form, lifetime, problem := readAlbumLinkForm(r)
+	form, problem := readAlbumLinkForm(r)
 	if problem != "" {
 		s.renderAlbumLinks(w, r, album, http.StatusUnprocessableEntity, "", problem, form)
 		return
 	}
-	created, full, err := s.createAlbumLink(r, album, form, lifetime)
-	if errors.Is(err, store.ErrTooManyLinks) {
-		s.renderAlbumLinks(w, r, album, http.StatusConflict, "",
-			fmt.Sprintf("This album already has %d working links. Revoke one to make another.", sharelinks.MaxActivePerAlbum), form)
+	created, err := s.createAlbumLink(r, album, form)
+	if status, message, refused := albumLinkRefusal(err, false); refused {
+		s.renderAlbumLinks(w, r, album, status, "", message, form)
 		return
 	}
 	if err != nil {
@@ -132,54 +174,68 @@ func (s *Server) handleAlbumLinkCreate(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "The link couldn't be made. Please try again.")
 		return
 	}
-	s.log.Info("album share link created", "actor", created.CreatedBy, "album", album.ID, "link", created.ID,
-		"prefix", created.Prefix, "download", created.AllowDownload)
-	s.renderAlbumLinks(w, r, album, http.StatusOK, s.absoluteURL(r, "/s/"+full), "", albumLinkForm{})
+	s.log.Info("album share link created", "actor", created.Link.Member, "album", album.ID, "link", created.Link.ID,
+		"prefix", created.Link.Prefix, "download", form.AllowDownload)
+	s.renderAlbumLinks(w, r, album, http.StatusOK, s.absoluteURL(r, "/s/"+created.Token), "", albumLinkForm{})
 }
 
-// readAlbumLinkForm reads and checks the share link form, returning the
-// lifetime it asks for or what is wrong with it.
-func readAlbumLinkForm(r *http.Request) (albumLinkForm, time.Duration, string) {
-	form := albumLinkForm{
-		Label:         strings.TrimSpace(r.FormValue("label")),
-		AllowDownload: r.FormValue("allow_download") != "",
+// readAlbumLinkForm reads and checks the share link form, returning what it
+// asks for or what is wrong with it.
+//
+// The lifetime field is "lifetime". Imvault 0.32.0 called it "days", so a
+// form left open across the upgrade posts that instead; it is still read,
+// for one release, so such a link keeps the lifetime its owner chose.
+func readAlbumLinkForm(r *http.Request) (albumLinkForm, string) {
+	form := albumLinkForm{AllowDownload: r.FormValue("allow_download") != ""}
+	raw := r.FormValue(sharelink.FieldLifetime)
+	if _, sent := r.Form[sharelink.FieldLifetime]; !sent {
+		raw = r.FormValue("days")
 	}
-	var err error
-	if raw := strings.TrimSpace(r.FormValue("days")); raw != "" {
-		form.Days, err = strconv.Atoi(raw)
-	}
-	lifetime, valid := sharelinks.Lifetime(form.Days)
+	lifetime, lifetimeErr := sharelink.ParseLifetime(raw)
+	form.Lifetime = lifetime
+	label := strings.TrimSpace(r.FormValue("label"))
+	form.Label = label
 	switch {
-	case err != nil || !valid:
-		return form, 0, "Choose how long the link works: from 1 day to 1 year."
-	case len([]rune(form.Label)) > sharelinks.MaxLabel:
-		return form, 0, fmt.Sprintf("Keep the note to %d characters.", sharelinks.MaxLabel)
+	case lifetimeErr != nil:
+		return form, "Choose how long the link works: 1 day, 1 week, 1 month, 3 months or 1 year."
+	case !utf8.ValidString(label):
+		return form, "The note contains characters that cannot be read."
 	}
-	return form, lifetime, ""
+	// One line, without control characters or direction overrides that
+	// would garble the list it is shown in.
+	form.Label = plaintext.Line(label, len(label)+1)
+	if utf8.RuneCountInString(form.Label) > store.MaxAlbumLinkLabel {
+		return form, fmt.Sprintf("Keep the note to %d characters.", store.MaxAlbumLinkLabel)
+	}
+	return form, ""
 }
 
-// createAlbumLink mints a code and stores the link, returning it and the
-// full code, which is shown once and never stored.
-func (s *Server) createAlbumLink(r *http.Request, album *models.Album, form albumLinkForm, lifetime time.Duration) (*models.AlbumLink, string, error) {
-	generated := sharelinks.Generate()
-	created, err := s.store.CreateAlbumLink(r.Context(), album.ID, currentUser(r.Context()).ID, form.Label,
-		generated.Prefix, generated.Hash, time.Now().Add(lifetime), form.AllowDownload)
-	return created, generated.Full, err
+// createAlbumLink makes the link as the current member. The token is shown
+// once and never stored.
+func (s *Server) createAlbumLink(r *http.Request, album *models.Album, form albumLinkForm) (sharelink.Created, error) {
+	var include []string
+	if form.AllowDownload {
+		include = []string{store.AlbumLinkDownload}
+	}
+	return s.shareLinks.Create(r.Context(), sharelink.Request{
+		Member: currentUser(r.Context()).ID, Item: store.AlbumLinkItem(album.ID),
+		Lifetime: form.Lifetime, Note: form.Label, Include: include,
+	})
 }
 
-// handleAlbumLinkRevoke stops a share link working.
+// handleAlbumLinkRevoke stops a share link working. Whoever administers the
+// album may revoke any of its links, but only its own.
 func (s *Server) handleAlbumLinkRevoke(w http.ResponseWriter, r *http.Request) {
 	album, ok := s.loadAdministerableAlbum(w, r)
 	if !ok {
 		return
 	}
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		s.notFound(w, r, "No link by that name.")
-		return
+	if err == nil {
+		err = s.shareLinks.RevokeOnItem(r.Context(), store.AlbumLinkItem(album.ID), id)
 	}
-	if err := s.store.RevokeAlbumLink(r.Context(), album.ID, id, time.Now()); err != nil {
-		if errors.Is(err, store.ErrNotFound) {
+	if err != nil {
+		if errors.Is(err, sharelink.ErrNotFound) || errors.Is(err, strconv.ErrSyntax) || errors.Is(err, strconv.ErrRange) {
 			s.notFound(w, r, "No link by that name.")
 			return
 		}
@@ -189,168 +245,4 @@ func (s *Server) handleAlbumLinkRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Info("album share link revoked", "actor", currentUser(r.Context()).ID, "album", album.ID, "link", id)
 	s.renderAlbumLinks(w, r, album, http.StatusOK, "", "", albumLinkForm{})
-}
-
-// sharedFileView is one file on a share link's page.
-type sharedFileView struct {
-	Thumb, Preview, Original string
-	Label                    string
-	IsVideo                  bool
-}
-
-type sharedAlbumView struct {
-	base
-	Album      *models.Album
-	Link       *models.AlbumLink
-	Files      []sharedFileView
-	Pagination paginationView
-	// Code is the link's code, for the slideshow and download addresses.
-	Code string
-}
-
-// shareGuestHeaders keeps a share link out of caches, search engines and the
-// Referer header of anything the page links to.
-func shareGuestHeaders(w http.ResponseWriter) {
-	noStore(w)
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-}
-
-// resolveShareLink finds the working link and album a request names, or
-// answers with the same not-found page for every reason it does not work.
-func (s *Server) resolveShareLink(w http.ResponseWriter, r *http.Request) (*models.AlbumLink, *models.Album, *http.Request, bool) {
-	shareGuestHeaders(w)
-	link, err := s.store.ResolveAlbumLink(r.Context(), r.PathValue("code"), time.Now())
-	if err == nil {
-		var album *models.Album
-		album, err = s.store.AlbumByIDUncounted(r.Context(), link.AlbumID)
-		if err == nil {
-			return link, album, r.WithContext(context.WithValue(r.Context(), shareLinkKey, link)), true
-		}
-	}
-	if !errors.Is(err, store.ErrNotFound) {
-		s.log.Error("share link: resolve", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return nil, nil, r, false
-	}
-	s.notFound(w, r, "This link doesn't work any more. It may have expired or been withdrawn; ask whoever sent it for a new one.")
-	return nil, nil, r, false
-}
-
-// sharedURL rewrites a file's own rendition URL to the share link's route.
-func sharedURL(code, fileURL string) string {
-	return "/s/" + code + fileURL
-}
-
-// handleSharedAlbum shows a share link's album to somebody without an account.
-func (s *Server) handleSharedAlbum(w http.ResponseWriter, r *http.Request) {
-	link, album, r, ok := s.resolveShareLink(w, r)
-	if !ok {
-		return
-	}
-	filter := store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy}
-	total, err := s.store.CountFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Error("share link: count files", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-	page, pager := pagination(r, total)
-	filter.Limit, filter.Offset = defaultPageSize, (page-1)*defaultPageSize
-	files, err := s.store.ListFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Error("share link: list files", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-	code := r.PathValue("code")
-	view := sharedAlbumView{base: s.base(r, album.Title), Album: album, Link: link, Pagination: pager, Code: code}
-	for i, f := range files {
-		label := f.Description
-		if label == "" {
-			kind := "Photo"
-			if f.IsVideo() {
-				kind = "Clip"
-			}
-			label = fmt.Sprintf("%s %d", kind, (page-1)*defaultPageSize+i+1)
-		}
-		view.Files = append(view.Files, sharedFileView{
-			Thumb: sharedURL(code, f.ThumbURL()), Preview: sharedURL(code, f.PreviewURL()),
-			Original: "/s/" + code + "/f/" + f.ID + "/raw", Label: label, IsVideo: f.IsVideo(),
-		})
-	}
-	s.renderPage(w, r, http.StatusOK, "shared_album", view)
-}
-
-// sharedFile resolves the link and a file it may show.
-func (s *Server) sharedFile(w http.ResponseWriter, r *http.Request) (*models.File, *http.Request, bool) {
-	link, _, r, ok := s.resolveShareLink(w, r)
-	if !ok {
-		return nil, r, false
-	}
-	file, err := s.store.SharedAlbumFile(r.Context(), link, r.PathValue("id"))
-	if err != nil {
-		if !errors.Is(err, store.ErrNotFound) {
-			s.log.Error("share link: file", "error", err)
-		}
-		s.notFound(w, r, "That file does not exist.")
-		return nil, r, false
-	}
-	return file, r, true
-}
-
-func (s *Server) handleSharedThumb(w http.ResponseWriter, r *http.Request) {
-	if file, r, ok := s.sharedFile(w, r); ok {
-		s.serveFileThumb(w, r, file)
-	}
-}
-
-func (s *Server) handleSharedPreview(w http.ResponseWriter, r *http.Request) {
-	if file, r, ok := s.sharedFile(w, r); ok {
-		s.serveFilePreview(w, r, file)
-	}
-}
-
-func (s *Server) handleSharedRaw(w http.ResponseWriter, r *http.Request) {
-	if file, r, ok := s.sharedFile(w, r); ok {
-		s.serveFileRaw(w, r, file)
-	}
-}
-
-// handleSharedSummary describes a share link's album as JSON, so another
-// Comfyware app can show a card for a pasted link. It holds nothing the
-// link's page does not show, and stops working with the link.
-func (s *Server) handleSharedSummary(w http.ResponseWriter, r *http.Request) {
-	link, album, r, ok := s.resolveShareLink(w, r)
-	if !ok {
-		return
-	}
-	filter := store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy}
-	total, err := s.store.CountFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Error("share link: summary count", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-	tiles, err := s.store.SharedAlbumTiles(r.Context(), link)
-	if err != nil {
-		s.log.Error("share link: summary tiles", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-	code := r.PathValue("code")
-	urls := make([]string, 0, len(tiles))
-	for _, f := range tiles {
-		urls = append(urls, s.absoluteURL(r, sharedURL(code, f.ThumbURL())))
-	}
-	cover := ui.NewCollage(urls, total, "")
-	writeJSON(w, http.StatusOK, map[string]any{
-		"title":       album.Title,
-		"description": album.Description,
-		"url":         s.absoluteURL(r, "/s/"+code),
-		"file_count":  total,
-		"tiles":       cover.Tiles,
-		"more":        cover.More,
-		"expires_at":  link.ExpiresAt.UTC().Format(time.RFC3339),
-	})
 }

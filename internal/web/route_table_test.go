@@ -58,6 +58,7 @@ func TestEveryRegisteredRouteIsReachable(t *testing.T) {
 		{"GET", "/a/{slug}/download"}, {"GET", "/s/{code}/download"}, {"POST", "/a/{slug}/folkweave"},
 		{"GET", "/api/v1/on-this-day"}, {"GET", "/api/v1/albums/{ref}/collage"}, {"GET", "/api/v1/albums/{ref}/preview"},
 		{"GET", "/api/v1/me"},
+		{"GET", "/admin/share-links"}, {"POST", "/admin/share-links"}, {"POST", "/admin/share-links/{id}/revoke"},
 	} {
 		found := false
 		for _, route := range routes {

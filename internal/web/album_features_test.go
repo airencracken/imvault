@@ -21,14 +21,13 @@ import (
 	"unicode/utf8"
 
 	"imvault/internal/models"
-	"imvault/internal/sharelinks"
 	"imvault/internal/store"
 )
 
 var (
 	slideSrcPattern   = regexp.MustCompile(`<img class="slideshow-media" src="([^"]+)"`)
 	slidePlacePattern = regexp.MustCompile(`</span>\s*(\d+) of (\d+)</p>`)
-	slideFileID       = regexp.MustCompile(`/f/([^/]+)/`)
+	slideFileID       = regexp.MustCompile(`(?:^|/)f/([^/]+)/`)
 )
 
 // walkSlideshow visits every slide at base and returns the file each one
@@ -121,7 +120,7 @@ func TestAlbumSlideshowShowsWhatEachViewerMaySeeInAlbumOrder(t *testing.T) {
 
 func TestSharedSlideshowUsesTheLinkAndStripsMetadata(t *testing.T) {
 	f := newShareFixture(t)
-	code := f.makeLink(t, f.ownerS, url.Values{"days": {"7"}})
+	code := f.makeLink(t, f.ownerS, url.Values{"lifetime": {"7"}})
 	guest := f.h.newSession(t)
 	response, page := guest.get("/s/" + code + "/slideshow")
 	if response.StatusCode != http.StatusOK {
@@ -135,11 +134,16 @@ func TestSharedSlideshowUsesTheLinkAndStripsMetadata(t *testing.T) {
 	if want := idsOf(f, "owner-private", "owner-members", "guest-public"); !slices.Equal(sorted(ids), want) {
 		t.Fatalf("guest saw %v, want %v", sorted(ids), want)
 	}
+	if strings.Contains(page, code) {
+		t.Fatal("the guest slideshow repeats the token", page)
+	}
 	for _, src := range srcs {
-		if !strings.HasPrefix(src, "/s/"+code+"/f/") {
+		// Addresses are relative to /s/<code>/slideshow, so the page never
+		// repeats the token.
+		if !strings.HasPrefix(src, "f/") {
 			t.Errorf("slide %s is not served through the link", src)
 		}
-		response, data := guest.getBytes(src)
+		response, data := guest.getBytes("/s/" + code + "/" + src)
 		if response.StatusCode != http.StatusOK || bytes.Contains(data, []byte(gpsMarker)) {
 			t.Errorf("slide %s: %d, location present: %v", src, response.StatusCode, bytes.Contains(data, []byte(gpsMarker)))
 		}
@@ -384,19 +388,19 @@ func TestAlbumZipHoldsExactlyWhatEachViewerMayOpen(t *testing.T) {
 
 func TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata(t *testing.T) {
 	f := newShareFixture(t)
-	viewOnly := f.makeLink(t, f.ownerS, url.Values{"days": {"7"}})
+	viewOnly := f.makeLink(t, f.ownerS, url.Values{"lifetime": {"7"}})
 	guest := f.h.newSession(t)
 	response, body := guest.get("/s/" + viewOnly + "/download")
 	if response.StatusCode != http.StatusForbidden || !strings.Contains(body, "does not include downloading") {
 		t.Fatal("a view-only link downloaded the album", response.StatusCode)
 	}
-	if _, page := guest.get("/s/" + viewOnly); strings.Contains(page, "/download") || !strings.Contains(page, "/slideshow") {
+	if _, page := guest.get("/s/" + viewOnly + "/"); strings.Contains(page, `href="download"`) || !strings.Contains(page, `href="slideshow?play=1"`) {
 		t.Fatal("a view-only link's page offers the download, or no slideshow")
 	}
 
-	downloads := f.makeLink(t, f.ownerS, url.Values{"days": {"7"}, "allow_download": {"1"}})
-	_, page := guest.get("/s/" + downloads)
-	if !strings.Contains(page, `href="/s/`+downloads+`/download"`) {
+	downloads := f.makeLink(t, f.ownerS, url.Values{"lifetime": {"7"}, "allow_download": {"1"}})
+	_, page := guest.get("/s/" + downloads + "/")
+	if !strings.Contains(page, `href="download"`) {
 		t.Fatal("the link's page does not offer the download")
 	}
 	response, data := guest.getBytes("/s/" + downloads + "/download")
@@ -422,12 +426,8 @@ func TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata(t *testing.T) {
 	}
 
 	// Revoking the link stops the download with it.
-	links, err := f.h.store.AlbumLinks(t.Context(), f.album.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, link := range links {
-		if !link.AllowDownload {
+	for _, link := range f.links(t) {
+		if !store.AlbumLinkAllowsDownload(link) {
 			continue
 		}
 		if response, _ := f.ownerS.post(fmt.Sprintf("/a/%s/links/%d/revoke", f.album.Slug, link.ID), url.Values{}); response.StatusCode != http.StatusOK {
@@ -447,13 +447,13 @@ func TestAlbumLinkDownloadOptionIsStoredAndShown(t *testing.T) {
 	}
 	f.makeLink(t, f.ownerS, url.Values{"label": {"view"}})
 	f.makeLink(t, f.ownerS, url.Values{"label": {"zip"}, "allow_download": {"1"}})
-	links, err := f.h.store.AlbumLinks(t.Context(), f.album.ID)
-	if err != nil || len(links) != 2 {
-		t.Fatal(links, err)
+	links := f.links(t)
+	if len(links) != 2 {
+		t.Fatal(links)
 	}
 	for _, link := range links {
-		if link.AllowDownload != (link.Label == "zip") {
-			t.Errorf("link %q stored allow_download=%v", link.Label, link.AllowDownload)
+		if store.AlbumLinkAllowsDownload(link) != (link.Note == "zip") {
+			t.Errorf("link %q stored include=%v", link.Note, link.Include)
 		}
 	}
 	_, page = f.ownerS.get("/a/" + f.album.Slug)
@@ -461,7 +461,7 @@ func TestAlbumLinkDownloadOptionIsStoredAndShown(t *testing.T) {
 		t.Fatal("the list does not say which links allow downloads")
 	}
 	// A form that comes back with an error keeps the box as it was.
-	response, body := f.ownerS.post("/a/"+f.album.Slug+"/links", url.Values{"days": {"abc"}, "allow_download": {"1"}})
+	response, body := f.ownerS.post("/a/"+f.album.Slug+"/links", url.Values{"lifetime": {"abc"}, "allow_download": {"1"}})
 	if response.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, `name="allow_download" value="1" checked>`) {
 		t.Fatal("the download option was lost on an error", response.StatusCode)
 	}
@@ -674,7 +674,7 @@ func TestShareToFolkweaveMakesALinkAndOpensTheComposer(t *testing.T) {
 	if _, page := f.ownerS.get("/a/" + f.album.Slug); strings.Contains(page, "Share to Folkweave") {
 		t.Fatal("the form is offered with no Folkweave in the suite")
 	}
-	if response, _ := f.ownerS.post(path, url.Values{"days": {"7"}}); response.StatusCode != http.StatusNotFound {
+	if response, _ := f.ownerS.post(path, url.Values{"lifetime": {"7"}}); response.StatusCode != http.StatusNotFound {
 		t.Fatal("sharing to a Folkweave that is not configured", response.StatusCode)
 	}
 
@@ -686,11 +686,11 @@ func TestShareToFolkweaveMakesALinkAndOpensTheComposer(t *testing.T) {
 	if _, page := contributor.get("/a/" + f.album.Slug); strings.Contains(page, "Share to Folkweave") {
 		t.Fatal("a contributor is offered the form")
 	}
-	if response, _ := contributor.post(path, url.Values{"days": {"7"}}); response.StatusCode != http.StatusForbidden {
+	if response, _ := contributor.post(path, url.Values{"lifetime": {"7"}}); response.StatusCode != http.StatusForbidden {
 		t.Fatal("a contributor shared the album", response.StatusCode)
 	}
 
-	response, _ := f.ownerS.post(path, url.Values{"days": {"7"}, "allow_download": {"1"}, "label": {"ignored"}})
+	response, _ := f.ownerS.post(path, url.Values{"lifetime": {"7"}, "allow_download": {"1"}, "label": {"ignored"}})
 	if response.StatusCode != http.StatusSeeOther || response.Header.Get("Referrer-Policy") != "no-referrer" {
 		t.Fatal("share to Folkweave", response.StatusCode, response.Header)
 	}
@@ -706,17 +706,17 @@ func TestShareToFolkweaveMakesALinkAndOpensTheComposer(t *testing.T) {
 		t.Fatal("the shared url is not an absolute share link", target.Query().Get("url"))
 	}
 	guest := f.h.newSession(t)
-	if response, _ := guest.get(shared.Path); response.StatusCode != http.StatusOK {
+	if response, _ := guest.get(shared.Path + "/"); response.StatusCode != http.StatusOK {
 		t.Fatal("the shared link does not open", response.StatusCode)
 	}
 	if response, _ := guest.get(shared.Path + "/download"); response.StatusCode != http.StatusForbidden {
 		t.Fatal("a Folkweave link allows the download", response.StatusCode)
 	}
-	links, err := f.h.store.AlbumLinks(t.Context(), f.album.ID)
-	if err != nil || len(links) != 1 || links[0].Label != folkweaveLinkLabel || links[0].AllowDownload {
-		t.Fatal("the link is not listed as shared to Folkweave", links, err)
+	links := f.links(t)
+	if len(links) != 1 || links[0].Note != folkweaveLinkLabel || store.AlbumLinkAllowsDownload(links[0]) {
+		t.Fatal("the link is not listed as shared to Folkweave", links)
 	}
-	if days := links[0].ExpiresAt.Sub(links[0].CreatedAt); days != 7*24*time.Hour {
+	if days := links[0].Expires.Sub(links[0].Created); days != 7*24*time.Hour {
 		t.Fatal("the link does not last the chosen time", days)
 	}
 }
@@ -726,7 +726,7 @@ func TestShareToFolkweaveRefusesBadFormsAndTheCap(t *testing.T) {
 	f.h.srv.folkweaveURL = "https://example.org"
 	path := "/a/" + f.album.Slug + "/folkweave"
 	for _, days := range []string{"abc", "-1", "366", "1e3", "99999999999999999999"} {
-		response, _ := f.ownerS.post(path, url.Values{"days": {days}})
+		response, _ := f.ownerS.post(path, url.Values{"lifetime": {days}})
 		location := response.Header.Get("Location")
 		if response.StatusCode != http.StatusSeeOther || !strings.HasPrefix(location, "/a/"+f.album.Slug) {
 			t.Errorf("days=%q: %d %s", days, response.StatusCode, location)
@@ -736,21 +736,21 @@ func TestShareToFolkweaveRefusesBadFormsAndTheCap(t *testing.T) {
 			t.Errorf("days=%q: the owner is not told what is wrong", days)
 		}
 	}
-	if links, _ := f.h.store.AlbumLinks(t.Context(), f.album.ID); len(links) != 0 {
+	if links := f.links(t); len(links) != 0 {
 		t.Fatal("bad forms made links", len(links))
 	}
-	for range sharelinks.MaxActivePerAlbum {
+	for range store.MaxWorkingAlbumLinks {
 		f.makeLink(t, f.ownerS, url.Values{})
 	}
-	response, _ := f.ownerS.post(path, url.Values{"days": {"7"}})
+	response, _ := f.ownerS.post(path, url.Values{"lifetime": {"7"}})
 	if response.StatusCode != http.StatusSeeOther || !strings.HasPrefix(response.Header.Get("Location"), "/a/"+f.album.Slug) {
 		t.Fatal("the cap did not send the owner back", response.StatusCode, response.Header.Get("Location"))
 	}
-	if links, _ := f.h.store.AlbumLinks(t.Context(), f.album.ID); len(links) != sharelinks.MaxActivePerAlbum {
+	if links := f.links(t); len(links) != store.MaxWorkingAlbumLinks {
 		t.Fatal("sharing to Folkweave passed the link cap", len(links))
 	}
 	// Without the form's token the request is refused before anything is made.
-	req, err := http.NewRequest(http.MethodPost, f.h.server.URL+path, strings.NewReader("days=7"))
+	req, err := http.NewRequest(http.MethodPost, f.h.server.URL+path, strings.NewReader("lifetime=7"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/comfylib/sharelink"
+
 	"imvault/internal/models"
 	"imvault/internal/storage"
 	"imvault/internal/store"
@@ -204,7 +206,10 @@ func (s *Server) serveObject(w http.ResponseWriter, r *http.Request, file *model
 	w.Header().Set("Cache-Control", cacheControl)
 	// A share link's guest must not leave a copy in any cache: the link can
 	// expire or be revoked, and the copy would outlive it.
-	if file.TrashedAt != nil || viaShareLink(r.Context()) {
+	switch {
+	case viaShareLink(r.Context()):
+		sharelink.SetHeaders(w.Header(), guestPolicy)
+	case file.TrashedAt != nil:
 		noStore(w)
 	}
 

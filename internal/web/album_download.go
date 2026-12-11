@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/airencracken/comfylib/sharelink"
 	"github.com/airencracken/comfylib/ui"
 
 	"imvault/internal/models"
@@ -74,7 +75,7 @@ func (s *Server) handleSharedDownload(w http.ResponseWriter, r *http.Request) {
 			"This link shows the album but does not include downloading it. Ask whoever sent it if you need the files.")
 		return
 	}
-	s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy})
+	s.streamAlbumZip(w, r, album, sharedFiles(link))
 }
 
 // streamAlbumZip checks the album fits the limits, then streams it.
@@ -99,6 +100,9 @@ func (s *Server) streamAlbumZip(w http.ResponseWriter, r *http.Request, album *m
 	}
 
 	noStore(w)
+	if viaShareLink(r.Context()) {
+		sharelink.SetHeaders(w.Header(), guestPolicy)
+	}
 	header := w.Header()
 	header.Set("Content-Type", "application/zip")
 	header.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": zipArchiveName(album.Title)}))

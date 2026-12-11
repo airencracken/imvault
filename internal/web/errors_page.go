@@ -20,7 +20,13 @@ func (s *Server) problems() problem.Writer {
 		Layout: func(w http.ResponseWriter, r *http.Request, page problem.Page) error {
 			var buf strings.Builder
 			view := errorView{base: s.base(r, page.Title), Code: strconv.Itoa(page.Status), Message: page.Message}
-			if err := s.render.page(&buf, "notfound", view, preferredTimezone(r)); err != nil {
+			render := func() error { return s.render.page(&buf, "notfound", view, preferredTimezone(r)) }
+			if onGuestRoute(r.Context()) {
+				// A share link's guest gets the script-free guest layout,
+				// under the share link headers already set.
+				render = func() error { return s.render.guestPage(&buf, "notfound", view) }
+			}
+			if err := render(); err != nil {
 				return err
 			}
 			_, err := w.Write([]byte(buf.String()))

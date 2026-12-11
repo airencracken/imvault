@@ -95,6 +95,15 @@ func (r *renderer) page(w io.Writer, name string, data any, zone ...string) erro
 	return t.ExecuteTemplate(w, timezoneArg(zone), "layout", data)
 }
 
+// guestPage renders a page inside the script-free guest layout.
+func (r *renderer) guestPage(w io.Writer, name string, data any) error {
+	t, ok := r.pages[name]
+	if !ok {
+		return fmt.Errorf("web: unknown page template %q", name)
+	}
+	return t.ExecuteTemplate(w, "UTC", "guest_layout", data)
+}
+
 // partial renders a named fragment for an HTMX swap.
 func (r *renderer) partial(w io.Writer, name string, data any, zone ...string) error {
 	if !r.partials.Has(name) {

@@ -1,0 +1,23 @@
+{{define "page_notices"}}{{end}}
+{{define "content"}}
+<section class="admin-share-links">
+  <header>
+    <h1>Share links</h1>
+    <p class="muted">Members who manage an album can make links that let somebody without an account see it until
+      the link expires. A link shows its maker's own files and anything already public, never camera details or
+      location.</p>
+    {{template "admin_nav" .}}
+  </header>
+  {{if .Error}}<p class="flash err">{{.Error}}</p>{{end}}
+  <section class="panel" aria-labelledby="share-links-switch">
+    <h2 id="share-links-switch">Sharing by link</h2>
+    {{.Switch}}
+  </section>
+  <section class="panel" aria-labelledby="share-links-all">
+    <h2 id="share-links-all">Every member's links{{if .Working}} ({{.Working}} working){{end}}</h2>
+    {{if not .Enabled}}<p class="comfy-notice" role="status">Sharing by link is off, so none of these links work
+      right now. They work again, until they expire, when you turn it back on.</p>{{end}}
+    {{.List}}
+  </section>
+</section>
+{{end}}

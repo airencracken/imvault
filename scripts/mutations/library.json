@@ -474,7 +474,7 @@
   {
     "name": "a guest zip comes from the link's own files",
     "file": "internal/web/album_download.go",
-    "before": "s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID, SharedBy: &link.CreatedBy})",
+    "before": "s.streamAlbumZip(w, r, album, sharedFiles(link))",
     "after": "s.streamAlbumZip(w, r, album, store.FileQuery{AlbumID: &album.ID})",
     "package": "./internal/web",
     "run": "^TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata$"
@@ -578,7 +578,7 @@
   {
     "name": "the guest slideshow uses the link's routes",
     "file": "internal/web/album_slideshow.go",
-    "before": "return slide{Src: sharedURL(code, f.PreviewURL()),",
+    "before": "return slide{Src: guestURL(f.PreviewURL()),",
     "after": "return slide{Src: f.PreviewURL(),",
     "package": "./internal/web",
     "run": "^TestSharedSlideshowUsesTheLinkAndStripsMetadata$"
@@ -626,16 +626,16 @@
   {
     "name": "the download option is stored",
     "file": "internal/store/album_links.go",
-    "before": "albumID, createdBy, prefix, hash, label, created, expires, allowDownload)",
-    "after": "albumID, createdBy, prefix, hash, label, created, expires, true)",
+    "before": "albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, download)",
+    "after": "albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, true)",
     "package": "./internal/web",
     "run": "^TestAlbumLinkDownloadOptionIsStoredAndShown$"
   },
   {
     "name": "the download option is read from the form",
     "file": "internal/web/album_links.go",
-    "before": "AllowDownload: r.FormValue(\"allow_download\") != \"\",",
-    "after": "AllowDownload: false,",
+    "before": "form := albumLinkForm{AllowDownload: r.FormValue(\"allow_download\") != \"\"}",
+    "after": "form := albumLinkForm{AllowDownload: false}",
     "package": "./internal/web",
     "run": "^TestAlbumLinkDownloadOptionIsStoredAndShown$"
   },
@@ -710,5 +710,21 @@
     "after": "",
     "package": "./internal/db",
     "run": "^TestAlbumLinkDownloadMigrationLeavesExistingLinksViewOnly$"
+  },
+  {
+    "name": "the download option is read back",
+    "file": "internal/store/album_links.go",
+    "before": "\tif download {\n\t\tl.Include",
+    "after": "\tif false {\n\t\tl.Include",
+    "package": "./internal/web",
+    "run": "^TestSharedZipNeedsTheLinkToAllowItAndStripsMetadata$"
+  },
+  {
+    "name": "a guest link shows only its creator's files",
+    "file": "internal/web/share_guest.go",
+    "before": "return store.FileQuery{AlbumID: &link.AlbumID, SharedBy: &link.Member}",
+    "after": "return store.FileQuery{AlbumID: &link.AlbumID}",
+    "package": "./internal/web",
+    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
   }
 ]

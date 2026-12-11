@@ -586,15 +586,15 @@
   {
     "name": "share links stop when the creator is disabled",
     "file": "internal/store/album_links.go",
-    "before": "WHERE l.prefix = ? AND u.disabled = 0 AND",
-    "after": "WHERE l.prefix = ? AND",
-    "package": "./internal/web",
-    "run": "^TestShareLinkStopsWorking$"
+    "before": "WHERE a.id = ? AND u.disabled = 0 AND",
+    "after": "WHERE a.id = ? AND",
+    "package": "./internal/store",
+    "run": "^TestAlbumLinkAvailability$"
   },
   {
     "name": "share links need a creator who may still administer the album",
     "file": "internal/store/album_links.go",
-    "before": "(a.user_id = l.created_by OR u.role = ?)",
+    "before": "(a.user_id = u.id OR u.role = ?)",
     "after": "(1=1 OR u.role = ?)",
     "package": "./internal/web",
     "run": "^TestShareLinkFromADemotedAdministratorStops$"
@@ -602,16 +602,16 @@
   {
     "name": "share codes are verified against their digest",
     "file": "internal/store/album_links.go",
-    "before": "if !sharelinks.Verify(code, hash) || !link.Active(now) {",
-    "after": "if !link.Active(now) {",
+    "before": "\treturn link, nil\n}\n\n// List returns",
+    "after": "\tlink.Digest = key.Digest\n\treturn link, nil\n}\n\n// List returns",
     "package": "./internal/web",
     "run": "^TestShareLinkRejectsAdversarialInput$"
   },
   {
     "name": "revoked and expired share links stop working",
     "file": "internal/store/album_links.go",
-    "before": "if !sharelinks.Verify(code, hash) || !link.Active(now) {",
-    "after": "if !sharelinks.Verify(code, hash) {",
+    "before": "\tif revoked.Valid {\n\t\tl.Revoked",
+    "after": "\tif false {\n\t\tl.Revoked",
     "package": "./internal/web",
     "run": "^TestShareLinkStopsWorking$"
   },
@@ -650,18 +650,18 @@
   {
     "name": "share link guests leave nothing in caches",
     "file": "internal/web/handlers_files.go",
-    "before": "if file.TrashedAt != nil || viaShareLink(r.Context()) {",
-    "after": "if file.TrashedAt != nil {",
+    "before": "\tcase viaShareLink(r.Context()):\n\t\tsharelink.SetHeaders(w.Header(), guestPolicy)",
+    "after": "\tcase false:\n\t\tsharelink.SetHeaders(w.Header(), guestPolicy)",
     "package": "./internal/web",
     "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
   },
   {
     "name": "share link pages send no referrer",
-    "file": "internal/web/album_links.go",
-    "before": "w.Header().Set(\"Referrer-Policy\", \"no-referrer\")",
-    "after": "",
+    "file": "internal/web/share_guest.go",
+    "before": "\tsharelink.SetHeaders(w.Header(), guestPolicy)\n\tcode := r.PathValue(\"code\")",
+    "after": "\tcode := r.PathValue(\"code\")",
     "package": "./internal/web",
-    "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+    "run": "^TestShareLinkAddressLeadsToTheAlbumPage$"
   },
   {
     "name": "share link creation requires album administration",
@@ -673,24 +673,24 @@
   },
   {
     "name": "share link revocation stays within its album",
-    "file": "internal/store/album_links.go",
-    "before": "WHERE id = ? AND album_id = ?`, ts(at), linkID, albumID)",
-    "after": "WHERE id = ? AND ? > 0`, ts(at), linkID, albumID)",
+    "file": "internal/web/album_links.go",
+    "before": "err = s.shareLinks.RevokeOnItem(r.Context(), store.AlbumLinkItem(album.ID), id)",
+    "after": "err = s.shareLinks.Revoke(r.Context(), sharelink.Actor{Owner: true}, id)",
     "package": "./internal/web",
     "run": "^TestShareLinkPermissions$"
   },
   {
     "name": "albums cap their working share links",
     "file": "internal/store/album_links.go",
-    "before": "if active >= sharelinks.MaxActivePerAlbum {",
-    "after": "if false {",
+    "before": "\t\tcase album >= limits.PerItem:",
+    "after": "\t\tcase false:",
     "package": "./internal/web",
     "run": "^TestShareLinksAreCappedPerAlbum$"
   },
   {
     "name": "share link lifetimes are capped in the store",
     "file": "internal/store/album_links.go",
-    "before": "if expires <= created || expires > created+int64(sharelinks.MaxLifetime/time.Second) {",
+    "before": "if expires <= created || expires > created+int64(maxAlbumLinkLifetime/time.Second) {",
     "after": "if expires <= created {",
     "package": "./internal/web",
     "run": "^TestShareLinkSchemaRefusesBadRows$"
@@ -894,5 +894,197 @@
     "after": "if err = st.SetPassword(context.Background(), user.ID, string(hash)); err != nil {",
     "package": "./cmd/imvault",
     "run": "^TestCommonOwnerCommandsAndSessionRevocation$"
+  },
+  {
+    "name": "expired share links stop at their deadline",
+    "file": "internal/store/album_links.go",
+    "before": "time.Unix(expires, 0).UTC()\n",
+    "after": "time.Unix(expires+86400, 0).UTC()\n",
+    "package": "./internal/web",
+    "run": "^TestShareLinkExpiresToTheSecond$"
+  },
+  {
+    "name": "the guest album page allows no script",
+    "file": "internal/web/share_guest.go",
+    "before": "guestPolicy = mustSharePolicy(sharelink.Allowance{Directive: \"media-src\", Sources: []string{\"'self'\"}})",
+    "after": "guestPolicy = mustSharePolicy(sharelink.Allowance{Directive: \"media-src\", Sources: []string{\"'self'\"}}).MustWith(\"script-src\", \"'self'\")",
+    "package": "./internal/web",
+    "run": "^TestShareLinkPublicContract$"
+  },
+  {
+    "name": "guest pages use the script-free layout",
+    "file": "internal/web/share_guest.go",
+    "before": "s.render.guestPage(&buf, name, data)",
+    "after": "s.render.page(&buf, name, data)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkPublicContract$"
+  },
+  {
+    "name": "guest error pages use the script-free layout",
+    "file": "internal/web/errors_page.go",
+    "before": "\t\t\tif onGuestRoute(r.Context()) {",
+    "after": "\t\t\tif false {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkRoutesCarryPublicHeaders$"
+  },
+  {
+    "name": "the guest slideshow gets its own policy",
+    "file": "internal/web/share_guest.go",
+    "before": "\tsharelink.SetHeaders(w.Header(), policy)\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedSlideshowPolicy$"
+  },
+  {
+    "name": "guest pages never repeat the token",
+    "file": "internal/web/share_guest.go",
+    "before": "Original: \"f/\" + f.ID + \"/raw\", Label: label, IsVideo: f.IsVideo(),",
+    "after": "Original: \"/s/\" + link.Code + \"/f/\" + f.ID + \"/raw\", Label: label, IsVideo: f.IsVideo(),",
+    "package": "./internal/web",
+    "run": "^TestShareLinkPublicContract$"
+  },
+  {
+    "name": "a handed-out address leads to the album page",
+    "file": "internal/web/share_guest.go",
+    "before": "target := \"/s/\" + url.PathEscape(link.Code) + \"/\"",
+    "after": "target := \"/s/\" + url.PathEscape(link.Code)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkAddressLeadsToTheAlbumPage$"
+  },
+  {
+    "name": "albums allow ten working links",
+    "file": "internal/store/album_links.go",
+    "before": "PerItem: MaxWorkingAlbumLinks,",
+    "after": "PerItem: MaxWorkingAlbumLinks + 1,",
+    "package": "./internal/web",
+    "run": "^TestShareLinksAreCappedPerAlbum$"
+  },
+  {
+    "name": "album links keep the 0.32.0 scheme",
+    "file": "internal/store/album_links.go",
+    "before": "AlbumLinkScheme = sharelink.MustScheme(\"shr\")",
+    "after": "AlbumLinkScheme = sharelink.MustScheme(\"shx\")",
+    "package": "./internal/web",
+    "run": "^TestShareLinkFrom0320KeepsWorking$"
+  },
+  {
+    "name": "an album link carries only the download flag",
+    "file": "internal/store/album_links.go",
+    "before": "if part != AlbumLinkDownload || download {",
+    "after": "if part == \"\" {",
+    "package": "./internal/store",
+    "run": "^TestAlbumLinkStoreRefusesWhatAlbumsCannotHold$"
+  },
+  {
+    "name": "album ids must be plain positive numbers",
+    "file": "internal/store/album_links.go",
+    "before": "item.ID[0] == '0' || item.ID[0] == '+'",
+    "after": "item.ID == \"-\"",
+    "package": "./internal/store",
+    "run": "^TestAlbumLinkStoreRefusesWhatAlbumsCannotHold$"
+  },
+  {
+    "name": "suspending a member revokes their share links",
+    "file": "internal/store/users.go",
+    "before": "revokeMemberAlbumLinks(ctx, tx, userID, nowUnix())",
+    "after": "revokeMemberAlbumLinks(ctx, tx, 0, nowUnix())",
+    "package": "./internal/web",
+    "run": "^TestSuspendingAMemberRevokesTheirLinks$"
+  },
+  {
+    "name": "revoking a member's links leaves revoked ones as they were",
+    "file": "internal/store/album_links.go",
+    "before": "WHERE created_by = ? AND revoked_at IS NULL AND expires_at > ?`, at, member, at)",
+    "after": "WHERE created_by = ? AND ? > 0`, member, at)",
+    "package": "./internal/store",
+    "run": "^TestAlbumLinkStoreContract$"
+  },
+  {
+    "name": "the owner's switch stops every link",
+    "file": "internal/store/settings.go",
+    "before": "\t\treturn false, nil\n\t}\n\treturn enabled, nil",
+    "after": "\t\treturn false, nil\n\t}\n\treturn enabled || true, nil",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "an unreadable switch keeps links off",
+    "file": "internal/store/settings.go",
+    "before": "\t\t// Anything unreadable keeps links off rather than exposing albums.\n\t\treturn false, nil",
+    "after": "\t\treturn true, nil",
+    "package": "./internal/store",
+    "run": "^TestShareLinksSwitchIsStoredWithTheSettings$"
+  },
+  {
+    "name": "clearing settings keeps the share link switch",
+    "file": "internal/store/settings.go",
+    "before": "`DELETE FROM settings WHERE key <> ?`",
+    "after": "`DELETE FROM settings WHERE ? <> ''`",
+    "package": "./internal/store",
+    "run": "^TestShareLinksSwitchIsStoredWithTheSettings$"
+  },
+  {
+    "name": "the owner's share link page needs an administrator",
+    "file": "internal/web/server.go",
+    "before": "s.requireAdmin(s.handleAdminShareLinks))",
+    "after": "s.requireUser(s.handleAdminShareLinks))",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "the share link switch needs an administrator",
+    "file": "internal/web/server.go",
+    "before": "s.requireAdmin(s.handleAdminShareLinksSwitch))",
+    "after": "s.requireUser(s.handleAdminShareLinksSwitch))",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "revoking any member's link needs an administrator",
+    "file": "internal/web/server.go",
+    "before": "s.requireAdmin(s.handleAdminShareLinkRevoke))",
+    "after": "s.requireUser(s.handleAdminShareLinkRevoke))",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "the album panel says when sharing is off",
+    "file": "internal/web/album_links.go",
+    "before": "\t\tDisabled: !enabled,",
+    "after": "\t\tDisabled: !enabled && false,",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "share to Folkweave is hidden while sharing is off",
+    "file": "internal/web/album_folkweave.go",
+    "before": "view.Links == nil || view.Links.Disabled {",
+    "after": "view.Links == nil {",
+    "package": "./internal/web",
+    "run": "^TestOwnerManagesEveryMembersLinks$"
+  },
+  {
+    "name": "a form left open from 0.32.0 keeps its lifetime",
+    "file": "internal/web/album_links.go",
+    "before": "\t\traw = r.FormValue(\"days\")",
+    "after": "\t\traw = \"\"",
+    "package": "./internal/web",
+    "run": "^TestShareLinkFormReadsLifetimeAndTheOldDaysField$"
+  },
+  {
+    "name": "share link notes lose invisible characters",
+    "file": "internal/web/album_links.go",
+    "before": "form.Label = plaintext.Line(label, len(label)+1)",
+    "after": "form.Label = label + plaintext.Line(\"\", 1)",
+    "package": "./internal/web",
+    "run": "^TestShareLinkRejectsAdversarialInput$"
+  },
+  {
+    "name": "share link notes keep to 80 characters",
+    "file": "internal/web/album_links.go",
+    "before": "if utf8.RuneCountInString(form.Label) > store.MaxAlbumLinkLabel {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestShareLinkRejectsAdversarialInput$"
   }
 ]

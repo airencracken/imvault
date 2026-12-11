@@ -3,16 +3,12 @@
 package web
 
 import (
-	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
 
+	"github.com/airencracken/comfylib/sharelink"
 	"github.com/airencracken/comfylib/suite"
-
-	"imvault/internal/sharelinks"
-	"imvault/internal/store"
 )
 
 // folkweaveLinkLabel names the share links made for Folkweave in the owner's
@@ -53,17 +49,17 @@ func folkweaveShareURL(base, link, text string) (string, error) {
 
 // folkweaveShareView is the small form on the album page.
 type folkweaveShareView struct {
-	Days    int
-	Choices []int
+	Lifetime  int
+	Lifetimes []sharelink.Lifetime
 }
 
-// folkweaveShare offers the form when the suite has a Folkweave and the
-// viewer may make links for the album.
+// folkweaveShare offers the form when the suite has a Folkweave, the viewer
+// may make links for the album, and share links are turned on.
 func (s *Server) folkweaveShare(view *albumView) *folkweaveShareView {
-	if s.folkweaveURL == "" || view.Links == nil {
+	if s.folkweaveURL == "" || view.Links == nil || view.Links.Disabled {
 		return nil
 	}
-	return &folkweaveShareView{Days: view.Links.Days, Choices: view.Links.Choices}
+	return &folkweaveShareView{Lifetime: view.Links.Lifetime, Lifetimes: view.Links.Lifetimes}
 }
 
 // handleAlbumFolkweave makes a share link for the album and opens Folkweave's
@@ -80,16 +76,15 @@ func (s *Server) handleAlbumFolkweave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	back := "/a/" + album.Slug
-	form, lifetime, problem := readAlbumLinkForm(r)
+	form, problem := readAlbumLinkForm(r)
 	if problem != "" {
 		s.redirectFlash(w, r, back, flashError, problem)
 		return
 	}
 	form.Label, form.AllowDownload = folkweaveLinkLabel, false
-	created, full, err := s.createAlbumLink(r, album, form, lifetime)
-	if errors.Is(err, store.ErrTooManyLinks) {
-		s.redirectFlash(w, r, back, flashError,
-			fmt.Sprintf("This album already has %d working links. Revoke one under Share by link to share it to Folkweave.", sharelinks.MaxActivePerAlbum))
+	created, err := s.createAlbumLink(r, album, form)
+	if _, message, refused := albumLinkRefusal(err, true); refused {
+		s.redirectFlash(w, r, back, flashError, message)
 		return
 	}
 	if err != nil {
@@ -97,13 +92,13 @@ func (s *Server) handleAlbumFolkweave(w http.ResponseWriter, r *http.Request) {
 		s.redirectFlash(w, r, back, flashError, "The link couldn't be made. Please try again.")
 		return
 	}
-	target, err := folkweaveShareURL(s.folkweaveURL, s.absoluteURL(r, "/s/"+full), album.Title)
+	target, err := folkweaveShareURL(s.folkweaveURL, s.absoluteURL(r, "/s/"+created.Token), album.Title)
 	if err != nil {
 		s.log.Error("folkweave share: address", "error", err)
 		s.redirectFlash(w, r, back, flashError, "Folkweave's address could not be used. Ask your administrator to check the Apps setting.")
 		return
 	}
-	s.log.Info("album shared to folkweave", "actor", created.CreatedBy, "album", album.ID, "link", created.ID, "prefix", created.Prefix)
+	s.log.Info("album shared to folkweave", "actor", created.Link.Member, "album", album.ID, "link", created.Link.ID, "prefix", created.Link.Prefix)
 	noStore(w)
 	// The address holds a working link, so it must not leak in a Referer
 	// from Folkweave's page onwards either.

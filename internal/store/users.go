@@ -279,7 +279,9 @@ func (s *Store) SetUserFileLimit(ctx context.Context, userID, maxBytes int64) er
 }
 
 // SetUserDisabled enables or disables an account. A disabled account cannot
-// sign in and its API keys stop working.
+// sign in and its API keys stop working. Disabling also revokes the account's
+// working album share links in the same transaction, so they stay stopped if
+// the account is enabled again; removing an account deletes them.
 func (s *Store) SetUserDisabled(ctx context.Context, userID int64, disabled bool) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
 		if disabled {
@@ -290,6 +292,11 @@ func (s *Store) SetUserDisabled(ctx context.Context, userID int64, disabled bool
 		_, err := tx.ExecContext(ctx, `UPDATE users SET disabled = ? WHERE id = ?`, boolToInt(disabled), userID)
 		if err != nil {
 			return fmt.Errorf("set disabled: %w", err)
+		}
+		if disabled {
+			if _, err := revokeMemberAlbumLinks(ctx, tx, userID, nowUnix()); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
