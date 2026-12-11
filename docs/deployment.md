@@ -24,8 +24,8 @@ sudo useradd --system --home-dir /var/lib/imvault --shell /usr/sbin/nologin imva
 Then set up systemd or OpenRC below, and create your administrator with
 `imvault create-admin` as described in
 [provisioning an administrator](accounts.md#provisioning-an-administrator).
-`IMVAULT_ALLOW_SIGNUP=false` can stay set throughout; public registration never
-grants administrator access.
+`IMVAULT_SIGNUP_MODE` can stay at `invite-only` or `closed` throughout; public
+registration and requests to join never grant administrator access.
 
 ## systemd
 

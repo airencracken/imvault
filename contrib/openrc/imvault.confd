@@ -33,8 +33,11 @@
 # this host, as in the shipped examples:
 # IMVAULT_TRUSTED_PROXIES="127.0.0.1/32,::1/128"
 
-# IMVAULT_ALLOW_SIGNUP="false"
-# IMVAULT_INVITE_ONLY="true"
+# Who can make an account: open, requests (ask to join, an administrator
+# approves), invite-only or closed (not even invitations). Administrators can
+# override it under Instance settings. IMVAULT_ALLOW_SIGNUP and
+# IMVAULT_INVITE_ONLY are deprecated and read only when this is unset.
+# IMVAULT_SIGNUP_MODE="invite-only"
 # IMVAULT_ALLOW_ANONYMOUS_UPLOADS="false"
 # IMVAULT_ANONYMOUS_TTL="24h"
 # IMVAULT_DEFAULT_QUOTA_BYTES="5368709120"

@@ -5,7 +5,7 @@ runs with no configuration at all. Some policies can also be changed while it
 runs; see [instance settings](#instance-settings).
 
 An empty variable counts as unset unless the table says otherwise. A value
-Imvault cannot read, such as `IMVAULT_ALLOW_SIGNUP=no` or
+Imvault cannot read, such as `IMVAULT_SIGNUP_MODE=public` or
 `IMVAULT_MAX_UPLOAD_BYTES=32MB`, stops the server with an error naming the
 variable. Booleans accept `true`/`false`, `1`/`0` and `t`/`f`. Sizes are whole
 bytes. Durations are Go durations such as `90s` or `24h`, or whole seconds.
@@ -19,8 +19,9 @@ bytes. Durations are Go durations such as `90s` or `24h`, or whole seconds.
 | `IMVAULT_BASE_URL` | *(derived from request)* | Absolute prefix used when building share links; required when mail or OpenID Connect is configured |
 | `IMVAULT_NAME` | `Imvault` | Default name shown in the page title, header, and footer |
 | `IMVAULT_SOURCE_URL` | `https://github.com/airencracken/imvault` | Source link shown in the footer; set it to an empty value to hide it |
-| `IMVAULT_ALLOW_SIGNUP` | `true` | Whether new accounts can register |
-| `IMVAULT_INVITE_ONLY` | `true` | Whether registering needs an invitation code |
+| `IMVAULT_SIGNUP_MODE` | `invite-only` | Who can make an account: `open`, `requests` (ask to join, an administrator approves), `invite-only` or `closed` (not even with an invitation); see [Accounts](accounts.md#invitations) |
+| `IMVAULT_ALLOW_SIGNUP` | `true` | **Deprecated**; read only when `IMVAULT_SIGNUP_MODE` is unset. See [the old sign-up switches](#the-old-sign-up-switches) |
+| `IMVAULT_INVITE_ONLY` | `true` | **Deprecated**; read only when `IMVAULT_SIGNUP_MODE` is unset |
 | `IMVAULT_ALLOW_ANONYMOUS_UPLOADS` | `false` | Whether logged-out visitors may upload |
 | `IMVAULT_ANONYMOUS_TTL` | `24h` | How long anonymous uploads survive |
 | `IMVAULT_DEFAULT_VISIBILITY` | `members` | What a new upload is visible to: `public`, `members`, or `private` |
@@ -104,8 +105,7 @@ Administrators can change these policies at `/admin/settings`:
 
 | Setting | Variable it falls back to |
 | --- | --- |
-| Whether new accounts can register | `IMVAULT_ALLOW_SIGNUP` |
-| Whether registering needs an invitation | `IMVAULT_INVITE_ONLY` |
+| Who can join: open, requests, invite-only or closed | `IMVAULT_SIGNUP_MODE` |
 | Whether logged-out visitors may upload | `IMVAULT_ALLOW_ANONYMOUS_UPLOADS` |
 | How long anonymous uploads survive | `IMVAULT_ANONYMOUS_TTL` |
 | What a new upload is visible to | `IMVAULT_DEFAULT_VISIBILITY` |
@@ -120,16 +120,28 @@ The page also offers three one-click profiles:
 
 | Profile | Joining | Anonymous uploads | New uploads are visible to |
 | --- | --- | --- | --- |
-| **Personal** | closed | off | private |
-| **Group** | by invitation | off | members |
+| **Personal** | closed, not even with an invitation | off | private |
+| **Group** | invite-only | off | members |
 | **Public** | open | allowed, expiring | public |
 
 A profile leaves the retention window and the storage ceiling alone. Changing
 retention reaches back over files already stored, and the ceiling depends on
 the machine, not the kind of instance.
 
-An invitation **always** admits, even with registration switched off. Close the
-instance, then invite the people you want. Issue codes at `/admin/invites`.
+An invitation admits in every mode except **closed**: choose invite-only, then
+invite the people you want. Issue codes at `/admin/invites`. Closed refuses
+invitations too. In **requests** mode the limits for requests to join are set
+at `/admin/requests`; see [Accounts](accounts.md#requests-to-join).
+
+### The old sign-up switches
+
+`IMVAULT_ALLOW_SIGNUP` and `IMVAULT_INVITE_ONLY` are deprecated. While
+`IMVAULT_SIGNUP_MODE` is unset they still work, with a warning in the log at
+startup: `IMVAULT_ALLOW_SIGNUP=true` with `IMVAULT_INVITE_ONLY=false` is
+`open`, and every other combination is `invite-only`. In particular
+`IMVAULT_ALLOW_SIGNUP=false`, which used to mean "closed, but invitations still
+admit", is now `invite-only`, because `closed` refuses invitations. Settings an
+administrator stored the same way were converted on upgrade.
 
 The same page sets the site name, footer source link, welcome copy, public
 contact details and house rules, plus a favicon and mascot. Images can be PNG,

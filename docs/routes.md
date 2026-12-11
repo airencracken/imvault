@@ -16,7 +16,11 @@ multipart form). `/api/v1/...` uses bearer keys and is exempt. Routes marked
 | `GET` | `/about` | House rules, contact details and site staff |
 | `GET` `POST` | `/login` | Sign in (*rate-limited*) |
 | `GET` `POST` | `/login/2fa` | The two-factor step (*rate-limited*) |
-| `GET` `POST` | `/register` | Create an account (*rate-limited*) |
+| `GET` `POST` | `/register` | Create an account (*rate-limited*). In `requests` mode, without an `invite` parameter it redirects to `/join` |
+| `GET` `POST` | `/join` | Ask to join, in `requests` mode; `404` in the other modes. `POST` is *rate-limited* and carries join's own form token (`comfy_join_csrf`) instead of `csrf_token` |
+| `GET` | `/join/waiting` | The waiting page for a request to join, opened by its signed ticket |
+| `POST` | `/join/withdraw` | Withdraw the request on the waiting page; deletes the pending account |
+| `POST` | `/join/leave` | Forget the waiting ticket in this browser |
 | `POST` | `/logout` | Sign out |
 | `GET` `POST` | `/forgot` | Request a password reset (*rate-limited*) |
 | `GET` `POST` | `/reset/{token}` | Choose a new password (*rate-limited*) |
@@ -151,6 +155,9 @@ Administrators only.
 | `GET` | `/admin` | Overview |
 | `GET` | `/admin/metrics` | Site usage and health dashboard |
 | `GET` | `/admin/users` | Accounts and usage |
+| `GET` | `/admin/requests` | Requests to join waiting for approval, and their limits |
+| `POST` | `/admin/requests` | Approve or decline one request: `request=<id>.<nonce>` and `decision=approve` or `decline`; `409` when it is no longer waiting |
+| `POST` | `/admin/requests/limits` | Set `waiting_limit` (1 to 1000) and `hourly_limit` (1 to 60) |
 | `POST` | `/admin/users/{id}/limits` | Set storage quota and file size limit |
 | `POST` | `/admin/users/{id}/role` | Set member, moderator or administrator |
 | `POST` | `/admin/users/{id}/invites` | Allow or remove invitation access |

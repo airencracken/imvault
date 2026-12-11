@@ -11,8 +11,9 @@ data directory and database settings as the service:
 imvault create-admin --username marcus --password-prompt --email you@example.com
 ```
 
-The hidden prompt asks for the password twice. Passwords need at least eight
-characters and at most 72 bytes. Email is optional. For scripts, pass one
+The hidden prompt asks for the password twice. Passwords need at least 12
+characters and at most 72 bytes, the same rule as every password Imvault
+accepts. Email is optional. For scripts, pass one
 password line on stdin:
 
 ```bash
@@ -140,13 +141,20 @@ label, use limit and expiry. Each use admits one account. A blank use limit
 means one use; `0` means unlimited. The default expiry is seven days. Leave the
 expiry blank or enter `0` for an invitation that never expires.
 
-A valid invitation admits people even when registration is closed:
+Who can make an account is the **sign-up mode**, set with
+`IMVAULT_SIGNUP_MODE` and changed under **Admin → Settings**:
 
-| `IMVAULT_ALLOW_SIGNUP` | `IMVAULT_INVITE_ONLY` | Who can register |
+| Mode | Without an invitation | With a valid invitation |
 | --- | --- | --- |
-| `true` | `false` | Anybody |
-| `true` | `true` | Only with an invitation |
-| `false` | either | Only with an invitation |
+| `open` | Anybody registers | Registers at once |
+| `requests` | Asks to join at `/join`; an administrator approves | Registers at once, no approval |
+| `invite-only` (default) | Refused | Registers at once |
+| `closed` | Refused | **Refused**: nobody makes an account on the web |
+
+A valid invitation, from an administrator or from a member who may invite,
+always skips approval, in every mode except closed. Closed refuses invitations
+too, and signing in with a provider cannot make an account either; existing
+members sign in as usual, and `imvault create-admin` still works.
 
 A code is shown once, when you create it. If it is lost, revoke it and issue
 another; the list shows each code's prefix. Revoking takes effect at once. A
@@ -167,6 +175,39 @@ its open codes.
 
 Each account records who invited it, with a snapshot of the inviter's username,
 so administrators can trace invitations after renames or deletions.
+
+## Requests to join
+
+In `requests` mode, somebody without an invitation can ask for an account at
+`/join`: a username, a password (12 characters to 72 bytes) and an optional
+message of up to 500 characters for the administrators. `/register` without an
+invitation sends them there; the sign-in page and the home page link to it.
+
+The request makes a **pending account**. It is not a member: it has no session,
+no API key and no one-time link, appears in no member list and cannot invite
+anybody. Signing in with its password shows a waiting page instead, where the
+requester can withdraw the request. Every member page sends a waiting visitor
+there.
+
+Administrators see a count beside the **Admin** link on every page, and get an
+email for each request when mail is configured (only administrators with a
+confirmed address). **Admin → Requests** (`/admin/requests`) lists each request
+with its username, message, when it was sent and how (the form or a provider),
+with **Approve** and **Decline**:
+
+- **Approve** makes an ordinary member, who can sign in at once. The member's
+  entry under **Admin → Users** keeps the record: joined by request, the
+  message, who approved it and when.
+- **Decline** deletes the pending account; its username is free again.
+- A request nobody answers is deleted after 30 days, by the periodic cleanup.
+
+The same page sets two limits, kept with the instance settings: how many
+requests may wait at once (default 50, 1 to 1000; the form pauses when full)
+and how many requests one address may send per hour (default 5, 1 to 60).
+
+With a provider configured, an unknown identity in `requests` mode can ask to
+join too. The pending account is linked to that identity, has no password, and
+signing in with the provider shows the waiting page until it is approved.
 
 ## Signing in with a provider
 
