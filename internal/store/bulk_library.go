@@ -61,17 +61,30 @@ func (s *Store) AddFilesToAlbum(ctx context.Context, owner int64, ids []string, 
 // CreateAlbumWithFiles creates a private, owner-managed album and adds the
 // entire owned selection. Failed validation or membership writes leave no album.
 func (s *Store) CreateAlbumWithFiles(ctx context.Context, owner int64, ids []string, title string) (int, error) {
+	_, count, err := s.NewPrivateAlbum(ctx, owner, ids, title)
+	return count, err
+}
+
+// NewPrivateAlbum returns the exact album created, including when a title collides.
+func (s *Store) NewPrivateAlbum(ctx context.Context, owner int64, ids []string, title string) (*models.Album, int, error) {
 	titles, err := bulkTagValues([]string{title}, 1, 120, "album title")
 	if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
-	return s.withOwnedFiles(ctx, owner, ids, func(tx *sql.Tx, files []string) error {
-		album, err := createAlbum(ctx, tx, owner, AlbumInput{Title: titles[0]})
+	var album *models.Album
+	count, err := s.withOwnedFiles(ctx, owner, ids, func(tx *sql.Tx, files []string) error {
+		created, err := createAlbum(ctx, tx, owner, AlbumInput{Title: titles[0]})
 		if err != nil {
 			return err
 		}
+		album = created
+		album.FileCount = len(files)
 		return addFilesToAlbumTx(ctx, tx, album.ID, files)
 	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return album, count, nil
 }
 
 func addFilesToAlbumTx(ctx context.Context, tx *sql.Tx, albumID int64, files []string) error {

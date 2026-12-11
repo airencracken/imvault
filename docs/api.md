@@ -269,6 +269,20 @@ first, then the newest additions.
 is how many of those the cover leaves out. An album that belongs to another
 account returns 404, even to an administrator's key.
 
+## Moments
+
+`GET /api/v1/moments` requires Read. It returns the key owner's suggested
+photo groups, eight per page, without creating albums. Use `mode=outing`
+(the default), `day`, `trip` or `uploads`. Set `year=2025` for a camera year
+(ignored in uploads mode), `unfiled=1` to exclude files in your albums,
+and `page=2` for the next page. Use uploads mode explicitly for undated
+files. Each group's `count` includes all candidates and `picks` contains
+the suggested file IDs in chronological order.
+
+```json
+{"mode":"outing","page":1,"more":false,"moments":[{"title":"Saturday, 9 May 2026","count":2,"picks":["abc","def"]}]}
+```
+
 ## On this day
 
 `GET /api/v1/on-this-day` lists your own photos taken on today's date in
@@ -328,6 +342,7 @@ sent in both headers at once, gets `401` with `error="invalid_token"`.
 | Method | Path | Purpose | Permission |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/me` | Identify the calling key and its scopes | Read |
+| `GET` | `/api/v1/moments` | Suggested albums and highlight file IDs | Read |
 | `GET` | `/api/v1/on-this-day` | Your photos from today's date in earlier years | Read |
 | `POST` | `/api/v1/upload` | Upload one or more files | Upload |
 | `GET` | `/api/v1/files` | List and filter your uploads | Read |

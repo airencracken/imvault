@@ -17,6 +17,7 @@
   <script src="/static/js/htmx.min.js" defer></script>
   <script src="/static/comfyware/timezone.js" defer></script>
   <script src="/static/js/app.js" defer></script>
+  {{if eq .CurrentPath "/moments"}}<script src="/static/js/moments.js" defer></script>{{end}}
   {{if eq .CurrentPath "/upload"}}<script src="/static/js/upload-queue.js" defer></script>{{end}}
   <script src="/static/comfyware/suite.js"></script>
 </head>
@@ -28,7 +29,7 @@
       {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .IsAuthed}}
       <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Shared</a>
-      <a href="/gallery"{{if eq .CurrentPath "/gallery" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
+      <a href="/gallery"{{if eq .CurrentPath "/gallery" "/moments" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
       <a class="btn small primary" href="/upload"{{if eq .CurrentPath "/upload"}} aria-current="page"{{end}}>Upload</a>
       <button type="button" hidden data-comfy-jump="/gallery" data-jump-search="Search your gallery" data-jump-limit="200">Jump to</button>
       <details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
@@ -58,7 +59,7 @@
       {{if .Notice}}<p class="flash ok">{{.Notice}}</p>{{end}}
       {{if .Error}}<p class="flash err">{{.Error}}</p>{{end}}
     {{end}}
-    {{if and .IsAuthed (eq .CurrentPath "/gallery" "/favorites" "/albums" "/tags" "/duplicates" "/trash" "/recent")}}
+    {{if and .IsAuthed (eq .CurrentPath "/gallery" "/moments" "/favorites" "/albums" "/tags" "/duplicates" "/trash" "/recent")}}
       {{template "library_nav" .}}
     {{end}}
     {{template "content" .}}

@@ -11,6 +11,25 @@ tags, album memberships and sharing before using **Move to Trash**. Imvault
 already shares stored originals between identical uploads, so removing one
 copy may leave disk usage unchanged.
 
+## Moments
+
+Choose **Moments** in your gallery to find groups of two or more of your
+own photos and clips. Pick **Outings** to start a new group after a gap
+longer than three hours, **Calendar days** to split at midnight or **Trips**
+to keep consecutive days together through gaps of up to 36 hours. These
+use the camera clock. **Uploads** uses gaps of up to 30 minutes in upload
+times and includes undated files. The first visit shows upload batches if
+no camera dates group together. **Outside my albums** filters out files
+you already placed in one of your own albums.
+
+Each group suggests up to eight highlights across the sequence, plus
+additional favorites. Within each group, exact copies and stack members
+get one pick, with favorites, stack covers and larger images preferred.
+Open **Review all** to change the selection. Each group holds at most
+500 files so you can select the whole group. Name the album and choose
+**Create private album**. The files keep their own sharing settings.
+Open **Play slideshow** on the new album to watch it.
+
 ## Photo stacks
 
 From **Duplicates**, open **Photo stacks and similar photos**. **Find similar photos** compares thumbnails from your latest 96 unstacked still uploads. Review the suggestions side by side, use the shared zoom control, then select the photos and cover you want in the stack. Open each photo to use the usual tags, albums, or Trash controls. Unstacking only removes the grouping.

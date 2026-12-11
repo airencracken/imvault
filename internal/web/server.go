@@ -243,6 +243,8 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /verify/{token}", s.handleVerifyEmail)
 
 	// Library
+	mux.HandleFunc("GET /moments", s.requireUser(s.showMoments))
+	mux.HandleFunc("POST /moments", s.requireUser(s.keepMoment))
 	mux.HandleFunc("GET /gallery", s.requireUser(s.handleGallery))
 	mux.HandleFunc("POST /gallery/tags", s.requireUser(s.handleBulkTags))
 	mux.HandleFunc("POST /gallery/{action}", s.requireUser(s.handleBulkLibrary))
@@ -413,6 +415,7 @@ func (s *Server) apiRoutes() *apiscope.Router {
 	const read, upload, write = apikeys.ScopeRead, apikeys.ScopeUpload, apikeys.ScopeWrite
 
 	api.HandleFunc("GET /api/v1/me", read, s.apiMe)
+	api.HandleFunc("GET /api/v1/moments", read, s.apiMoments)
 	api.HandleFunc("GET /api/v1/on-this-day", read, s.apiOnThisDay)
 
 	api.HandleFunc("POST /api/v1/upload", upload, s.rateLimitUploads(s.apiUpload))

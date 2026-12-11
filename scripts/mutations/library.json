@@ -726,5 +726,29 @@
     "after": "return store.FileQuery{AlbumID: &link.AlbumID}",
     "package": "./internal/web",
     "run": "^TestShareLinkShowsOnlyWhatItsCreatorMayShare$"
+  },
+  {
+    "name": "moment picks honor stack covers",
+    "file": "internal/store/moments.go",
+    "before": "if p.cover {",
+    "after": "if false {",
+    "package": "./internal/store",
+    "run": "^TestMomentHighlights$"
+  },
+  {
+    "name": "three hours is part of the same outing",
+    "file": "internal/store/moments.go",
+    "before": "> 3*time.Hour",
+    "after": ">= 3*time.Hour",
+    "package": "./internal/store",
+    "run": "^TestMomentBoundaries$"
+  },
+  {
+    "name": "moment suggestions stay in the owner library",
+    "file": "internal/store/moments.go",
+    "before": "WHERE f.user_id=? AND",
+    "after": "WHERE f.user_id>=? AND",
+    "package": "./internal/web",
+    "run": "^TestMomentsRoutesAndAlbum$"
   }
 ]

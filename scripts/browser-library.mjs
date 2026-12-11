@@ -179,6 +179,21 @@ export async function checkLibrary(page, base, photoID) {
   for (const enabled of [true, false]) {
     await page.send('Emulation.setScriptExecutionDisabled', {value: !enabled});
     try {
+      await page.goto(base + '/moments?mode=uploads');
+      assert.ok(await page.evaluate(`return document.querySelectorAll('[data-moment] input[name=files]:checked').length >= 1`));
+      await page.evaluate(`document.querySelector('[data-moment] details').open=true`);
+      await page.send('Emulation.setDeviceMetricsOverride', {width:320,height:900,deviceScaleFactor:1,mobile:false});
+      assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth`),true,'Moments at 320px');
+      if (enabled) {
+        assert.equal(await page.evaluate(`
+          const form=document.querySelector('[data-moment]');
+          form.querySelector('button[value=none]').click();
+          if (!form.querySelector('button[type=submit]').disabled) return false;
+          form.querySelector('button[value=suggested]').click();
+          return !form.querySelector('button[type=submit]').disabled && !!form.querySelector('.moment-preview img');
+        `),true,'restore highlights');
+      }
+      await page.send('Emulation.clearDeviceMetricsOverride');
       await page.goto(base + '/gallery?sort=taken&year=unknown');
       if (enabled) {
         await page.waitFor(`!document.querySelector('#bulk-toggle').hidden`);

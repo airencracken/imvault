@@ -931,3 +931,20 @@ video.slideshow-media { inline-size: 100%; block-size: 100%; }
   .slideshow-progress { display: none; }
 }
 .album-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: 0 1rem; }
+.moment-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1rem; align-items: start; margin-block: 1.2rem; }
+.moment-list .panel { margin: 0; min-width: 0; }
+.moment-list h2 { margin: 0 0 .3rem; }
+.moment-list summary { cursor: pointer; color: var(--accent); }
+.moment-preview { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: .3rem; border-radius: var(--radius); overflow: hidden; height: clamp(8rem,18vw,14rem); background: var(--bg-media); }
+.moment-preview img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; }
+.moment-preview:has(:nth-child(3)) { grid-template-rows: repeat(2,minmax(0,1fr)); }
+.moment-preview:has(:nth-child(3)) img:first-child { grid-row: span 2; grid-column: span 2; }
+.moment-preview:has(:nth-child(4)) img:last-child { grid-row: span 2; }
+.moment-picks { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,8rem),1fr)); gap: .8rem; max-height: 55vh; overflow: auto; padding: .25rem; }
+.moment-picks img { width: 100%; aspect-ratio: 1; display: block; object-fit: contain; border-radius: 6px; background: var(--bg-media); }
+.moment-picks label:has(:checked) img { outline: 3px solid var(--accent); outline-offset: -3px; }
+.moment-picks label { cursor: pointer; }
+.moment-picks a { font-size: .8rem; overflow-wrap: anywhere; }
+.moment-keep { display: flex; align-items: end; flex-wrap: wrap; gap: .7rem; }
+.moment-keep label { flex: 1 1 10rem; min-width: 0; }
+[data-moment-actions] { margin-block: .6rem; }

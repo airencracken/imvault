@@ -1,0 +1,37 @@
+{{define "content"}}
+<header class="page-head"><h1>Moments</h1></header>
+<p>Turn an outing or a trip into an album. Imvault picks highlights across each group, prioritizing favorites and choosing one file per stack or set of identical copies.</p>
+<form class="library-filters stack" method="get" action="/moments">
+  <div class="library-controls">
+    <label>Group by<select name="mode">
+      <option value="outing" {{if eq .Options.Mode "outing"}}selected{{end}}>Outings · gaps up to 3 hours</option>
+      <option value="day" {{if eq .Options.Mode "day"}}selected{{end}}>Calendar days</option>
+      <option value="trip" {{if eq .Options.Mode "trip"}}selected{{end}}>Trips · gaps up to 36 hours</option>
+      <option value="uploads" {{if eq .Options.Mode "uploads"}}selected{{end}}>Uploads · gaps up to 30 minutes</option>
+    </select></label>
+    <label>Year taken<select name="year"><option value="">All years</option>{{range .Years}}<option value="{{.}}" {{if eq $.Options.Year .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <label class="row"><input type="checkbox" name="unfiled" value="1" {{if .Options.Unfiled}}checked{{end}}> Outside my albums</label>
+    <button type="submit" class="btn">Find moments</button>
+  </div>
+</form>
+<p class="muted">{{if .Fallback}}No camera dates grouped together. Showing upload batches instead. {{end}}{{if eq .Options.Mode "uploads"}}Uses upload times in your time zone, including undated files from any year.{{else}}Uses the times recorded by your camera. <a href="/moments?mode=uploads">Group by upload time instead</a>.{{end}}</p>
+<div class="moment-list">
+{{range .Groups}}
+<form class="panel stack" method="post" action="/moments" data-moment>
+  <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+  <div><h2>{{.Title}}</h2><span class="muted">{{.Span}} · {{len .Photos}} files · <span role="status" data-picked>{{len .Highlights}} selected</span></span></div>
+  <div class="moment-preview">{{range $i,$p:=.Highlights}}{{if lt $i 4}}<img loading="lazy" src="{{$p.Thumb}}" alt="{{$p.Name}}">{{end}}{{end}}</div>
+  <details>
+    <summary>Review all {{len .Photos}} files</summary>
+    <div hidden data-moment-actions><button type="button" class="btn small" value="suggested">Suggested</button> <button type="button" class="btn small" value="all">All</button> <button type="button" class="btn small" value="favorites">Favorites</button> <button type="button" class="btn small" value="none">Clear</button></div>
+    <div class="moment-picks">{{range .Photos}}
+      <div><label><img loading="lazy" src="{{.Thumb}}" alt="{{.Name}}"><input type="checkbox" name="files" value="{{.ID}}" {{if .Pick}}checked{{end}} {{if .Favorite}}data-favorite{{end}}> {{.When.Format "15:04"}}{{if .Favorite}} · Favorite{{end}}</label>
+      <a href="/f/{{.ID}}" target="_blank" rel="noopener">{{.Name}}</a></div>
+    {{end}}</div>
+  </details>
+  <div class="moment-keep"><label>Album title<input name="title" required maxlength="120" value="{{.Title}}"></label><button class="btn primary" type="submit">Create private album</button></div>
+</form>
+{{else}}<p class="empty">No groups of two or more files here. Try a longer gap or include files already in albums.</p>{{end}}
+</div>
+<nav class="row" aria-label="Moment pages">{{if .Prev}}<a href="{{.Prev}}">Newer moments</a>{{end}}{{if .Next}}<a href="{{.Next}}">Older moments</a>{{end}}</nav>
+{{end}}

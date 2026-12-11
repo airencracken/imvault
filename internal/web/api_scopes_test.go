@@ -92,7 +92,7 @@ func TestEveryAPIRouteDeclaresAScope(t *testing.T) {
 func TestAPIRouteScopes(t *testing.T) {
 	h := newHarness(t)
 	want := map[string]string{
-		"GET /api/v1/me": "read", "GET /api/v1/on-this-day": "read",
+		"GET /api/v1/me": "read", "GET /api/v1/on-this-day": "read", "GET /api/v1/moments": "read",
 		"POST /api/v1/upload": "upload",
 		"GET /api/v1/files":   "read", "GET /api/v1/files/{id}": "read",
 		"PATCH /api/v1/files/{id}": "write", "DELETE /api/v1/files/{id}": "write",
