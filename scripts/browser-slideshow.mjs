@@ -83,7 +83,7 @@ async function cspViolations(page) {
 
 async function checkSlideshowPages(page, base, album, path) {
   await page.goto(base + album);
-  assert.ok(await page.evaluate(`return !!document.querySelector('.album-folkweave form[action="${album}/folkweave"] select[name="days"]');`),
+  assert.ok(await page.evaluate(`return !!document.querySelector('.album-folkweave form[action="${album}/folkweave"] select[name="lifetime"]');`),
     'The owner should be offered Share to Folkweave when the suite has a Folkweave');
   assert.ok(await page.evaluate(`
     return !!document.querySelector('a[href="${path}?play=1"]') && !!document.querySelector('a[href="${album}/download"]');

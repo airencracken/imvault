@@ -25,6 +25,7 @@ import { checkPhotoRotation } from "./browser-rotation.mjs";
 import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkUploadQueue } from "./browser-library.mjs";
 import { checkAlbumLayout, checkSharedAlbumCard } from "./browser-albums.mjs";
 import { checkAlbumSlideshow } from "./browser-slideshow.mjs";
+import { checkShareLinks } from "./browser-sharelinks.mjs";
 import { checkVersionDisplay } from "./browser-version.mjs";
 import { checkAvatars } from "./browser-avatars.mjs";
 import { checkProfiles } from "./browser-profiles.mjs";
@@ -735,6 +736,9 @@ async function main() {
 
     await checkAlbumSlideshow(page, base, "browser-shared");
     record("the slideshow plays, pauses, steps and fits in both themes, with and without JavaScript, under the CSP", true);
+
+    await checkShareLinks(page, base, "browser-shared");
+    record("a share link is made, copied, opened and played without an account, and revoked; the owner turns links off and on", true);
 
     await page.goto(`${base}/albums`);
     record("a shared album is badged as shared", await page.evaluate(`
