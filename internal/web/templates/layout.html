@@ -35,6 +35,7 @@
         <p class="comfy-menu-label">Signed in as {{.User.Username}}</p>
         <a href="/settings/account"{{if eq .CurrentPath "/settings/account"}} aria-current="page"{{end}}>Your account</a>
         <a href="/settings/2fa"{{if eq .CurrentPath "/settings/2fa"}} aria-current="page"{{end}}>Security settings</a>
+        <a href="/share-links"{{if eq .CurrentPath "/share-links"}} aria-current="page"{{end}}>Your share links</a>
         {{if and .User.CanInvite (not .IsAdmin)}}<a href="/invites"{{if eq .CurrentPath "/invites"}} aria-current="page"{{end}}>Invitations</a>{{end}}
         {{if .IsAdmin}}<a href="/admin"{{if eq .CurrentPath "/admin"}} aria-current="page"{{end}}>Admin</a>{{else if .CanModerate}}<a href="/admin/files"{{if eq .CurrentPath "/admin/files"}} aria-current="page"{{end}}>Moderate</a>{{end}}
         {{template "theme_picker"}}

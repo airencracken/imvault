@@ -1094,5 +1094,85 @@
     "after": "\tif _, err := revokeMemberAlbumLinks(ctx, tx, 0, nowUnix()); err != nil {\n\t\treturn err\n\t}\n\tif _, err := tx.ExecContext(ctx, `DELETE FROM api_keys",
     "package": "./internal/store",
     "run": "^TestResetsRevokeShareLinksAndChangesKeepThem$"
+  },
+  {
+    "name": "revoke all needs the ticked box",
+    "file": "internal/web/member_share_links.go",
+    "before": "\tif err := sharelink.ParseRevokeAll(r.PostForm); err != nil {",
+    "after": "\tif err := sharelink.ParseRevokeAll(r.PostForm); err != nil && false {",
+    "package": "./internal/web",
+    "run": "^TestMemberRevokeAllFlow$"
+  },
+  {
+    "name": "revoke all stops only the signed-in member's links",
+    "file": "internal/web/member_share_links.go",
+    "before": "n, err := s.shareLinks.RevokeAllMine(r.Context(), sharelink.Actor{Member: user.ID})",
+    "after": "n, err := s.shareLinks.RevokeMember(r.Context(), user.ID%2+1)",
+    "package": "./internal/web",
+    "run": "^TestMemberRevokeAllContract$"
+  },
+  {
+    "name": "a member's revoke reaches only their own links",
+    "file": "internal/web/member_share_links.go",
+    "before": "err = s.shareLinks.Revoke(r.Context(), sharelink.Actor{Member: user.ID}, id)",
+    "after": "err = s.shareLinks.Revoke(r.Context(), sharelink.Actor{Member: user.ID, Owner: true}, id)",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinkRevoke$"
+  },
+  {
+    "name": "the member's page lists only their own links",
+    "file": "internal/web/member_share_links.go",
+    "before": "links, err := s.shareLinks.List(ctx, actor, sharelink.Filter{Limit: memberShareLinkHistory})",
+    "after": "links, err := s.shareLinks.List(ctx, sharelink.Actor{Member: user.ID, Owner: true}, sharelink.Filter{Limit: memberShareLinkHistory})",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinksPage$"
+  },
+  {
+    "name": "the member's page names only albums they administer",
+    "file": "internal/web/member_share_links.go",
+    "before": "album != nil && canAdministerAlbum(user, album) {",
+    "after": "album != nil {",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinksHideAlbumsTheyNoLongerAdminister$"
+  },
+  {
+    "name": "revoke all shows only while a link works",
+    "file": "internal/web/member_share_links.go",
+    "before": "\t\t\tWorking: working, Notice: view.Notice, Error: view.Error},",
+    "after": "\t\t\tWorking: working + 1, Notice: view.Notice, Error: view.Error},",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinksPage$"
+  },
+  {
+    "name": "the member's page says when sharing is off",
+    "file": "internal/web/member_share_links.go",
+    "before": "\t\tEnabled: enabled,\n\t\tDisabled:",
+    "after": "\t\tEnabled: enabled || true,\n\t\tDisabled:",
+    "package": "./internal/web",
+    "run": "^TestMemberRevokeAllFlow$"
+  },
+  {
+    "name": "revoke all reports how many links stopped",
+    "file": "internal/web/member_share_links.go",
+    "before": "flashNotice, sharelink.RevokedNotice(n))",
+    "after": "flashNotice, sharelink.RevokedNotice(n-n))",
+    "package": "./internal/web",
+    "run": "^TestMemberRevokeAllFlow$"
+  },
+  {
+    "name": "the account menu leads to your share links",
+    "file": "internal/web/templates/layout.html",
+    "before": "        <a href=\"/share-links\"{{if eq .CurrentPath \"/share-links\"}} aria-current=\"page\"{{end}}>Your share links</a>\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinksPage$"
+  },
+  {
+    "name": "the album panel leads to all your share links",
+    "file": "internal/web/templates/partials/album_links_panel.html",
+    "before": "  <p><a class=\"album-links-all\" href=\"/share-links\">All your share links</a></p>\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinksPage$"
   }
 ]

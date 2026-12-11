@@ -738,7 +738,7 @@ async function main() {
     record("the slideshow plays, pauses, steps and fits in both themes, with and without JavaScript, under the CSP", true);
 
     await checkShareLinks(page, base, "browser-shared");
-    record("a share link is made, copied, opened and played without an account, and revoked; the owner turns links off and on", true);
+    record("a share link is made, copied, opened and played without an account, and revoked; the owner turns links off and on; a member revokes all their links from Your share links", true);
 
     await page.goto(`${base}/albums`);
     record("a shared album is badged as shared", await page.evaluate(`

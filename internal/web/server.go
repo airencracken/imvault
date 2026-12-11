@@ -280,6 +280,9 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /a/{slug}/cover", s.requireUser(s.handleAlbumCover))
 	mux.HandleFunc("POST /a/{slug}/links", s.requireUser(s.handleAlbumLinkCreate))
 	mux.HandleFunc("POST /a/{slug}/links/{id}/revoke", s.requireUser(s.handleAlbumLinkRevoke))
+	mux.HandleFunc("GET /share-links", s.requireUser(s.handleMemberShareLinks))
+	mux.HandleFunc("POST /share-links/revoke-all", s.requireUser(s.handleMemberShareLinksRevokeAll))
+	mux.HandleFunc("POST /share-links/{id}/revoke", s.requireUser(s.handleMemberShareLinkRevoke))
 	// Share links: an album for somebody without an account, until it expires.
 	mux.HandleFunc("GET /s/{code}", s.handleSharedAlbumAddress)
 	mux.HandleFunc("GET /s/{code}/{$}", s.handleSharedAlbum)

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 // Album share links in a real browser: the owner makes one and copies it, a
 // visitor without an account opens it and plays its slideshow, the owner
 // revokes it, and the administrator turns links off for the instance and on
-// again. The page must be signed in as an administrator who manages the
+// again, and the member stops all their links from Your share links. The
+// page must be signed in as an administrator who manages the
 // album, with at least one photo in it.
 
 const unavailable = 'This link has expired or is no longer available';
@@ -55,6 +56,7 @@ export async function checkShareLinks(page, base, slug) {
   try {
     await checkCreateCopyVisitRevoke(page, base, album);
     await checkOwnerSwitch(page, base, album);
+    await checkMemberPage(page, base, album);
   } finally {
     await page.send('Page.removeScriptToEvaluateOnNewDocument', {identifier});
   }
@@ -182,4 +184,67 @@ async function checkOwnerSwitch(page, base, album) {
     10000, 'the owner revoking a link');
   const revoked = await visitorStatus(page, link);
   assert.equal(revoked.status, 404, 'A link the owner revoked should stop working');
+}
+
+// checkMemberPage opens Your share links from the account menu and revokes
+// every working link through the confirmation box.
+async function checkMemberPage(page, base, album) {
+  const first = await makeLink(page, base, album, 'revoke-all one', '7');
+  const second = await makeLink(page, base, album, 'revoke-all two', '1');
+  assert.ok(await page.evaluate(`return !!document.querySelector('#share-links a.album-links-all[href="/share-links"]');`),
+    'The album panel should lead to all your share links');
+
+  await page.evaluate(`
+    const menu = document.querySelector('details.comfy-account');
+    menu.open = true;
+    setTimeout(() => [...menu.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Your share links').click(), 0);
+  `);
+  await page.waitFor(`location.pathname === '/share-links' && document.querySelector('h1')?.textContent === 'Your share links'`,
+    10000, 'Your share links from the account menu');
+  const listed = await page.evaluate(`
+    const rows = [...document.querySelectorAll('.comfy-share-link')];
+    return {
+      both: ['revoke-all one', 'revoke-all two'].every((note) => rows.some((r) => r.dataset.status === 'working' && r.textContent.includes(note))),
+      current: document.querySelector('details.comfy-account a[href="/share-links"]').getAttribute('aria-current'),
+      summary: document.querySelector('.comfy-share-revoke-all-confirm summary')?.textContent,
+      open: document.querySelector('.comfy-share-revoke-all-confirm').open,
+      violations: window.__cspViolations,
+    };
+  `);
+  assert.ok(listed.both, 'Both new links should be listed as working');
+  assert.equal(listed.current, 'page');
+  assert.equal(listed.summary, 'Revoke all my links…');
+  assert.equal(listed.open, false, 'The revoke-all form should start closed');
+  assert.deepEqual(listed.violations, [], 'Your share links broke its policy');
+
+  // Without the box ticked the browser does not send the form.
+  const blocked = await page.evaluate(`
+    const details = document.querySelector('.comfy-share-revoke-all-confirm');
+    details.querySelector('summary').click();
+    const form = details.querySelector('form');
+    form.querySelector('button[type="submit"]').click();
+    await new Promise((done) => setTimeout(done, 300));
+    return {open: details.open, valid: form.checkValidity(), path: location.pathname + location.search};
+  `);
+  assert.ok(blocked.open && !blocked.valid && blocked.path === '/share-links', 'An unticked box should keep the form from posting');
+  assert.equal((await visitorStatus(page, first)).status, 200, 'Nothing should be revoked before the box is ticked');
+
+  await page.evaluate(`
+    const form = document.querySelector('.comfy-share-revoke-all-form');
+    form.querySelector('input[name="confirm"]').checked = true;
+    setTimeout(() => form.querySelector('button[type="submit"]').click(), 0);
+  `);
+  await page.waitFor(`/^Revoked \\d+ links?\\./.test(document.querySelector('.comfy-share-revoke-all [role="status"]')?.textContent || '')`,
+    10000, 'the revoke-all notice');
+  const after = await page.evaluate(`
+    return {
+      working: [...document.querySelectorAll('.comfy-share-link')].filter((r) => r.dataset.status === 'working').length,
+      form: !!document.querySelector('.comfy-share-revoke-all-form'),
+    };
+  `);
+  assert.deepEqual(after, {working: 0, form: false}, 'No link should be left working, and no form offered');
+  for (const link of [first, second]) {
+    const status = await visitorStatus(page, link);
+    assert.ok(status.status === 404 && status.unavailable, 'A link revoked with all the others should show the neutral page');
+  }
 }
