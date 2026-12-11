@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/password"
 	"net/http"
 	"net/url"
@@ -76,23 +77,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.renderPage(w, r, http.StatusUnauthorized, "login", view)
 	}
 
-	// A password past bcrypt's limit can never match; refuse it before
-	// hashing, the same way as a wrong one.
-	if !password.Fits(pw) {
-		fail()
-		return
-	}
-
-	user, err := s.store.UserByUsername(r.Context(), username)
-	if err != nil {
-		if !errors.Is(err, store.ErrNotFound) {
-			s.log.Error("login: lookup user", "error", err)
+	user, err := s.passwordAccount(r.Context(), username, pw)
+	if errors.Is(err, join.ErrPending) {
+		// The password was right, but the account is a request to join that
+		// nobody has answered: it gets the waiting page, never a session.
+		// A request that has expired fails like a wrong password.
+		if s.joinPages(r).SignedIn(w, r, user.ID) == nil {
+			return
 		}
 		fail()
 		return
 	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(pw)); err != nil {
+	if err != nil {
 		fail()
 		return
 	}
@@ -134,6 +130,36 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/gallery", http.StatusSeeOther)
 }
 
+// errBadCredentials is every failed password check: an unknown username, a
+// wrong password, or one past bcrypt's limit.
+var errBadCredentials = errors.New("incorrect username or password")
+
+// passwordAccount checks a username and password. It returns the account
+// and nil for a member, the account and join.ErrPending for a request to
+// join whose password is right, and errBadCredentials otherwise. Whether an
+// account is pending is only revealed to somebody who knows its password.
+func (s *Server) passwordAccount(ctx context.Context, username, pw string) (*models.User, error) {
+	// A password past bcrypt's limit can never match; refuse it before
+	// hashing, the same way as a wrong one.
+	if !password.Fits(pw) {
+		return nil, errBadCredentials
+	}
+	user, err := s.store.UserByUsername(ctx, username)
+	if err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			s.log.Error("login: lookup user", "error", err)
+		}
+		return nil, errBadCredentials
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(pw)); err != nil {
+		return nil, errBadCredentials
+	}
+	if user.Pending {
+		return user, join.ErrPending
+	}
+	return user, nil
+}
+
 // admission is the outcome of checking whether a registration may proceed.
 type admission struct {
 	// Invite is the row to consume, or nil when none is needed.
@@ -142,26 +168,36 @@ type admission struct {
 	Refusal string
 }
 
+// Refusals a registration can meet before any invitation is looked at.
+const (
+	refusalInviteOnly = "This instance is by invitation. Enter the code you were given."
+	refusalAskToJoin  = "This instance takes requests to join. Ask to join, or enter the invitation you were given."
+	refusalClosed     = "This instance is not taking new accounts, not even with an invitation."
+)
+
 // admit decides whether a registration may go ahead, and against which
 // invitation.
 //
-// An invitation always admits, whatever the general policy says. It is a
-// deliberate grant by an administrator, which is what makes "close signup, then
-// invite the people you want" work: a closed instance is not an unreachable
-// one, and without this the only way to add somebody to a closed instance was
-// to edit the database by hand.
+// A valid invitation admits in every sign-up mode but closed, and skips
+// approval in requests mode: it is a deliberate grant by an administrator or
+// a member they trusted with invitations. Closed means closed: nobody makes
+// an account on the web, and the code is not even looked up.
 func (s *Server) admit(ctx context.Context, code string) admission {
-	policy := s.policy()
+	mode := s.signupMode()
 	code = strings.TrimSpace(code)
 
+	if !mode.AdmitsInvitations() {
+		return admission{Refusal: refusalClosed}
+	}
 	if code == "" {
-		if policy.AllowSignup && !policy.InviteOnly {
+		switch mode {
+		case join.ModeOpen:
 			return admission{}
+		case join.ModeRequests:
+			return admission{Refusal: refusalAskToJoin}
+		default:
+			return admission{Refusal: refusalInviteOnly}
 		}
-		if policy.InviteOnly {
-			return admission{Refusal: "This instance is by invitation. Enter the code you were given."}
-		}
-		return admission{Refusal: "Registration is disabled on this instance."}
 	}
 
 	// Every refusal reads the same. Telling a stranger whether a code is
@@ -204,17 +240,28 @@ func (s *Server) handleRegisterPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	policy := s.policy()
-
-	// The page is shown even when registration is closed, because an invitation
-	// still admits and that is where it is entered.
-	view := authView{
-		base:           s.base(r, "Create account"),
-		Invite:         strings.TrimSpace(r.URL.Query().Get("invite")),
-		InviteOnly:     policy.InviteOnly,
-		RegisterClosed: !policy.AllowSignup,
+	invite := strings.TrimSpace(r.URL.Query().Get("invite"))
+	mode := s.signupMode()
+	// Somebody without an invitation asks to join instead. "Have an
+	// invitation?" links here with an empty invite parameter, which shows
+	// the form to type one into.
+	if mode == join.ModeRequests && !r.URL.Query().Has("invite") {
+		http.Redirect(w, r, joinPrefix, http.StatusSeeOther)
+		return
 	}
-	s.renderPage(w, r, http.StatusOK, "register", view)
+
+	// The page is shown in invite-only mode because that is where an
+	// invitation is entered, and in closed mode to say so.
+	status := http.StatusOK
+	if mode == join.ModeClosed {
+		status = http.StatusForbidden
+	}
+	view := authView{
+		base:   s.base(r, "Create account"),
+		Invite: invite,
+	}
+	view.setMode(mode)
+	s.renderPage(w, r, status, "register", view)
 }
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
@@ -227,23 +274,26 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
 	password := r.FormValue("password")
 
-	view := authView{
-		base:           s.base(r, "Create account"),
-		Username:       username,
-		Email:          email,
-		Invite:         strings.TrimSpace(r.FormValue("invite")),
-		InviteOnly:     s.policy().InviteOnly,
-		RegisterClosed: !s.policy().AllowSignup,
+	invite := strings.TrimSpace(r.FormValue("invite"))
+	mode := s.signupMode()
+	if mode == join.ModeRequests && !r.PostForm.Has("invite") {
+		http.Redirect(w, r, joinPrefix, http.StatusSeeOther)
+		return
 	}
+	view := authView{
+		base:     s.base(r, "Create account"),
+		Username: username,
+		Email:    email,
+		Invite:   invite,
+	}
+	view.setMode(mode)
 	renderErr := func(status int, message string) {
 		view.Error = message
 		s.renderPage(w, r, status, "register", view)
 	}
 
 	// Whether this attempt may proceed at all, and against which invitation.
-	// An invitation always admits, so this replaces the old plain check on the
-	// signup switch.
-	decision := s.admit(r.Context(), r.FormValue("invite"))
+	decision := s.admit(r.Context(), invite)
 	if decision.Refusal != "" {
 		renderErr(http.StatusForbidden, decision.Refusal)
 		return

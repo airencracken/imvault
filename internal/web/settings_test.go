@@ -3,6 +3,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"net/url"
 	"strings"
@@ -15,7 +16,7 @@ import (
 
 func TestInstanceSettingsOverrideTheEnvironment(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.AllowSignup = true
+		cfg.SignupMode = join.ModeOpen
 		cfg.AllowAnonymousUploads = true
 		cfg.AnonymousTTL = 24 * time.Hour
 	})
@@ -23,14 +24,14 @@ func TestInstanceSettingsOverrideTheEnvironment(t *testing.T) {
 
 	// Before anything is stored, the configuration is in charge.
 	policy := h.srv.policy()
-	if !policy.AllowSignup || !policy.AllowAnonymousUploads || policy.AnonymousTTL != 24*time.Hour {
+	if !(policy.SignupMode == join.ModeOpen) || !policy.AllowAnonymousUploads || policy.AnonymousTTL != 24*time.Hour {
 		t.Fatalf("the policy does not match the configuration: %+v", policy)
 	}
 
 	resp, _ := h.postForm("/admin/settings", url.Values{
 		"csrf_token":              {h.csrf()},
 		"anonymous_ttl":           {"6h"},
-		"allow_signup":            {"0"},
+		"signup_mode":             {"invite-only"},
 		"allow_anonymous_uploads": {"0"},
 	})
 	if resp.StatusCode != http.StatusSeeOther {
@@ -38,7 +39,7 @@ func TestInstanceSettingsOverrideTheEnvironment(t *testing.T) {
 	}
 
 	policy = h.srv.policy()
-	if policy.AllowSignup {
+	if policy.SignupMode == join.ModeOpen {
 		t.Error("signup is still open")
 	}
 	if policy.AllowAnonymousUploads {
@@ -51,21 +52,21 @@ func TestInstanceSettingsOverrideTheEnvironment(t *testing.T) {
 	// And the stored values survive a restart, which is what makes them
 	// settings rather than a cache.
 	reloaded, _, err := h.store.LoadSettings(t.Context(), models.Settings{
-		AllowSignup:           true,
+		SignupMode:            join.ModeOpen,
 		AllowAnonymousUploads: true,
 		AnonymousTTL:          24 * time.Hour,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reloaded.AllowSignup || reloaded.AllowAnonymousUploads || reloaded.AnonymousTTL != 6*time.Hour {
+	if (reloaded.SignupMode == join.ModeOpen) || reloaded.AllowAnonymousUploads || reloaded.AnonymousTTL != 6*time.Hour {
 		t.Errorf("stored settings did not survive a reload: %+v", reloaded)
 	}
 }
 
 func TestConfiguredAdmissionAndStorageLimitsApply(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.InviteOnly = true
+		cfg.SignupMode = join.ModeInviteOnly
 		cfg.MaxTotalBytes = 1
 	})
 	h.provisionAdmin("boss")
@@ -117,7 +118,7 @@ func TestAdminCanSwitchAnonymousUploadsOffAndOn(t *testing.T) {
 
 func TestStoredSettingsActuallyGovern(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.AllowSignup = true
+		cfg.SignupMode = join.ModeOpen
 		cfg.AllowAnonymousUploads = true
 		cfg.AnonymousTTL = 24 * time.Hour
 	})
@@ -127,7 +128,7 @@ func TestStoredSettingsActuallyGovern(t *testing.T) {
 	h.postForm("/admin/settings", url.Values{
 		"csrf_token":              {h.csrf()},
 		"anonymous_ttl":           {"1h"},
-		"allow_signup":            {"0"},
+		"signup_mode":             {"invite-only"},
 		"allow_anonymous_uploads": {"0"},
 	})
 
@@ -201,7 +202,7 @@ func TestRetentionWindowAppliesToExistingUploads(t *testing.T) {
 	resp, _ := h.postForm("/admin/settings", url.Values{
 		"csrf_token":              {h.csrf()},
 		"anonymous_ttl":           {"1h"},
-		"allow_signup":            {"1"},
+		"signup_mode":             {"open"},
 		"allow_anonymous_uploads": {"1"},
 	})
 	if resp.StatusCode != http.StatusSeeOther {
@@ -255,7 +256,7 @@ func TestShorteningTheWindowMakesOldUploadsCollectable(t *testing.T) {
 	h.postForm("/admin/settings", url.Values{
 		"csrf_token":              {h.csrf()},
 		"anonymous_ttl":           {"1h"},
-		"allow_signup":            {"1"},
+		"signup_mode":             {"open"},
 		"allow_anonymous_uploads": {"1"},
 	})
 
@@ -269,7 +270,7 @@ func TestShorteningTheWindowMakesOldUploadsCollectable(t *testing.T) {
 
 func TestClearingSettingsRestoresTheConfiguration(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.AllowSignup = false
+		cfg.SignupMode = join.ModeInviteOnly
 		cfg.AllowAnonymousUploads = true
 		cfg.AnonymousTTL = 12 * time.Hour
 	})
@@ -278,10 +279,10 @@ func TestClearingSettingsRestoresTheConfiguration(t *testing.T) {
 	h.postForm("/admin/settings", url.Values{
 		"csrf_token":              {h.csrf()},
 		"anonymous_ttl":           {"6h"},
-		"allow_signup":            {"1"},
+		"signup_mode":             {"open"},
 		"allow_anonymous_uploads": {"0"},
 	})
-	if !h.srv.policy().AllowSignup {
+	if !(h.srv.policy().SignupMode == join.ModeOpen) {
 		t.Fatal("the override did not take")
 	}
 
@@ -291,7 +292,7 @@ func TestClearingSettingsRestoresTheConfiguration(t *testing.T) {
 	}
 
 	policy := h.srv.policy()
-	if policy.AllowSignup {
+	if policy.SignupMode == join.ModeOpen {
 		t.Error("signup should be closed again, as the configuration says")
 	}
 	if !policy.AllowAnonymousUploads {

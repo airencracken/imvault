@@ -173,7 +173,7 @@ func (s *Server) handleAdminSetLimits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := s.store.UserByID(r.Context(), userID)
+	user, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return
@@ -260,7 +260,7 @@ func (s *Server) handleAdminSetDisabled(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	user, err := s.store.UserByID(r.Context(), userID)
+	user, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return
@@ -306,7 +306,7 @@ func (s *Server) handleAdminSetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := s.store.UserByID(r.Context(), userID)
+	user, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return
@@ -368,7 +368,7 @@ func (s *Server) handleAdminSetInvitePermission(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
-	user, err := s.store.UserByID(r.Context(), userID)
+	user, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -399,13 +399,13 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if userID == currentUser(r.Context()).ID {
-		user, _ := s.store.UserByID(r.Context(), userID)
+		user, _ := s.store.MemberByID(r.Context(), userID)
 		s.adminRespond(w, r, user, adminNotice{},
 			"You cannot delete your own account.", "/admin/users")
 		return
 	}
 
-	target, err := s.store.UserByID(r.Context(), userID)
+	target, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return
@@ -441,7 +441,7 @@ func (s *Server) handleAdminIssueReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	target, err := s.store.UserByID(r.Context(), userID)
+	target, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return

@@ -37,7 +37,7 @@
         <a href="/settings/2fa"{{if eq .CurrentPath "/settings/2fa"}} aria-current="page"{{end}}>Security settings</a>
         <a href="/share-links"{{if eq .CurrentPath "/share-links"}} aria-current="page"{{end}}>Your share links</a>
         {{if and .User.CanInvite (not .IsAdmin)}}<a href="/invites"{{if eq .CurrentPath "/invites"}} aria-current="page"{{end}}>Invitations</a>{{end}}
-        {{if .IsAdmin}}<a href="/admin"{{if eq .CurrentPath "/admin"}} aria-current="page"{{end}}>Admin</a>{{else if .CanModerate}}<a href="/admin/files"{{if eq .CurrentPath "/admin/files"}} aria-current="page"{{end}}>Moderate</a>{{end}}
+        {{if .IsAdmin}}<a href="/admin"{{if eq .CurrentPath "/admin"}} aria-current="page"{{end}}>Admin</a>{{if .JoinRequests}} <a class="join-badge-link" href="/admin/requests" aria-label="Requests to join">{{joinBadge .JoinRequests}}</a>{{end}}{{else if .CanModerate}}<a href="/admin/files"{{if eq .CurrentPath "/admin/files"}} aria-current="page"{{end}}>Moderate</a>{{end}}
         {{template "theme_picker"}}
         <hr>
         <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="link" type="submit">Sign out</button></form>
@@ -47,7 +47,7 @@
       {{if .AnonUploads}}<a class="btn small primary" href="/upload"{{if eq .CurrentPath "/upload"}} aria-current="page"{{end}}>Upload</a>{{end}}
       <a href="/login"{{if eq .CurrentPath "/login"}} aria-current="page"{{end}}>Sign in</a>
       {{template "theme_picker"}}
-      {{if .SignupOpen}}<a href="/register"{{if eq .CurrentPath "/register"}} aria-current="page"{{end}}>Register</a>{{end}}
+      {{if .SignupOpen}}<a href="/register"{{if eq .CurrentPath "/register"}} aria-current="page"{{end}}>Register</a>{{else if .AskToJoin}}<a href="/join"{{if eq .CurrentPath "/join"}} aria-current="page"{{end}}>Ask to join</a>{{end}}
       {{end}}
     </nav>
   </header>

@@ -3,6 +3,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -104,8 +105,7 @@ func TestInvitationOnlyRegistrationNeedsACode(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           true,
-		InviteOnly:            true,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: true,
 		DefaultVisibility:     models.VisibilityMembers,
 	})
@@ -167,31 +167,52 @@ func TestInvitationOnlyRegistrationNeedsACode(t *testing.T) {
 	}
 }
 
-func TestAnInvitationAdmitsEvenWhenRegistrationIsClosed(t *testing.T) {
+func TestAnInvitationAdmitsWhenInviteOnlyButNotWhenClosed(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           false,
-		InviteOnly:            false,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: false,
 		DefaultVisibility:     models.VisibilityPrivate,
 	})
 
-	// Closed means closed to the public.
+	// Invite-only is closed to the public.
 	resp, _ := h.registerWith(url.Values{"username": {"stranger"}})
 	if resp.StatusCode != http.StatusForbidden {
-		t.Errorf("registration while closed = %d, want 403", resp.StatusCode)
+		t.Errorf("registration without a code = %d, want 403", resp.StatusCode)
 	}
 
-	// But an invitation is a deliberate grant, so it still admits. This is what
+	// But an invitation is a deliberate grant, so it admits. This is what
 	// makes "close the door, then invite the people you want" possible.
-	code, _ := h.seedInvite(t, 1, nil)
+	code, _ := h.seedInvite(t, 2, nil)
 	resp, _ = h.registerWith(url.Values{"username": {"friend"}, "invite": {code}})
 	if resp.StatusCode != http.StatusSeeOther {
-		t.Fatalf("an invitation was refused while closed: %d", resp.StatusCode)
+		t.Fatalf("an invitation was refused in invite-only mode: %d", resp.StatusCode)
 	}
 	if _, err := h.store.UserByUsername(t.Context(), "friend"); err != nil {
 		t.Errorf("the invited account was not created: %v", err)
+	}
+
+	// Closed means closed: the same working invitation admits nobody, and is
+	// not spent by trying.
+	h.setPolicy(t, models.Settings{
+		SignupMode:            join.ModeClosed,
+		AllowAnonymousUploads: false,
+		DefaultVisibility:     models.VisibilityPrivate,
+	})
+	resp, page := h.registerWith(url.Values{"username": {"latecomer"}, "invite": {code}})
+	if resp.StatusCode != http.StatusForbidden || !strings.Contains(page, "not even with an invitation") {
+		t.Fatalf("an invitation in closed mode = %d", resp.StatusCode)
+	}
+	if _, err := h.store.UserByUsername(t.Context(), "latecomer"); err == nil {
+		t.Error("closed mode made an account from an invitation")
+	}
+	list, _, err := h.store.ListInvites(t.Context(), 10, 0)
+	if err != nil || len(list) != 1 || list[0].Uses != 1 {
+		t.Fatalf("closed mode spent the invitation: %+v, %v", list, err)
+	}
+	if resp, page := h.newSession(t).get("/register"); resp.StatusCode != http.StatusForbidden || strings.Contains(page, `name="invite"`) {
+		t.Errorf("the closed registration page = %d and still offers an invitation field", resp.StatusCode)
 	}
 }
 
@@ -199,8 +220,7 @@ func TestAFailedRegistrationDoesNotBurnTheInvitation(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           true,
-		InviteOnly:            true,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: true,
 		DefaultVisibility:     models.VisibilityMembers,
 	})
@@ -235,8 +255,7 @@ func TestALimitedInvitationRunsOut(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           true,
-		InviteOnly:            true,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: true,
 		DefaultVisibility:     models.VisibilityMembers,
 	})
@@ -263,8 +282,7 @@ func TestRevokedAndExpiredInvitationsAreRefused(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           true,
-		InviteOnly:            true,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: true,
 		DefaultVisibility:     models.VisibilityMembers,
 	})
@@ -377,29 +395,28 @@ func TestInviteOnlyIsAnInstanceSetting(t *testing.T) {
 	h := newHarness(t)
 	h.provisionAdmin("boss")
 
-	if h.srv.policy().InviteOnly {
-		t.Fatal("the harness starts invitation-only")
+	if h.srv.policy().SignupMode != join.ModeOpen {
+		t.Fatal("the harness does not start open")
 	}
 
 	// Turn it on from the settings page, the way an administrator would.
 	resp, _ := h.postForm("/admin/settings", url.Values{
 		"csrf_token":         {h.csrf()},
-		"allow_signup":       {"1"},
-		"invite_only":        {"1"},
+		"signup_mode":        {"invite-only"},
 		"anonymous_ttl":      {"24h"},
 		"default_visibility": {"members"},
 	})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("save settings = %d, want 303", resp.StatusCode)
 	}
-	if !h.srv.policy().InviteOnly {
-		t.Fatal("invite_only was not saved")
+	if h.srv.policy().SignupMode != join.ModeInviteOnly {
+		t.Fatal("the sign-up mode was not saved")
 	}
 
 	// The page says how to get in, and registration is now gated.
 	_, page := h.get("/admin/settings")
-	if !strings.Contains(page, `name="invite_only"`) {
-		t.Error("the settings page has no invitation switch")
+	if !strings.Contains(page, `name="signup_mode" value="invite-only" checked`) {
+		t.Error("the settings page does not show invite-only chosen")
 	}
 	_, register := h.newSession(t).get("/register")
 	if !strings.Contains(register, "by invitation") {
@@ -415,7 +432,7 @@ func TestInviteOnlyIsAnInstanceSetting(t *testing.T) {
 	if resp, _ := h.postForm("/admin/settings/clear", url.Values{"csrf_token": {h.csrf()}}); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("clear = %d", resp.StatusCode)
 	}
-	if h.srv.policy().InviteOnly {
+	if h.srv.policy().SignupMode != join.ModeOpen {
 		t.Error("clearing did not restore the configuration")
 	}
 }

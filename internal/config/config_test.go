@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/airencracken/comfylib/join"
+
 	"imvault/internal/models"
 )
 
@@ -277,7 +279,7 @@ func TestFamilyDefaultsAndHTTPSCookies(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !cfg.InviteOnly || cfg.AllowAnonymousUploads || cfg.MaxConcurrentUploads != 1 {
+		if cfg.SignupMode != join.ModeInviteOnly || len(cfg.LegacySignup) != 0 || cfg.AllowAnonymousUploads || cfg.MaxConcurrentUploads != 1 {
 			t.Fatalf("unsafe fresh-install defaults: %+v", cfg)
 		}
 		if cfg.SecureCookies != strings.HasPrefix(base, "https:") {

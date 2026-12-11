@@ -4,10 +4,16 @@
 
   {{if .RegisterClosed}}
   <p class="muted">
-    This instance is not taking new accounts. If somebody here gave you an
-    invitation, enter it below.
+    This instance is not taking new accounts, not even with an invitation.
   </p>
-  {{else if .InviteOnly}}
+  <p class="muted">Already registered? <a href="/login">Sign in</a>.</p>
+  {{else}}
+  {{if .AskToJoin}}
+  <p class="muted">
+    This page is for people with an invitation. Without one,
+    <a href="/join">ask to join</a> and an administrator will answer.
+  </p>
+  {{else if .InviteRequired}}
   <p class="muted">
     This instance is by invitation. Enter the code you were given.
   </p>
@@ -26,10 +32,10 @@
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 
     <label>Invitation code
-      {{if or .InviteOnly .RegisterClosed}}<span class="muted">(required)</span>
+      {{if .InviteRequired}}<span class="muted">(required)</span>
       {{else}}<span class="muted">(only if you were given one)</span>{{end}}
       <input name="invite" value="{{.Invite}}" autocomplete="off" spellcheck="false"
-             placeholder="inv_…" {{if or .InviteOnly .RegisterClosed}}required{{end}}>
+             placeholder="inv_…" {{if .InviteRequired}}required{{end}}>
     </label>
 
     <label>Username
@@ -45,5 +51,6 @@
     <button class="btn primary" type="submit">Create account</button>
   </form>
   <p class="muted">Already registered? <a href="/login">Sign in</a>.</p>
+  {{end}}
 </section>
 {{end}}

@@ -19,6 +19,7 @@
     {{if .User.Email}}<br><span class="muted">{{.User.Email}}</span>{{end}}
     <br><span class="muted">joined {{humanTime .User.CreatedAt}}</span>
     {{if .User.InvitedByUsername}}<br><span class="muted">invited by {{.User.InvitedByUsername}}</span>{{end}}
+    {{.JoinRecord}}
     {{/* Kept inside the row so a swap replaces it atomically: an error on its
          own row would linger after the next successful action. */}}
     {{if .Error}}<br><span class="row-error-text">{{.Error}}</span>{{end}}

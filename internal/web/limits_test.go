@@ -104,7 +104,7 @@ func TestTheInstanceCeilingIsAnInstanceSetting(t *testing.T) {
 
 	resp, _ := h.postForm("/admin/settings", url.Values{
 		"csrf_token":         {h.csrf()},
-		"allow_signup":       {"1"},
+		"signup_mode":        {"open"},
 		"anonymous_ttl":      {"24h"},
 		"default_visibility": {"members"},
 		"max_total_mb":       {"64"},
@@ -140,7 +140,7 @@ func TestTheInstanceCeilingIsAnInstanceSetting(t *testing.T) {
 	// Blank means no ceiling, which is a real choice rather than an error.
 	resp, _ = h.postForm("/admin/settings", url.Values{
 		"csrf_token":         {h.csrf()},
-		"allow_signup":       {"1"},
+		"signup_mode":        {"open"},
 		"anonymous_ttl":      {"24h"},
 		"default_visibility": {"members"},
 		"max_total_mb":       {""},

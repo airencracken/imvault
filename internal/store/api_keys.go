@@ -51,16 +51,23 @@ func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, ke
 	created := nowUnix()
 	stored := scopes.String()
 
+	// A pending request to join gets no key.
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at, scopes)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		userID, name, prefix, keyHash, created, nullableTime(expiresAt), stored,
+		SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL`,
+		name, prefix, keyHash, created, nullableTime(expiresAt), stored, userID,
 	)
 	if err != nil {
 		if ok, _ := isUniqueViolation(err); ok {
 			return nil, fmt.Errorf("%w: api key prefix", ErrConflict)
 		}
 		return nil, fmt.Errorf("insert api key: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 1 {
+		if err != nil {
+			return nil, fmt.Errorf("insert api key: %w", err)
+		}
+		return nil, ErrNotFound
 	}
 
 	id, err := res.LastInsertId()

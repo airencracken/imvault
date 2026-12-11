@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
 	"net/url"
 	"strconv"
@@ -48,14 +49,16 @@ func (s *Store) LoadSettings(ctx context.Context, defaults models.Settings) (mod
 	resolved := defaults
 	sources := map[string]bool{}
 
-	for key, target := range map[string]*bool{
-		models.SettingAllowSignup:           &resolved.AllowSignup,
-		models.SettingAllowAnonymousUploads: &resolved.AllowAnonymousUploads,
-		models.SettingInviteOnly:            &resolved.InviteOnly,
-	} {
-		if parsed, err := strconv.ParseBool(stored[key]); err == nil {
-			*target = parsed
-			sources[key] = true
+	if parsed, err := strconv.ParseBool(stored[models.SettingAllowAnonymousUploads]); err == nil {
+		resolved.AllowAnonymousUploads = parsed
+		sources[models.SettingAllowAnonymousUploads] = true
+	}
+	// Only a mode this release knows is used; anything else falls back to the
+	// configuration rather than guessing, as the other settings do.
+	if raw, ok := stored[models.SettingSignupMode]; ok {
+		if mode, err := join.ParseMode(raw, ""); err == nil {
+			resolved.SignupMode = mode
+			sources[models.SettingSignupMode] = true
 		}
 	}
 	if raw, ok := stored[models.SettingAnonymousTTLSeconds]; ok {
@@ -167,14 +170,16 @@ func (s *Store) saveSettings(ctx context.Context, settings models.Settings, bran
 	if !settings.DefaultVisibility.Valid() {
 		return fmt.Errorf("store: %q is not a visibility level", settings.DefaultVisibility)
 	}
+	if !settings.SignupMode.Valid() {
+		return fmt.Errorf("store: %q is not a sign-up mode", settings.SignupMode)
+	}
 
 	return s.withTx(ctx, func(tx *sql.Tx) error {
 		values := map[string]string{
-			models.SettingAllowSignup:           strconv.FormatBool(settings.AllowSignup),
+			models.SettingSignupMode:            string(settings.SignupMode),
 			models.SettingAllowAnonymousUploads: strconv.FormatBool(settings.AllowAnonymousUploads),
 			models.SettingAnonymousTTLSeconds:   strconv.FormatInt(int64(settings.AnonymousTTL/time.Second), 10),
 			models.SettingDefaultVisibility:     string(settings.DefaultVisibility),
-			models.SettingInviteOnly:            strconv.FormatBool(settings.InviteOnly),
 			models.SettingMaxTotalBytes:         strconv.FormatInt(settings.MaxTotalBytes, 10),
 		}
 		if branding != nil {
@@ -250,10 +255,12 @@ func validateBrandingSourceURL(value string) error {
 
 // ClearSettings removes every stored override, so the configuration applies
 // again. It is the way back to an environment-driven instance. The share link
-// switch has no configuration behind it, so it stays: clearing must not bring
-// back links an administrator turned off.
+// switch and the limits on requests to join have no configuration behind
+// them, so they stay: clearing must not bring back links an administrator
+// turned off, or raise a limit an administrator lowered.
 func (s *Store) ClearSettings(ctx context.Context) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key <> ?`, models.SettingShareLinks)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key NOT IN (?, ?, ?)`,
+		models.SettingShareLinks, models.SettingJoinWaiting, models.SettingJoinPerHour)
 	if err != nil {
 		return 0, fmt.Errorf("clear settings: %w", err)
 	}
@@ -314,4 +321,51 @@ func (s *Store) SetShareLinksEnabled(ctx context.Context, enabled bool) error {
 		return fmt.Errorf("save share link setting: %w", err)
 	}
 	return nil
+}
+
+// JoinLimits returns the administrators' limits on requests to join, or the
+// defaults for any not set. A stored value the parser refuses is reported as
+// an error rather than replaced, so a damaged row cannot quietly lift a
+// limit.
+func (s *Store) JoinLimits(ctx context.Context) (join.Limits, error) {
+	values := map[string]string{}
+	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key IN (?, ?)`,
+		models.SettingJoinWaiting, models.SettingJoinPerHour)
+	if err != nil {
+		return join.Limits{}, fmt.Errorf("read join limits: %w", err)
+	}
+	defer closer.Discard(rows)
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
+			return join.Limits{}, fmt.Errorf("scan join limit: %w", err)
+		}
+		values[key] = value
+	}
+	if err := rows.Err(); err != nil {
+		return join.Limits{}, fmt.Errorf("read join limits: %w", err)
+	}
+	limits, err := join.ParseLimits(values[models.SettingJoinWaiting], values[models.SettingJoinPerHour])
+	if err != nil {
+		return join.Limits{}, fmt.Errorf("stored join limits: %w", err)
+	}
+	return limits, nil
+}
+
+// SetJoinLimits stores both limits on requests to join in one transaction.
+func (s *Store) SetJoinLimits(ctx context.Context, limits join.Limits) error {
+	if !limits.Valid() {
+		return join.ErrLimits
+	}
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		for key, value := range map[string]int{models.SettingJoinWaiting: limits.Waiting, models.SettingJoinPerHour: limits.PerHour} {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+				key, strconv.Itoa(value), nowUnix()); err != nil {
+				return fmt.Errorf("save %s: %w", key, err)
+			}
+		}
+		return nil
+	})
 }

@@ -1018,8 +1018,8 @@
   {
     "name": "clearing settings keeps the share link switch",
     "file": "internal/store/settings.go",
-    "before": "`DELETE FROM settings WHERE key <> ?`",
-    "after": "`DELETE FROM settings WHERE ? <> ''`",
+    "before": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?)`",
+    "after": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?) OR 1`",
     "package": "./internal/store",
     "run": "^TestShareLinksSwitchIsStoredWithTheSettings$"
   },

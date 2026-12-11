@@ -1,0 +1,10 @@
+{{/*
+  join frames comfylib join's request form and waiting page in the site's
+  layout. The content is rendered and escaped by comfylib; nobody viewing it
+  is signed in as a member.
+*/}}
+{{define "content"}}
+<section class="narrow join-page">
+  {{.Content}}
+</section>
+{{end}}

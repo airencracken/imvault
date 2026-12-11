@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/airencracken/comfylib/join"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -454,8 +455,7 @@ func TestOIDCCompletionRespectsTheRegistrationPolicy(t *testing.T) {
 	h := oidcHarness(t, idp)
 	h.provisionAdmin("boss")
 	h.setPolicy(t, models.Settings{
-		AllowSignup:           true,
-		InviteOnly:            true,
+		SignupMode:            join.ModeInviteOnly,
 		AllowAnonymousUploads: false,
 		DefaultVisibility:     models.VisibilityMembers,
 	})

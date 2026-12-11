@@ -5,6 +5,7 @@ package web
 import (
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
 	"html/template"
 	"imvault/internal/models"
@@ -27,7 +28,11 @@ type base struct {
 	User            *models.User
 	CSRFToken       string
 	AnonUploads     bool
+	// SignupOpen means anybody may register; AskToJoin means anybody may
+	// ask; InvitationsWork means an invitation still admits.
 	SignupOpen      bool
+	AskToJoin       bool
+	InvitationsWork bool
 	Notice          string
 	Error           string
 	CurrentPath     string
@@ -47,6 +52,9 @@ type base struct {
 	// accounts that can act on them, so ordinary browsing does not pay for a
 	// query nobody will look at.
 	OpenReports int
+	// JoinRequests is how many requests to join are waiting. It is only
+	// counted for administrators, who are the ones who answer them.
+	JoinRequests int
 	// OIDCName is the configured identity provider's name, or empty when there
 	// is none. Templates offer the button only when it is set.
 	OIDCName string
@@ -156,11 +164,18 @@ type authView struct {
 	Email    string
 	// Invite is the code carried in from a link, so the field arrives filled.
 	Invite string
-	// InviteOnly asks for a code on an instance that is otherwise open.
-	InviteOnly bool
-	// RegisterClosed is shown so the page can explain what would admit an
-	// account rather than just refusing.
+	// InviteRequired asks for a code: the instance is invite-only, or takes
+	// requests and this page is only for people with an invitation.
+	InviteRequired bool
+	// RegisterClosed says nobody can make an account, not even with an
+	// invitation, so the page explains that instead of showing the form.
 	RegisterClosed bool
+}
+
+// setMode fills the fields that depend on the sign-up mode.
+func (v *authView) setMode(mode join.Mode) {
+	v.InviteRequired = mode == join.ModeInviteOnly || mode == join.ModeRequests
+	v.RegisterClosed = mode == join.ModeClosed
 }
 
 type galleryView struct {
@@ -275,6 +290,9 @@ type adminUserRow struct {
 	Error string
 	// Roles is every role the picker offers.
 	Roles []models.Role
+	// JoinRecord says the account joined by request, who approved it and
+	// what the request said, or is empty.
+	JoinRecord template.HTML
 }
 
 // adminMailRow is one row of the outbound queue.

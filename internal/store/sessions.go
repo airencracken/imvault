@@ -12,20 +12,26 @@ import (
 )
 
 // CreateSession records a login session. Only the hash of the session token is
-// stored, so a database leak does not hand over live sessions.
+// stored, so a database leak does not hand over live sessions. A pending
+// request to join never gets one: it returns ErrNotFound for that account.
 func (s *Store) CreateSession(ctx context.Context, tokenHash string, userID int64, expiresAt time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(ctx, `
+	result, err := tx.ExecContext(ctx, `
 		INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
-		VALUES (?, ?, ?, ?)`,
-		tokenHash, userID, nowUnix(), ts(expiresAt),
+		SELECT ?, id, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL`,
+		tokenHash, nowUnix(), ts(expiresAt), userID,
 	)
 	if err != nil {
 		return fmt.Errorf("insert session: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return fmt.Errorf("insert session: %w", err)
+	} else if n != 1 {
+		return ErrNotFound
 	}
 	return tx.Commit()
 }
@@ -50,7 +56,7 @@ func (s *Store) UserBySession(ctx context.Context, tokenHash string, at time.Tim
 		SELECT `+userColumnsPrefixed+`
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
-		WHERE s.token_hash = ? AND s.expires_at > ?`,
+		WHERE s.token_hash = ? AND s.expires_at > ? AND u.join_nonce IS NULL`,
 		tokenHash, ts(at),
 	)
 	u, err := scanUser(row)

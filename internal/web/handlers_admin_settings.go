@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/airencracken/comfylib/admin"
 	"github.com/airencracken/comfylib/autobackup"
+	"github.com/airencracken/comfylib/join"
 	"math"
 	"net/http"
 	"strconv"
@@ -98,8 +99,7 @@ func (s *Server) settingBrandingSources() map[string]bool {
 // anything an administrator has not overridden.
 func (s *Server) configDefaults() models.Settings {
 	return models.Settings{
-		AllowSignup:           s.cfg.AllowSignup,
-		InviteOnly:            s.cfg.InviteOnly,
+		SignupMode:            s.cfg.SignupMode,
 		AllowAnonymousUploads: s.cfg.AllowAnonymousUploads,
 		AnonymousTTL:          s.cfg.AnonymousTTL,
 		DefaultVisibility:     s.cfg.DefaultVisibility,
@@ -131,12 +131,14 @@ type settingsView struct {
 	Backups  autobackup.Status
 
 	base
-	Branding              models.Branding
-	BrandingStored        map[string]bool
-	CustomMascot          bool
-	CustomFavicon         bool
-	AllowSignup           bool
-	InviteOnly            bool
+	Branding       models.Branding
+	BrandingStored map[string]bool
+	CustomMascot   bool
+	CustomFavicon  bool
+	// SignupMode is who may make an account now, and Modes the four choices
+	// in the order they are offered.
+	SignupMode            join.Mode
+	Modes                 []join.Mode
 	AllowAnonymousUploads bool
 	// Retention is the window as written for a person, for example "24h" or
 	// "7d0h".
@@ -154,8 +156,7 @@ type settingsView struct {
 	// Stored marks which settings are set here rather than in the environment.
 	Stored map[string]bool
 	// Config values, shown so an operator can see what clearing would restore.
-	ConfigSignup     bool
-	ConfigInviteOnly bool
+	ConfigSignupMode join.Mode
 	ConfigAnon       bool
 	ConfigRetention  string
 	ConfigVisibility models.Visibility
@@ -176,8 +177,7 @@ type instanceProfile struct {
 	Key        string
 	Name       string
 	Summary    string
-	Signup     bool
-	InviteOnly bool
+	SignupMode join.Mode
 	Anonymous  bool
 	Visibility models.Visibility
 }
@@ -187,8 +187,8 @@ func instanceProfiles() []instanceProfile {
 		{
 			Key:        "personal",
 			Name:       "Personal",
-			Summary:    "One person. Nobody joins, nothing is shared, and uploads are yours alone.",
-			Signup:     false,
+			Summary:    "One person. Nobody joins, not even with an invitation, nothing is shared, and uploads are yours alone.",
+			SignupMode: join.ModeClosed,
 			Anonymous:  false,
 			Visibility: models.VisibilityPrivate,
 		},
@@ -196,8 +196,7 @@ func instanceProfiles() []instanceProfile {
 			Key:        "group",
 			Name:       "Group",
 			Summary:    "A community. Accounts join by invitation, uploads are visible to members, and anonymous uploads are off.",
-			Signup:     true,
-			InviteOnly: true,
+			SignupMode: join.ModeInviteOnly,
 			Anonymous:  false,
 			Visibility: models.VisibilityMembers,
 		},
@@ -205,7 +204,7 @@ func instanceProfiles() []instanceProfile {
 			Key:        "public",
 			Name:       "Public",
 			Summary:    "Open to the world. Anyone may register or upload anonymously, and uploads are public.",
-			Signup:     true,
+			SignupMode: join.ModeOpen,
 			Anonymous:  true,
 			Visibility: models.VisibilityPublic,
 		},
@@ -236,8 +235,8 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		Backups:               s.Backups.Status(),
 		Branding:              s.branding(),
 		BrandingStored:        s.settingBrandingSources(),
-		AllowSignup:           policy.AllowSignup,
-		InviteOnly:            policy.InviteOnly,
+		SignupMode:            policy.SignupMode,
+		Modes:                 join.Modes(),
 		AllowAnonymousUploads: policy.AllowAnonymousUploads,
 		Retention:             formatRetention(policy.AnonymousTTL),
 		MaxTotalMB:            policy.MaxTotalBytes >> 20,
@@ -245,8 +244,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		Levels:                models.VisibilityLevels(),
 		Profiles:              instanceProfiles(),
 		Stored:                s.settingSources(),
-		ConfigSignup:          s.cfg.AllowSignup,
-		ConfigInviteOnly:      s.cfg.InviteOnly,
+		ConfigSignupMode:      s.cfg.SignupMode,
 		ConfigAnon:            s.cfg.AllowAnonymousUploads,
 		ConfigRetention:       formatRetention(s.cfg.AnonymousTTL),
 		ConfigVisibility:      s.cfg.DefaultVisibility,
@@ -280,8 +278,6 @@ func (s *Server) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request)
 
 	next := models.Settings{
 		// Absent checkboxes mean off, which is what a form sends.
-		AllowSignup:           r.FormValue("allow_signup") == "1",
-		InviteOnly:            r.FormValue("invite_only") == "1",
 		AllowAnonymousUploads: r.FormValue("allow_anonymous_uploads") == "1",
 		AnonymousTTL:          previous.AnonymousTTL,
 		DefaultVisibility:     models.ParseVisibility(r.FormValue("default_visibility")),
@@ -298,13 +294,18 @@ func (s *Server) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request)
 		// A profile sets the policy axes and leaves the retention window as it
 		// is, because changing that rewrites the deadline on uploads already
 		// stored.
-		next.AllowSignup = profile.Signup
-		next.InviteOnly = profile.InviteOnly
+		next.SignupMode = profile.SignupMode
 		next.AllowAnonymousUploads = profile.Anonymous
 		next.DefaultVisibility = profile.Visibility
 		next.MaxTotalBytes = previous.MaxTotalBytes
 		applied = profile.Name
 	} else {
+		mode, err := parseSignupMode(r, previous.SignupMode)
+		if err != nil {
+			s.redirectFlash(w, r, "/admin/settings", flashError, err.Error())
+			return
+		}
+		next.SignupMode = mode
 		window, err := parseRetention(r.FormValue("anonymous_ttl"))
 		if err != nil {
 			s.redirectFlash(w, r, "/admin/settings", flashError, err.Error())
@@ -347,8 +348,7 @@ func (s *Server) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request)
 	s.log.Info("instance settings changed",
 		"actor", currentUser(r.Context()).ID,
 		"profile", applied,
-		"allow_signup", next.AllowSignup,
-		"invite_only", next.InviteOnly,
+		"signup_mode", string(next.SignupMode),
 		"allow_anonymous_uploads", next.AllowAnonymousUploads,
 		"anonymous_ttl", next.AnonymousTTL.String(),
 		"default_visibility", string(next.DefaultVisibility),
@@ -403,6 +403,24 @@ func (s *Server) handleAdminClearSettings(w http.ResponseWriter, r *http.Request
 	s.log.Info("instance settings cleared", "actor", currentUser(r.Context()).ID, "keys", cleared)
 	s.redirectFlash(w, r, "/admin/settings", flashNotice,
 		"Cleared. The configuration file is in charge again.")
+}
+
+// parseSignupMode reads the "Who can join?" radio buttons. A form without
+// them leaves the mode as it was; an unknown or repeated value is refused
+// rather than read as some other mode.
+func parseSignupMode(r *http.Request, current join.Mode) (join.Mode, error) {
+	values, present := r.PostForm["signup_mode"]
+	if !present {
+		return current, nil
+	}
+	if len(values) != 1 {
+		return "", userError("Choose who can join.")
+	}
+	mode, err := join.ParseMode(values[0], "")
+	if err != nil {
+		return "", userError("Choose who can join.")
+	}
+	return mode, nil
 }
 
 // maxRetentionHours is the longest window that still fits in a duration.

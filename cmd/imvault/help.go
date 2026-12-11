@@ -35,8 +35,7 @@ Server configuration uses environment variables:
   IMVAULT_DATA_DIR       Database and local media directory (default: ./data).
   IMVAULT_BASE_URL       Public origin, for example https://img.example.com.
   IMVAULT_SECURE_COOKIES Automatic with an HTTPS base URL; true requires it elsewhere.
-  IMVAULT_ALLOW_SIGNUP   Allow registration (default: true).
-  IMVAULT_INVITE_ONLY    Require invitations (default: true).
+  IMVAULT_SIGNUP_MODE    open, requests, invite-only (default) or closed.
   IMVAULT_ALLOW_ANONYMOUS_UPLOADS  Allow anonymous uploads (default: false).
   IMVAULT_STORAGE        disk (default) or s3; see docs/storage.md for storage settings.
 

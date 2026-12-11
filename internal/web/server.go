@@ -12,6 +12,7 @@ import (
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
+	"github.com/airencracken/comfylib/join"
 	"log/slog"
 	"net/http"
 	"os"
@@ -89,6 +90,13 @@ type Server struct {
 	flashKey []byte
 	// background tracks work a request started and did not wait for.
 	background sync.WaitGroup
+	// joinRequests and joinPages are comfylib join: requests to join, the
+	// form, the waiting page and the waiting ticket.
+	joinRequests    *join.Requests
+	joinPagesPlain  *join.Pages
+	joinPagesSecure *join.Pages
+	// joinOffset moves the clock requests to join run on. Only tests set it.
+	joinOffset atomic.Int64
 	// mapCache holds fetched static maps so repeated views do not spend a
 	// provider's quota. The key is the fully substituted provider URL.
 	mapMu    sync.Mutex
@@ -160,6 +168,9 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 	if err := s.installSettings(context.Background()); err != nil {
 		return nil, err
 	}
+	if err := s.setupJoin(); err != nil {
+		return nil, err
+	}
 
 	s.api = s.apiRoutes()
 	mux := s.routes()
@@ -221,6 +232,9 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /auth/oidc/complete", s.handleOIDCComplete)
 	mux.HandleFunc("POST /auth/oidc/complete", s.rateLimitLogins(s.handleOIDCCompleteSubmit))
 	mux.HandleFunc("POST /register", s.rateLimitLogins(s.handleRegister))
+	// Requests to join: the form, the waiting page and its two buttons.
+	mux.Handle(joinPrefix, s.joinHandler())
+	mux.Handle(joinPrefix+"/", s.joinHandler())
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	mux.HandleFunc("GET /forgot", s.handleForgotPage)
 	mux.HandleFunc("POST /forgot", s.rateLimitLogins(s.handleForgot))
@@ -361,6 +375,9 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /invites", s.requireInviter(s.handleInvites))
 	mux.HandleFunc("POST /invites", s.requireInviter(s.handleCreateInvite))
 	mux.HandleFunc("POST /invites/{id}/revoke", s.requireInviter(s.handleRevokeInvite))
+	mux.HandleFunc("GET /admin/requests", s.requireAdmin(s.handleJoinRequests))
+	mux.HandleFunc("POST /admin/requests", s.requireAdmin(s.handleJoinDecision))
+	mux.HandleFunc("POST /admin/requests/limits", s.requireAdmin(s.handleJoinLimits))
 	mux.HandleFunc("GET /admin/settings", s.requireAdmin(s.handleAdminSettings))
 	mux.HandleFunc("POST /admin/settings", s.requireAdmin(s.handleAdminSaveSettings))
 	mux.HandleFunc("POST /admin/settings/branding-assets", s.requireAdmin(s.handleAdminSaveBrandingAssets))

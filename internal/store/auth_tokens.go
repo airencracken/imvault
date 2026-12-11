@@ -28,13 +28,19 @@ const (
 // CreateAuthToken records a one-time token. The caller passes the digest, never
 // the token itself.
 func (s *Store) CreateAuthToken(ctx context.Context, userID int64, purpose TokenPurpose, tokenHash string, expiresAt time.Time) error {
-	_, err := s.db.ExecContext(ctx, `
+	// A pending request to join gets no one-time token of any kind.
+	result, err := s.db.ExecContext(ctx, `
 		INSERT INTO auth_tokens (token_hash, user_id, purpose, created_at, expires_at)
-		VALUES (?, ?, ?, ?, ?)`,
-		tokenHash, userID, string(purpose), nowUnix(), ts(expiresAt),
+		SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL`,
+		tokenHash, string(purpose), nowUnix(), ts(expiresAt), userID,
 	)
 	if err != nil {
 		return fmt.Errorf("insert auth token: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return fmt.Errorf("insert auth token: %w", err)
+	} else if n != 1 {
+		return ErrNotFound
 	}
 	return nil
 }

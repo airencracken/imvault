@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -154,6 +155,10 @@ func run() (err error) {
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
 
+	if len(cfg.LegacySignup) > 0 {
+		logger.Warn("IMVAULT_ALLOW_SIGNUP and IMVAULT_INVITE_ONLY are deprecated; set IMVAULT_SIGNUP_MODE to open, requests, invite-only or closed instead",
+			"set", strings.Join(cfg.LegacySignup, ","), "signup_mode", string(cfg.SignupMode))
+	}
 	srv.StartWorkers(ctx)
 
 	serveErr := make(chan error, 1)
@@ -164,7 +169,7 @@ func run() (err error) {
 			"data_dir", cfg.DataDir,
 			"anonymous_uploads", cfg.AllowAnonymousUploads,
 			"anonymous_ttl", cfg.AnonymousTTL.String(),
-			"signup_open", cfg.AllowSignup,
+			"signup_mode", string(cfg.SignupMode),
 		)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErr <- err

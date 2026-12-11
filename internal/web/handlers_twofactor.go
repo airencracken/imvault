@@ -556,7 +556,7 @@ func (s *Server) handleAdminClearTwoFactor(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	target, err := s.store.UserByID(r.Context(), userID)
+	target, err := s.store.MemberByID(r.Context(), userID)
 	if err != nil {
 		s.renderAdminRow(w, r, "admin_user_row", nil, adminNotice{Text: "No such account.", Error: true})
 		return

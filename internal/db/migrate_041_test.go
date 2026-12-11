@@ -129,7 +129,7 @@ func TestScopesMigrationAppliesOnEveryUpgradePath(t *testing.T) {
 		want    []string
 	}{
 		{"from 0.31.1", func(name string) bool { return name < scopesMigration },
-			[]string{scopesMigration, "042_library_indexes.sql", "043_album_link_downloads.sql"}},
+			[]string{scopesMigration, "042_library_indexes.sql", "043_album_link_downloads.sql", "044_join_requests.sql"}},
 		{"from a database with 042 and 043", func(name string) bool { return name != scopesMigration },
 			[]string{scopesMigration}},
 	} {

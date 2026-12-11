@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/airencracken/comfylib/join"
 )
 
 // A value that does not parse must stop the server with the variable's name,
@@ -66,7 +68,7 @@ func TestWellFormedSettingsStillParse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.AllowSignup || !cfg.SecureCookies || cfg.SessionTTL != time.Hour || cfg.AnonymousTTL != 2*time.Hour || cfg.UploadRatePerHour != 0.5 {
+	if cfg.SignupMode != join.ModeInviteOnly || !cfg.SecureCookies || cfg.SessionTTL != time.Hour || cfg.AnonymousTTL != 2*time.Hour || cfg.UploadRatePerHour != 0.5 {
 		t.Fatalf("well-formed settings misread: %+v", cfg)
 	}
 }

@@ -54,10 +54,9 @@ type inviteForm struct {
 // invitesView backs the invitation page and its panel.
 type invitesView struct {
 	base
-	Rows     []inviteRow
-	NewCode  string
-	Error    string
-	InviteOn bool
+	Rows    []inviteRow
+	NewCode string
+	Error   string
 	inviteForm
 	// InviteURL is the ready-to-send link for a freshly created code.
 	InviteURL  string
@@ -147,7 +146,6 @@ func (s *Server) renderInvitesPanel(w http.ResponseWriter, r *http.Request, form
 		Rows:       inviteRows(list, preferredTimezone(r)),
 		NewCode:    newCode,
 		Error:      message,
-		InviteOn:   s.policy().InviteOnly,
 		InvitePath: invitePath(user),
 		inviteForm: form,
 		Limited:    !user.IsAdmin(),

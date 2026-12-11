@@ -8,7 +8,9 @@
       <a class="btn" href="/gallery">Go to your gallery</a>
     {{else}}
       <a class="btn" href="/login">Sign in</a>
-      {{if .SignupOpen}}<a class="btn" href="/register">Create an account</a>{{else}}<a class="btn" href="/register">Have an invitation?</a>{{end}}
+      {{if .SignupOpen}}<a class="btn" href="/register">Create an account</a>
+      {{else if .AskToJoin}}<a class="btn" href="/join">Ask to join</a> <a class="btn" href="/register?invite=">Have an invitation?</a>
+      {{else if .InvitationsWork}}<a class="btn" href="/register">Have an invitation?</a>{{end}}
     {{end}}
   </div>
 </section>

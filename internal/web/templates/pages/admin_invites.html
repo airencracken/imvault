@@ -4,18 +4,26 @@
   <header class="invitation-header">
     <h1>Invitations</h1>
     <p class="muted">
-      Create a link to invite someone to join, even while registration is closed.
+      Create a link to invite someone to join. An invitation works in every
+      sign-up mode but closed, and skips approval when the instance takes
+      requests to join.
       {{if not .IsAdmin}}You can manage the invitations you create.{{end}}
     </p>
   {{if .IsAdmin}}{{template "admin_nav" .}}{{end}}
 </header>
 
-{{if and .IsAdmin .SignupOpen (not .InviteOn)}}
+{{if and .IsAdmin .SignupOpen}}
 <p class="muted">
   Registration is currently <strong>open</strong>, so anybody who finds this
   instance can create an account and invitations are a convenience rather than a
-  gate. Turn on <em>Invitations required</em> under
+  gate. Choose <em>invite-only</em> under
   <a href="/admin/settings">Instance settings</a> to make them necessary.
+</p>
+{{else if not .InvitationsWork}}
+<p class="flash err" role="status">
+  Sign-up is <strong>closed</strong>, so no invitation admits anybody, not even
+  one made here.{{if .IsAdmin}} Choose another sign-up mode under
+  <a href="/admin/settings">Instance settings</a> to let invitations work again.{{end}}
 </p>
 {{end}}
 

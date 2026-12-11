@@ -33,7 +33,7 @@ func TestAdminCanWhiteboxInstanceAndSetFooterSource(t *testing.T) {
 		"source_url":         {"https://example.org/source"},
 		"welcome_title":      {"<script>stay text</script>"},
 		"welcome_text":       {"Welcome to our group."},
-		"allow_signup":       {"1"},
+		"signup_mode":        {"open"},
 		"anonymous_ttl":      {"1h"},
 		"default_visibility": {string(models.VisibilityMembers)},
 	}

@@ -19,6 +19,7 @@
   {{if and .User.CanInvite (not .IsAdmin)}}<a class="btn small" href="/invites">Invitations</a>{{end}}
   {{if .IsAdmin}}
   <a class="btn small" href="/admin/users">Users</a>
+  <a class="btn small" href="/admin/requests">Requests{{if .JoinRequests}} {{joinBadge .JoinRequests}}{{end}}</a>
   <a class="btn small" href="/admin/invites">Invitations</a>
   <a class="btn small" href="/admin/settings">Settings</a>
   <a class="btn small" href="/admin/share-links">Share links</a>

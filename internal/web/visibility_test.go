@@ -4,6 +4,7 @@ package web
 
 import (
 	"encoding/json"
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"strings"
 	"testing"
@@ -23,6 +24,10 @@ func (h *harness) setPolicy(t *testing.T, settings models.Settings) {
 	}
 	if !settings.DefaultVisibility.Valid() {
 		settings.DefaultVisibility = models.VisibilityMembers
+	}
+	// A test about something else keeps the sign-up mode it had.
+	if settings.SignupMode == "" {
+		settings.SignupMode = h.srv.policy().SignupMode
 	}
 	if err := h.store.SaveSettings(t.Context(), settings); err != nil {
 		t.Fatalf("save settings: %v", err)
@@ -284,7 +289,7 @@ func TestMembersLevelIsNotPubliclyCached(t *testing.T) {
 
 func TestInstanceProfilesSetThePolicy(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.AllowSignup = true
+		cfg.SignupMode = join.ModeOpen
 		cfg.AllowAnonymousUploads = true
 		cfg.DefaultVisibility = models.VisibilityMembers
 		cfg.AnonymousTTL = 48 * time.Hour
@@ -304,7 +309,7 @@ func TestInstanceProfilesSetThePolicy(t *testing.T) {
 	}
 
 	policy := h.srv.policy()
-	if policy.AllowSignup || policy.AllowAnonymousUploads {
+	if (policy.SignupMode == join.ModeOpen) || policy.AllowAnonymousUploads {
 		t.Errorf("the personal profile left something open: %+v", policy)
 	}
 	if policy.DefaultVisibility != models.VisibilityPrivate {
@@ -326,7 +331,7 @@ func TestInstanceProfilesSetThePolicy(t *testing.T) {
 		t.Fatalf("apply public profile = %d, want 303", resp.StatusCode)
 	}
 	policy = h.srv.policy()
-	if !policy.AllowSignup || !policy.AllowAnonymousUploads {
+	if !(policy.SignupMode == join.ModeOpen) || !policy.AllowAnonymousUploads {
 		t.Errorf("the public profile did not open the instance: %+v", policy)
 	}
 	if policy.DefaultVisibility != models.VisibilityPublic {

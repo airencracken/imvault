@@ -36,6 +36,9 @@ const (
 func (s *Server) handleUploadPage(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 	if user == nil && !s.policy().AllowAnonymousUploads {
+		if s.redirectPending(w, r) {
+			return
+		}
 		http.Redirect(w, r, "/login?next=%2Fupload", http.StatusSeeOther)
 		return
 	}

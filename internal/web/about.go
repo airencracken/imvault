@@ -13,7 +13,7 @@ type siteStaff struct {
 }
 
 func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.store.DB().QueryContext(r.Context(), `SELECT username, role FROM users WHERE disabled = 0 AND role IN ('admin', 'moderator') ORDER BY role, username COLLATE NOCASE`)
+	rows, err := s.store.DB().QueryContext(r.Context(), `SELECT username, role FROM users WHERE disabled = 0 AND join_nonce IS NULL AND role IN ('admin', 'moderator') ORDER BY role, username COLLATE NOCASE`)
 	if err != nil {
 		s.log.Error("about: staff", "error", err)
 		s.fail(w, r, 500, "Site information couldn't be loaded. Please try again.")

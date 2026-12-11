@@ -80,7 +80,12 @@ func (s *Server) lookupAccount(ctx context.Context, identifier string) *models.U
 	if identifier == "" {
 		return nil
 	}
+	// A request to join still waiting has no password to reset: it is not
+	// an account yet, and it gets no one-time token of any kind.
 	if user, err := s.store.UserByUsername(ctx, identifier); err == nil {
+		if user.Pending {
+			return nil
+		}
 		return user
 	}
 	if user, err := s.store.UserByEmail(ctx, identifier); err == nil {

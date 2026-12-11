@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/airencracken/comfylib/join"
+
 	"imvault/internal/models"
 )
 
@@ -23,7 +25,7 @@ func TestBrandingSettingsFallbackPersistAndClear(t *testing.T) {
 		t.Fatalf("default branding: %+v stored=%v err=%v", resolved, stored, err)
 	}
 	settings := models.Settings{
-		AllowSignup:       true,
+		SignupMode:        join.ModeOpen,
 		AnonymousTTL:      24 * time.Hour,
 		DefaultVisibility: models.VisibilityMembers,
 	}

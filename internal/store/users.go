@@ -13,10 +13,11 @@ import (
 	"imvault/internal/models"
 )
 
-// CountUsers returns the total number of registered accounts.
+// CountUsers returns the number of accounts, leaving out requests to join
+// that are still waiting.
 func (s *Store) CountUsers(ctx context.Context) (int, error) {
 	var n int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&n); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE join_nonce IS NULL`).Scan(&n); err != nil {
 		return 0, fmt.Errorf("count users: %w", err)
 	}
 	return n, nil
@@ -94,7 +95,7 @@ func createUser(ctx context.Context, ex execer, in NewUser) (*models.User, error
 const userColumns = `id, username, email, password_hash, role, disabled,
 	email_verified, quota_bytes, storage_used, max_file_bytes, created_at,
 	totp_secret, totp_enabled, totp_last_step, can_invite, invited_by,
-	invited_by_username, invitation_id`
+	invited_by_username, invitation_id, join_nonce IS NOT NULL, join_approved_at IS NOT NULL`
 
 func scanUser(sc rowScanner) (*models.User, error) {
 	var (
@@ -107,15 +108,19 @@ func scanUser(sc rowScanner) (*models.User, error) {
 		created       int64
 		invitedBy     sql.NullInt64
 		invitationID  sql.NullInt64
+		pending       bool
+		requested     bool
 	)
 	if err := sc.Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &role,
 		&disabled, &emailVerified, &u.QuotaBytes, &u.StorageUsed, &u.MaxFileBytes,
 		&created, &u.TOTPSecret, &totpEnabled, &totpLastStep, &u.CanInvite,
-		&invitedBy, &u.InvitedByUsername, &invitationID); err != nil {
+		&invitedBy, &u.InvitedByUsername, &invitationID, &pending, &requested); err != nil {
 		return nil, err
 	}
 	u.Role = models.ParseRole(role)
 	u.Disabled = disabled != 0
+	u.Pending = pending
+	u.JoinedByRequest = requested
 	u.EmailVerified = emailVerified != 0
 	u.TOTPEnabled = totpEnabled != 0
 	u.TOTPLastStep = uint64(totpLastStep)
@@ -138,7 +143,7 @@ func scanUser(sc rowScanner) (*models.User, error) {
 // a gesture.
 func (s *Store) SetUserInvitePermission(ctx context.Context, userID int64, allowed bool) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
-		result, err := tx.ExecContext(ctx, `UPDATE users SET can_invite = ? WHERE id = ? AND role != 'admin'`, allowed, userID)
+		result, err := tx.ExecContext(ctx, `UPDATE users SET can_invite = ? WHERE id = ? AND role != 'admin' AND join_nonce IS NULL`, allowed, userID)
 		if err != nil {
 			return fmt.Errorf("set invite permission: %w", err)
 		}
@@ -165,7 +170,9 @@ func (s *Store) UserByUsername(ctx context.Context, username string) (*models.Us
 	return u, nil
 }
 
-// UsersByEmail returns every account using an address.
+// UsersByEmail returns every member account using an address. Pending
+// requests to join are left out: they are not accounts anybody may sign in
+// to or link a provider to yet.
 //
 // It is a list rather than one row because email is not unique: linking a
 // provider assertion by address is only safe when exactly one account matches,
@@ -176,7 +183,7 @@ func (s *Store) UsersByEmail(ctx context.Context, email string) ([]*models.User,
 	}
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+userColumns+` FROM users WHERE email = ? COLLATE NOCASE`, email)
+		`SELECT `+userColumns+` FROM users WHERE email = ? COLLATE NOCASE AND join_nonce IS NULL`, email)
 	if err != nil {
 		return nil, fmt.Errorf("users by email: %w", err)
 	}
@@ -193,13 +200,14 @@ func (s *Store) UsersByEmail(ctx context.Context, email string) ([]*models.User,
 	return users, rows.Err()
 }
 
-// UserByEmail looks up an account by its (case-insensitive) email address.
+// UserByEmail looks up a member account by its (case-insensitive) email
+// address. Pending requests to join are left out.
 func (s *Store) UserByEmail(ctx context.Context, email string) (*models.User, error) {
 	if strings.TrimSpace(email) == "" {
 		return nil, ErrNotFound
 	}
 	row := s.db.QueryRowContext(ctx,
-		`SELECT `+userColumns+` FROM users WHERE email = ? COLLATE NOCASE`, email)
+		`SELECT `+userColumns+` FROM users WHERE email = ? COLLATE NOCASE AND join_nonce IS NULL`, email)
 	u, err := scanUser(row)
 	if err != nil {
 		return nil, mapErr(err)
@@ -218,8 +226,23 @@ func (s *Store) UserByID(ctx context.Context, id int64) (*models.User, error) {
 	return u, nil
 }
 
+// MemberByID looks up an account that is not a request to join still
+// waiting. The administrators' account controls use it, so a pending
+// account's id gets "no such account" rather than a role, a reset link or
+// invitation rights; requests are answered on their own page.
+func (s *Store) MemberByID(ctx context.Context, id int64) (*models.User, error) {
+	row := s.db.QueryRowContext(ctx,
+		`SELECT `+userColumns+` FROM users WHERE id = ? AND join_nonce IS NULL`, id)
+	u, err := scanUser(row)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return u, nil
+}
+
 // ListUsers returns accounts ordered by usage, heaviest first, along with the
-// total count for pagination.
+// total count for pagination. Requests to join that are still waiting are
+// not accounts yet; they are listed on the requests page instead.
 func (s *Store) ListUsers(ctx context.Context, limit, offset int) ([]*models.User, int, error) {
 	if limit <= 0 {
 		limit = 50
@@ -229,12 +252,12 @@ func (s *Store) ListUsers(ctx context.Context, limit, offset int) ([]*models.Use
 	}
 
 	var total int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&total); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE join_nonce IS NULL`).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count users: %w", err)
 	}
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+userColumns+` FROM users
+		`SELECT `+userColumns+` FROM users WHERE join_nonce IS NULL
 		 ORDER BY storage_used DESC, username COLLATE NOCASE
 		 LIMIT ? OFFSET ?`, limit, offset)
 	if err != nil {
@@ -289,9 +312,14 @@ func (s *Store) SetUserDisabled(ctx context.Context, userID int64, disabled bool
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE users SET disabled = ? WHERE id = ?`, boolToInt(disabled), userID)
+		result, err := tx.ExecContext(ctx, `UPDATE users SET disabled = ? WHERE id = ? AND join_nonce IS NULL`, boolToInt(disabled), userID)
 		if err != nil {
 			return fmt.Errorf("set disabled: %w", err)
+		}
+		if affected, err := result.RowsAffected(); err != nil {
+			return fmt.Errorf("set disabled: %w", err)
+		} else if affected != 1 {
+			return ErrNotFound
 		}
 		if disabled {
 			if _, err := revokeMemberAlbumLinks(ctx, tx, userID, nowUnix()); err != nil {
@@ -317,7 +345,7 @@ func (s *Store) SetUserRole(ctx context.Context, userID int64, role models.Role)
 				return err
 			}
 		}
-		result, err := tx.ExecContext(ctx, `UPDATE users SET role = ? WHERE id = ?`, string(role), userID)
+		result, err := tx.ExecContext(ctx, `UPDATE users SET role = ? WHERE id = ? AND join_nonce IS NULL`, string(role), userID)
 		if err != nil {
 			return fmt.Errorf("set role: %w", err)
 		}
@@ -344,7 +372,7 @@ func protectEnabledAdmin(ctx context.Context, tx *sql.Tx, userID int64) error {
 		return nil
 	}
 	var admins int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0`).Scan(&admins); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0 AND join_nonce IS NULL`).Scan(&admins); err != nil {
 		return err
 	}
 	if admins <= 1 {
@@ -357,7 +385,7 @@ func protectEnabledAdmin(ctx context.Context, tx *sql.Tx, userID int64) error {
 func (s *Store) CountAdmins(ctx context.Context) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0`).Scan(&n)
+		`SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0 AND join_nonce IS NULL`).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("count admins: %w", err)
 	}
@@ -544,10 +572,10 @@ func (s *Store) Stats(ctx context.Context) (InstanceStats, error) {
 
 	err := s.db.QueryRowContext(ctx, `
 		SELECT
-			(SELECT COUNT(*) FROM users),
-			(SELECT COUNT(*) FROM users WHERE role = 'admin'),
-			(SELECT COUNT(*) FROM users WHERE role = 'moderator'),
-			(SELECT COUNT(*) FROM users WHERE disabled = 1),
+			(SELECT COUNT(*) FROM users WHERE join_nonce IS NULL),
+			(SELECT COUNT(*) FROM users WHERE role = 'admin' AND join_nonce IS NULL),
+			(SELECT COUNT(*) FROM users WHERE role = 'moderator' AND join_nonce IS NULL),
+			(SELECT COUNT(*) FROM users WHERE disabled = 1 AND join_nonce IS NULL),
 			(SELECT COUNT(*) FROM files),
 			(SELECT COUNT(*) FROM files WHERE visibility = 'public' AND trashed_at IS NULL),
 			(SELECT COALESCE(SUM(size), 0) FROM files),

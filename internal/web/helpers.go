@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
 	"io"
 	"io/fs"
@@ -182,7 +183,9 @@ func (s *Server) base(r *http.Request, title string) base {
 		User:              user,
 		CSRFToken:         csrfToken(r.Context()),
 		AnonUploads:       policy.AllowAnonymousUploads,
-		SignupOpen:        policy.AllowSignup && !policy.InviteOnly,
+		SignupOpen:        policy.SignupMode == join.ModeOpen,
+		AskToJoin:         policy.SignupMode.AcceptsRequests(),
+		InvitationsWork:   policy.SignupMode.AdmitsInvitations(),
 		SourceURL:         branding.SourceURL,
 		VisibilityLevels:  models.VisibilityLevels(),
 		DefaultVisibility: policy.DefaultVisibility,
@@ -202,6 +205,8 @@ func (s *Server) base(r *http.Request, title string) base {
 			b.OpenReports = open
 		}
 	}
+
+	b.JoinRequests = s.joinRequestCount(r.Context(), user)
 
 	return b
 }

@@ -3,6 +3,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -143,11 +144,12 @@ func TestMemberInvitationValidationKeepsFieldsWithoutCreatingCode(t *testing.T) 
 
 func TestInvitationPageReportsRegistrationPolicy(t *testing.T) {
 	h, owner, _, _ := delegatedInvitationHarness(t)
-	for _, state := range []struct{ signup, required bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
-		h.setPolicy(t, models.Settings{AllowSignup: state.signup, InviteOnly: state.required, DefaultVisibility: models.VisibilityPrivate})
+	for _, mode := range join.Modes() {
+		h.setPolicy(t, models.Settings{SignupMode: mode, DefaultVisibility: models.VisibilityPrivate})
 		resp, body := owner.get("/admin/invites")
-		if resp.StatusCode != 200 || strings.Contains(body, "Registration is currently") != (state.signup && !state.required) {
-			t.Fatalf("misleading registration policy: %+v, %d, %s", state, resp.StatusCode, truncate(body))
+		if resp.StatusCode != 200 || strings.Contains(body, "Registration is currently") != (mode == join.ModeOpen) ||
+			strings.Contains(body, "no invitation admits anybody") != (mode == join.ModeClosed) {
+			t.Fatalf("misleading registration policy: %s, %d, %s", mode, resp.StatusCode, truncate(body))
 		}
 		if !strings.Contains(body, `href="/admin/users"`) || !strings.Contains(body, "Allow invites") {
 			t.Fatal("invitation page does not explain delegation")

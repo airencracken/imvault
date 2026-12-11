@@ -122,8 +122,8 @@
     {
         "name": "fresh installs require invitations",
         "file": "internal/config/config.go",
-        "before": "env.boolean(\"IMVAULT_INVITE_ONLY\", true)",
-        "after": "env.boolean(\"IMVAULT_INVITE_ONLY\", false)",
+        "before": "r.boolean(\"IMVAULT_INVITE_ONLY\", true)",
+        "after": "r.boolean(\"IMVAULT_INVITE_ONLY\", false)",
         "package": "./internal/config",
         "run": "^TestFamilyDefaultsAndHTTPSCookies$"
     },

@@ -38,6 +38,7 @@ func (s *Server) cleanupLoop(ctx context.Context) {
 
 // runCleanup deletes expired files, then prunes orphaned tags and sessions.
 func (s *Server) runCleanup(ctx context.Context) {
+	s.expireJoinRequests(ctx)
 	now := time.Now()
 	files, ok := s.reapExpiredFiles(ctx, now)
 	if !ok {

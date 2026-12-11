@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/airencracken/comfylib/admin"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/suite"
 	"github.com/airencracken/comfylib/ui"
@@ -45,6 +46,7 @@ func newRenderer() (*renderer, error) {
 		funcs[k] = v
 	}
 	funcs["adminSummary"] = admin.Render
+	funcs["joinBadge"] = join.Badge
 	for key, value := range suiteFuncs {
 		funcs[key] = value
 	}

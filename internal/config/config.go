@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/clientip"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/smtp"
 
 	"imvault/internal/models"
@@ -46,10 +47,15 @@ type Config struct {
 	// defaults to the upstream repository and can be blanked to hide it.
 	SourceURL string
 
-	// AllowSignup controls whether new accounts can register.
-	AllowSignup bool
-	// InviteOnly requires a valid invitation to register while signup is open.
-	InviteOnly bool
+	// SignupMode is who may make an account on the web: open, requests,
+	// invite-only or closed, from IMVAULT_SIGNUP_MODE. When that is unset the
+	// deprecated IMVAULT_ALLOW_SIGNUP and IMVAULT_INVITE_ONLY decide, through
+	// LegacySignupMode.
+	SignupMode join.Mode
+	// LegacySignup names the deprecated switches that decided SignupMode, so
+	// the server can say so at startup. It is empty when IMVAULT_SIGNUP_MODE
+	// is set or neither switch is.
+	LegacySignup []string
 	// AllowAnonymousUploads controls whether logged-out visitors may upload.
 	AllowAnonymousUploads bool
 	// AnonymousTTL is how long an anonymous upload survives before the reaper
@@ -194,8 +200,6 @@ func load(dataDirOverride, dbPathOverride string, explicitDirectory bool) (*Conf
 		BaseURL:    strings.TrimRight(getenv("IMVAULT_BASE_URL", ""), "/"),
 		// Set but empty hides the link, so empty is a value here.
 		SourceURL:             lookupenv("IMVAULT_SOURCE_URL", "https://github.com/airencracken/imvault"),
-		AllowSignup:           env.boolean("IMVAULT_ALLOW_SIGNUP", true),
-		InviteOnly:            env.boolean("IMVAULT_INVITE_ONLY", true),
 		AllowAnonymousUploads: env.boolean("IMVAULT_ALLOW_ANONYMOUS_UPLOADS", false),
 		AnonymousTTL:          env.duration("IMVAULT_ANONYMOUS_TTL", 24*time.Hour),
 		DefaultVisibility:     models.Visibility(getenv("IMVAULT_DEFAULT_VISIBILITY", string(models.VisibilityMembers))),
@@ -242,6 +246,8 @@ func load(dataDirOverride, dbPathOverride string, explicitDirectory bool) (*Conf
 		MapKey:             getenv("IMVAULT_MAP_KEY", ""),
 		MapZoom:            env.integer("IMVAULT_MAP_ZOOM", 13),
 	}
+
+	c.SignupMode, c.LegacySignup = env.signupMode()
 
 	switch raw := getenv("IMVAULT_MEDIA_SANDBOX", "false"); raw {
 	case "true":
@@ -575,6 +581,38 @@ func (r *reader) duration(key string, fallback time.Duration) time.Duration {
 	}
 	r.fail(key, raw, `a duration such as "90s" or "24h", or a number of seconds`)
 	return fallback
+}
+
+// signupMode reads IMVAULT_SIGNUP_MODE, or, when it is unset, the two
+// deprecated switches it replaced, and reports which of those were used.
+func (r *reader) signupMode() (join.Mode, []string) {
+	if raw, ok := r.raw("IMVAULT_SIGNUP_MODE"); ok {
+		mode, err := join.ParseMode(raw, join.ModeInviteOnly)
+		if err != nil {
+			r.fail("IMVAULT_SIGNUP_MODE", raw, "open, requests, invite-only or closed")
+			return join.ModeInviteOnly, nil
+		}
+		return mode, nil
+	}
+	var legacy []string
+	for _, key := range []string{"IMVAULT_ALLOW_SIGNUP", "IMVAULT_INVITE_ONLY"} {
+		if _, ok := r.raw(key); ok {
+			legacy = append(legacy, key)
+		}
+	}
+	return LegacySignupMode(r.boolean("IMVAULT_ALLOW_SIGNUP", true), r.boolean("IMVAULT_INVITE_ONLY", true)), legacy
+}
+
+// LegacySignupMode maps the two switches that came before the sign-up mode.
+// Signup allowed and no invitation required is open; anything else is
+// invite-only. In particular IMVAULT_ALLOW_SIGNUP=false, which used to mean
+// "closed, but invitations still admit", is invite-only: closed now refuses
+// invitations too, and an upgrade must not stop invitations that worked.
+func LegacySignupMode(allowSignup, inviteOnly bool) join.Mode {
+	if allowSignup && !inviteOnly {
+		return join.ModeOpen
+	}
+	return join.ModeInviteOnly
 }
 
 func usesHTTPS(baseURL string) bool {

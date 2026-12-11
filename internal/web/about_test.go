@@ -2,6 +2,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/join"
 	"imvault/internal/config"
 	"imvault/internal/models"
 	"net/http"
@@ -12,8 +13,7 @@ import (
 
 func TestPublicHouseRulesAndInvitationEntrance(t *testing.T) {
 	h := newHarnessWith(t, func(cfg *config.Config) {
-		cfg.AllowSignup = false
-		cfg.InviteOnly = true
+		cfg.SignupMode = join.ModeInviteOnly
 		cfg.AllowAnonymousUploads = false
 	})
 	admin := h.provisionAdmin("keeper")

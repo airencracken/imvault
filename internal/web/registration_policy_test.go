@@ -3,6 +3,7 @@
 package web
 
 import (
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"net/url"
 	"strings"
@@ -18,8 +19,8 @@ func TestEmptyInstanceHonorsRegistrationPolicy(t *testing.T) {
 		configure func(*config.Config)
 		message   string
 	}{
-		{"closed", func(c *config.Config) { c.AllowSignup = false }, "not taking new accounts"},
-		{"invitation only", func(c *config.Config) { c.InviteOnly = true }, "by invitation"},
+		{"closed", func(c *config.Config) { c.SignupMode = join.ModeClosed }, "not taking new accounts"},
+		{"invitation only", func(c *config.Config) { c.SignupMode = join.ModeInviteOnly }, "by invitation"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarnessWith(t, tc.configure)

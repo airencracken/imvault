@@ -138,9 +138,10 @@ func (s *Server) sessionMW(next http.Handler) http.Handler {
 		}
 
 		user, err := s.store.UserBySession(r.Context(), hashToken(c.Value), time.Now())
-		if err != nil || user.Disabled {
+		if err != nil || !user.Active() {
 			// Stale, expired or forged cookie, or an account that has since
-			// been disabled: clear it and continue anonymously.
+			// been disabled or is waiting for approval: clear it and continue
+			// anonymously.
 			s.clearSessionCookie(w, r)
 			next.ServeHTTP(w, r)
 			return
@@ -167,7 +168,10 @@ func (s *Server) csrfMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := s.expectedCSRF(w, r)
 
-		if isMutating(r.Method) && !isAPIKeyAuth(r.Context()) && !isAPIPath(r) {
+		// join's own pages carry join's CSRF tokens: a random cookie for the
+		// request form and the waiting ticket for its two buttons. Nobody on
+		// them has a session to bind a token to.
+		if isMutating(r.Method) && !isAPIKeyAuth(r.Context()) && !isAPIPath(r) && !isJoinPath(r) {
 			provided, err := providedCSRF(r)
 			if err != nil {
 				status := http.StatusBadRequest
@@ -334,6 +338,10 @@ func isAPIPath(r *http.Request) bool {
 func (s *Server) requireUser(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if currentUser(r.Context()) == nil {
+			// A pending request to join sees its waiting page everywhere.
+			if s.redirectPending(w, r) {
+				return
+			}
 			if isHTMX(r) {
 				hxRedirect(w, "/login")
 				return
@@ -407,8 +415,8 @@ func (s *Server) authenticateKey(r *http.Request) (*models.User, apiscope.Grant,
 		s.log.Error("api auth: load owner", "key", key.ID, "error", err)
 		return nil, apiscope.Grant{}, false
 	}
-	if user.Disabled {
-		s.log.Warn("api auth: disabled account", "user", user.ID, "prefix", prefix)
+	if !user.Active() {
+		s.log.Warn("api auth: disabled or pending account", "user", user.ID, "prefix", prefix)
 		return nil, apiscope.Grant{}, false
 	}
 	// The owner's display timezone decides what "today" means, as it does in

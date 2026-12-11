@@ -13,7 +13,9 @@ package secrets
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -32,6 +34,10 @@ var ErrNoKey = errors.New("secrets: cannot decrypt with this key")
 // Cipher encrypts and decrypts short strings with AES-GCM.
 type Cipher struct {
 	aead cipher.AEAD
+	// derive keys Derive. It is the same key material, used only through
+	// HMAC-SHA256 with a purpose label, so a derived key reveals nothing
+	// about the encryption key or about keys for other purposes.
+	derive []byte
 }
 
 // Load returns a Cipher backed by the key in keyFile, creating the file with a
@@ -63,7 +69,18 @@ func newCipher(key []byte) (*Cipher, error) {
 		return nil, fmt.Errorf("secrets: new GCM: %w", err)
 	}
 
-	return &Cipher{aead: aead}, nil
+	return &Cipher{aead: aead, derive: append([]byte(nil), key...)}, nil
+}
+
+// Derive returns a 32-byte key for one purpose, such as signing the waiting
+// tickets of requests to join. It is stable for as long as the key file is,
+// so what it signs survives a restart, and different purposes get unrelated
+// keys.
+func (c *Cipher) Derive(purpose string) []byte {
+	mac := hmac.New(sha256.New, c.derive)
+	mac.Write([]byte("imvault-derive-v1\x00"))
+	mac.Write([]byte(purpose))
+	return mac.Sum(nil)
 }
 
 // keyMaterial resolves the key, creating the key file when needed.

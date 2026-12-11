@@ -19,7 +19,7 @@ type MemberProfile struct {
 func (s *Store) MemberProfile(ctx context.Context, id int64) (MemberProfile, error) {
 	var p MemberProfile
 	var links string
-	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.username,coalesce(p.name,''),coalesce(p.bio,''),coalesce(p.links,'[]'),EXISTS(SELECT 1 FROM user_avatars a WHERE a.user_id=u.id) FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=? AND u.disabled=0`, id).Scan(&p.ID, &p.Username, &p.Biography.Name, &p.Biography.Bio, &links, &p.HasAvatar)
+	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.username,coalesce(p.name,''),coalesce(p.bio,''),coalesce(p.links,'[]'),EXISTS(SELECT 1 FROM user_avatars a WHERE a.user_id=u.id) FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=? AND u.disabled=0 AND u.join_nonce IS NULL`, id).Scan(&p.ID, &p.Username, &p.Biography.Name, &p.Biography.Bio, &links, &p.HasAvatar)
 	if err != nil {
 		return p, mapErr(err)
 	}
@@ -39,7 +39,7 @@ func (s *Store) SetMemberProfile(ctx context.Context, id int64, p memberprofile.
 	if err != nil {
 		return err
 	}
-	result, err := s.db.ExecContext(ctx, `INSERT INTO member_profiles(user_id,name,bio,links) SELECT id,?,?,? FROM users WHERE id=? AND disabled=0 ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,bio=excluded.bio,links=excluded.links`, p.Name, p.Bio, string(links), id)
+	result, err := s.db.ExecContext(ctx, `INSERT INTO member_profiles(user_id,name,bio,links) SELECT id,?,?,? FROM users WHERE id=? AND disabled=0 AND join_nonce IS NULL ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,bio=excluded.bio,links=excluded.links`, p.Name, p.Bio, string(links), id)
 	if err != nil {
 		return err
 	}

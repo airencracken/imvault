@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"github.com/airencracken/comfylib/join"
 	"image"
 	"image/color"
 	"image/png"
@@ -109,7 +110,7 @@ func newHarnessOpen(t *testing.T, mutate func(*config.Config), mode mailMode, li
 		Name:                  "Imvault",
 		DataDir:               dir,
 		DBPath:                filepath.Join(dir, "test.db"),
-		AllowSignup:           true,
+		SignupMode:            join.ModeOpen,
 		AllowAnonymousUploads: true,
 		AnonymousTTL:          time.Hour,
 		// Mirror config.Load: an unset level would make every upload land at

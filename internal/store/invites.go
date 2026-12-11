@@ -133,7 +133,7 @@ func inviteIssuerRole(ctx context.Context, tx *sql.Tx, userID int64) (models.Rol
 	var role string
 	err := tx.QueryRowContext(ctx, `
 		SELECT role FROM users
-		WHERE id = ? AND disabled = 0 AND (role = 'admin' OR can_invite = 1)`, userID).Scan(&role)
+		WHERE id = ? AND disabled = 0 AND join_nonce IS NULL AND (role = 'admin' OR can_invite = 1)`, userID).Scan(&role)
 	if err != nil {
 		return "", mapErr(err)
 	}

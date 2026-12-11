@@ -24,12 +24,13 @@ func (s *Server) adminUserRowFor(r *http.Request, user *models.User, errMsg stri
 	viewer := currentUser(r.Context())
 
 	return adminUserRow{
-		User:      user,
-		CSRFToken: csrfToken(r.Context()),
-		Search:    strings.ToLower(user.Username + " " + user.Email),
-		Self:      viewer != nil && viewer.ID == user.ID,
-		Error:     errMsg,
-		Roles:     models.RoleLevels(),
+		User:       user,
+		CSRFToken:  csrfToken(r.Context()),
+		Search:     strings.ToLower(user.Username + " " + user.Email),
+		Self:       viewer != nil && viewer.ID == user.ID,
+		Error:      errMsg,
+		Roles:      models.RoleLevels(),
+		JoinRecord: s.joinRecord(r, user),
 	}
 }
 
@@ -166,7 +167,7 @@ func (s *Server) adminRespond(w http.ResponseWriter, r *http.Request, user *mode
 // reloadAdminUser fetches an account for the row response, tolerating its
 // absence.
 func (s *Server) reloadAdminUser(r *http.Request, id int64) *models.User {
-	user, err := s.store.UserByID(r.Context(), id)
+	user, err := s.store.MemberByID(r.Context(), id)
 	if err != nil {
 		return nil
 	}

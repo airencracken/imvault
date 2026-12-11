@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/join"
 	"net/http"
 	"strings"
 	"time"
@@ -328,6 +329,15 @@ func (s *Server) linkByVerifiedAddress(w http.ResponseWriter, r *http.Request, i
 
 // finishOIDCSignIn creates the session for a verified identity.
 func (s *Server) finishOIDCSignIn(w http.ResponseWriter, r *http.Request, user *models.User) {
+	// A request to join made through the provider gets its waiting page,
+	// never a session.
+	if user.Pending {
+		if s.joinPages(r).SignedIn(w, r, user.ID) == nil {
+			return
+		}
+		s.oidcFailed(w, r, "That request to join is no longer waiting. It may have been declined or expired.")
+		return
+	}
 	if user.Disabled {
 		s.oidcFailed(w, r, "That account is disabled.")
 		return
@@ -400,7 +410,20 @@ type oidcCompleteView struct {
 	// InviteRequired means the instance will not admit a new account without a
 	// code, so the field is not optional.
 	InviteRequired bool
-	Error          string
+	// AskToJoin means the instance takes requests to join: without a code,
+	// the form sends a request with a message to the administrators.
+	AskToJoin bool
+	// Closed means nobody can make an account, not even with a code.
+	Closed  bool
+	Message string
+	Error   string
+}
+
+// setMode fills the fields that depend on the sign-up mode.
+func (v *oidcCompleteView) setMode(mode join.Mode) {
+	v.InviteRequired = mode == join.ModeInviteOnly
+	v.AskToJoin = mode == join.ModeRequests
+	v.Closed = mode == join.ModeClosed
 }
 
 // handleOIDCComplete asks an unknown person for a username, and for an
@@ -418,13 +441,13 @@ func (s *Server) handleOIDCComplete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	view := oidcCompleteView{
-		base:           s.base(r, "Finish signing in"),
-		Username:       suggestUsername(attempt.Identity.Username),
-		Email:          attempt.Identity.Email,
-		Provider:       s.oidc.Name(),
-		Invite:         attempt.Invite,
-		InviteRequired: !s.admitsWithoutInvite(),
+		base:     s.base(r, "Finish signing in"),
+		Username: suggestUsername(attempt.Identity.Username),
+		Email:    attempt.Identity.Email,
+		Provider: s.oidc.Name(),
+		Invite:   attempt.Invite,
 	}
+	view.setMode(s.signupMode())
 	s.renderPage(w, r, http.StatusOK, "oidc_complete", view)
 }
 
@@ -448,18 +471,27 @@ func (s *Server) handleOIDCCompleteSubmit(w http.ResponseWriter, r *http.Request
 
 	username := strings.TrimSpace(r.FormValue("username"))
 	inviteCode := strings.TrimSpace(r.FormValue("invite"))
+	mode := s.signupMode()
 
 	view := oidcCompleteView{
-		base:           s.base(r, "Finish signing in"),
-		Username:       username,
-		Email:          attempt.Identity.Email,
-		Provider:       s.oidc.Name(),
-		Invite:         inviteCode,
-		InviteRequired: !s.admitsWithoutInvite(),
+		base:     s.base(r, "Finish signing in"),
+		Username: username,
+		Email:    attempt.Identity.Email,
+		Provider: s.oidc.Name(),
+		Invite:   inviteCode,
+		Message:  r.FormValue("message"),
 	}
+	view.setMode(mode)
 	renderErr := func(status int, message string) {
 		view.Error = message
 		s.renderPage(w, r, status, "oidc_complete", view)
+	}
+
+	// Without an invitation, an instance that takes requests makes a pending
+	// account linked to the identity, which signs in to its waiting page.
+	if mode == join.ModeRequests && inviteCode == "" {
+		s.requestToJoinWithIdentity(w, r, attempt, username, renderErr)
+		return
 	}
 
 	if !accounts.ValidUsername(username) {
@@ -529,11 +561,40 @@ func (s *Server) handleOIDCCompleteSubmit(w http.ResponseWriter, r *http.Request
 	s.finishOIDCSignIn(w, r, user)
 }
 
-// admitsWithoutInvite reports whether an unknown person may register without a
-// code under the instance's current policy.
-func (s *Server) admitsWithoutInvite() bool {
-	policy := s.policy()
-	return policy.AllowSignup && !policy.InviteOnly
+// requestToJoinWithIdentity sends a request to join for a provider identity
+// nobody here knows, with the message from the form.
+func (s *Server) requestToJoinWithIdentity(w http.ResponseWriter, r *http.Request, attempt oidcAttempt,
+	username string, renderErr func(int, string)) {
+	request, err := s.joinRequests.Submit(r.Context(), join.Submission{
+		Username: username,
+		Message:  r.FormValue("message"),
+		Via:      "provider",
+		Identity: join.Identity{Issuer: s.cfg.OIDCIssuer, Subject: attempt.Identity.Subject},
+	})
+	switch {
+	case errors.Is(err, join.ErrTaken):
+		renderErr(http.StatusConflict, s.joinRequests.Text(err))
+		return
+	case errors.Is(err, join.ErrPaused):
+		renderErr(http.StatusServiceUnavailable, s.joinRequests.Text(err))
+		return
+	case join.IsProblem(err):
+		renderErr(http.StatusBadRequest, s.joinRequests.Text(err))
+		return
+	case errors.Is(err, store.ErrConflict):
+		s.oidcFailed(w, r, "That sign-in is already connected to a different account.")
+		return
+	case err != nil:
+		s.log.Error("oidc: request to join", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Your request couldn't be sent. Please try again.")
+		return
+	}
+	s.log.Info("request to join sent through an identity provider", "account", request.ID, "issuer", s.cfg.OIDCIssuer)
+	s.clearOIDCAttempt(w, r)
+	if err := s.joinPages(r).SignedIn(w, r, request.ID); err != nil {
+		s.log.Error("oidc: show the waiting page", "account", request.ID, "error", err)
+		s.redirectFlash(w, r, "/login", flashNotice, "Your request was sent. Sign in again later to see whether it was approved.")
+	}
 }
 
 // suggestUsername turns whatever the provider offered into something that would

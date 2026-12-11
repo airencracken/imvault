@@ -37,7 +37,7 @@ func (s *Server) registerSharedSignIn(mux *http.ServeMux) error {
 
 func (s *Server) sharedSignIn(w http.ResponseWriter, r *http.Request, id int64) (string, error) {
 	u, err := s.store.UserByID(r.Context(), id)
-	if err != nil || u.Disabled {
+	if err != nil || !u.Active() {
 		return "", fmt.Errorf("account unavailable")
 	}
 	if u.TwoFactorRequired() {

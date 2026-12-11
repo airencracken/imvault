@@ -1,0 +1,28 @@
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <h1>Requests to join</h1>
+    <p class="muted">
+      People without an invitation who asked for an account. Approving one
+      makes an ordinary member; declining deletes the request. A request
+      nobody answers is deleted after 30 days.
+    </p>
+  </div>
+  {{template "admin_nav" .}}
+</header>
+
+{{if not .AskToJoin}}
+<p class="flash err" role="status">
+  This instance is not taking requests to join right now. Choose
+  <em>requests</em> under <a href="/admin/settings">Instance settings</a> to
+  take them. Requests already waiting can still be answered.
+</p>
+{{end}}
+
+{{.Queue}}
+
+<section class="section">
+  <h2>Limits</h2>
+  {{.Limits}}
+</section>
+{{end}}

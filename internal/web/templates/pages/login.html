@@ -23,7 +23,8 @@
   <p class="muted"><a href="/forgot">Forgot your password?</a></p>
   {{if .SignupOpen}}
   <p class="muted">No account yet? <a href="/register">Register</a>.</p>
-  {{else}}<p class="muted"><a href="/register">Have an invitation?</a></p>
+  {{else if .AskToJoin}}<p class="muted">No account yet? <a href="/join">Ask to join</a>, or <a href="/register?invite=">use an invitation</a>.</p>
+  {{else if .InvitationsWork}}<p class="muted"><a href="/register">Have an invitation?</a></p>
   {{end}}
 </section>
 {{end}}

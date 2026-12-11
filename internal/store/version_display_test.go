@@ -6,12 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/airencracken/comfylib/join"
+
 	"imvault/internal/models"
 )
 
 func TestVersionBrandingFallbackAndAtomicity(t *testing.T) {
 	s, _ := newTestStore(t)
-	settings := models.Settings{AnonymousTTL: time.Hour, DefaultVisibility: models.VisibilityMembers}
+	settings := models.Settings{SignupMode: join.ModeInviteOnly, AnonymousTTL: time.Hour, DefaultVisibility: models.VisibilityMembers}
 	for _, show := range []bool{false, true, false, true} {
 		if err := s.SaveSettingsWithBranding(t.Context(), settings, models.Branding{ShowVersion: show}); err != nil {
 			t.Fatal(err)
@@ -26,13 +28,13 @@ func TestVersionBrandingFallbackAndAtomicity(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed := settings
-	changed.AllowSignup = true
+	changed.SignupMode = join.ModeOpen
 	if err := s.SaveSettingsWithBranding(t.Context(), changed, models.Branding{ShowVersion: false}); err == nil {
 		t.Fatal("write failure ignored")
 	}
 	brand, _, err := s.LoadBranding(t.Context(), models.Branding{})
 	policy, _, policyErr := s.LoadSettings(t.Context(), models.Settings{})
-	if err != nil || policyErr != nil || !brand.ShowVersion || policy.AllowSignup {
+	if err != nil || policyErr != nil || !brand.ShowVersion || policy.SignupMode != join.ModeInviteOnly {
 		t.Fatal("partial settings write", brand, policy, err, policyErr)
 	}
 	if _, err := s.db.Exec(`DELETE FROM settings WHERE key='show_version'`); err != nil {

@@ -27,7 +27,7 @@
   <div class="profiles">
     {{range .Profiles}}
     <form class="profile" method="post" action="/admin/settings"
-          {{if eq .Key "public"}}data-confirm="Open this instance to the world?" data-confirm-detail="Anyone will be able to register and upload." data-confirm-action="Open it up"{{end}}>
+          {{if eq .Key "public"}}data-confirm="Open this instance to the world?" data-confirm-detail="Anyone will be able to register and upload." data-confirm-action="Open it up"{{else if eq .Key "personal"}}data-confirm="Close this instance to new accounts?" data-confirm-detail="Nobody will be able to join, not even with an invitation." data-confirm-action="Close it"{{end}}>
       <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
       <input type="hidden" name="profile" value="{{.Key}}">
       <strong>{{.Name}}</strong>
@@ -76,30 +76,23 @@
   <p class="muted">These appear on <a href="/about">About &amp; house rules</a>, alongside the administrators and moderators. Use plain text.</p>
 
   <h2>Accounts</h2>
-  <label class="row">
-    <input type="checkbox" name="allow_signup" value="1" {{if .AllowSignup}}checked{{end}}>
-    <span>Allow new accounts to register</span>
-  </label>
-  <p class="muted">
-    New accounts are ordinary members.
-    {{if index .Stored "allow_signup"}}
-      Currently set here. Clearing the settings restores {{if .ConfigSignup}}open{{else}}closed{{end}}.
-    {{else}}
-      Currently from the configuration: {{if .ConfigSignup}}open{{else}}closed{{end}}.
+  <fieldset class="stack signup-modes">
+    <legend>Who can join?</legend>
+    {{range .Modes}}
+    <label class="row">
+      <input type="radio" name="signup_mode" value="{{.}}" {{if eq . $.SignupMode}}checked{{end}}>
+      <span>{{.Label}}</span>
+    </label>
     {{end}}
-  </p>
-
-  <label class="row">
-    <input type="checkbox" name="invite_only" value="1" {{if .InviteOnly}}checked{{end}}>
-    <span>Require an invitation to register</span>
-  </label>
+  </fieldset>
   <p class="muted">
-    An <a href="/admin/invites">invitation</a> admits someone even when registration is closed.
-    {{if index .Stored "invite_only"}}
-      Currently set here. Clearing the settings restores
-      {{if .ConfigInviteOnly}}invitation-only{{else}}open{{end}}.
+    New accounts are ordinary members. An <a href="/admin/invites">invitation</a>
+    admits someone in every mode but the last, and skips approval; closed refuses
+    invitations too. Requests wait on the <a href="/admin/requests">Requests</a> page.
+    {{if index .Stored "signup_mode"}}
+      Currently set here. Clearing the settings restores <code>{{.ConfigSignupMode}}</code>.
     {{else}}
-      Currently from the configuration: {{if .ConfigInviteOnly}}invitation-only{{else}}open{{end}}.
+      Currently from the configuration: <code>{{.ConfigSignupMode}}</code>.
     {{end}}
   </p>
 

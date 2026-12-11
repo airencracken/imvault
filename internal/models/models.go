@@ -7,6 +7,7 @@ package models
 import (
 	"fmt"
 	"github.com/airencracken/comfylib/apiscope"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
 	"imvault/internal/apikeys"
 	"strconv"
@@ -188,6 +189,13 @@ type User struct {
 	// privileged; every path that reads one goes through ParseRole.
 	Role     Role
 	Disabled bool
+	// Pending marks an account that asked to join and is waiting for an
+	// administrator's answer. It can do nothing: it never gets a session, an
+	// API key or a one-time token, and it is left out of every member list.
+	Pending bool
+	// JoinedByRequest marks a member whose account began as an approved
+	// request to join, so the admin page can show that record.
+	JoinedByRequest bool
 	// EmailVerified records that the address was confirmed, when the instance
 	// has mail configured. It never gates access: an unverified account works
 	// exactly like a verified one.
@@ -217,6 +225,10 @@ type User struct {
 	InvitedByUsername string
 	InvitationID      *int64
 }
+
+// Active reports whether the account may act as a member: neither disabled
+// nor waiting for approval.
+func (u *User) Active() bool { return u != nil && !u.Disabled && !u.Pending }
 
 // TwoFactorRequired reports whether signing in needs a second factor.
 func (u *User) TwoFactorRequired() bool { return u.TOTPEnabled }
@@ -400,11 +412,13 @@ func (f *File) Dimensions() string {
 // Setting keys for the instance-wide policy an administrator can change while
 // the server is running.
 const (
-	SettingAllowSignup           = "allow_signup"
+	// SettingSignupMode is who may make an account: open, requests,
+	// invite-only or closed. It replaced the allow_signup and invite_only
+	// switches; migration 044 converted any stored pair.
+	SettingSignupMode            = "signup_mode"
 	SettingAllowAnonymousUploads = "allow_anonymous_uploads"
 	SettingAnonymousTTLSeconds   = "anonymous_ttl_seconds"
 	SettingDefaultVisibility     = "default_visibility"
-	SettingInviteOnly            = "invite_only"
 	SettingMaxTotalBytes         = "max_total_bytes"
 	SettingSiteName              = "site_name"
 	SettingSourceURL             = "source_url"
@@ -418,6 +432,12 @@ const (
 	// no configuration default: links are on until an administrator turns
 	// them off, and clearing the other settings leaves it as it is.
 	SettingShareLinks = "share_links_enabled"
+	// SettingJoinWaiting and SettingJoinPerHour are the administrators'
+	// limits on requests to join: how many may wait at once, and how many
+	// one visitor may send an hour. They have no configuration default
+	// either, and clearing the other settings leaves them as they are.
+	SettingJoinWaiting = "join_waiting_limit"
+	SettingJoinPerHour = "join_hourly_limit"
 )
 
 // Branding is the public-facing identity resolved from database settings and
@@ -438,13 +458,11 @@ type Branding struct {
 // Settings is that policy, resolved: stored values where an administrator has
 // set them, configuration otherwise.
 type Settings struct {
-	AllowSignup           bool
+	// SignupMode is who may make an account on the web. A valid invitation
+	// admits in every mode but closed, which refuses invitations too.
+	SignupMode            join.Mode
 	AllowAnonymousUploads bool
 	AnonymousTTL          time.Duration
-	// InviteOnly requires a valid invitation to register while signup is open.
-	// An invitation always admits, whatever this says, because it is a direct
-	// grant from an administrator.
-	InviteOnly bool
 	// MaxTotalBytes caps what the instance as a whole stores. Zero means
 	// unlimited. It is the "this box has N bytes" ceiling, as opposed to the
 	// per-account quota an administrator sets on one account.

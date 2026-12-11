@@ -2,10 +2,18 @@
 <section class="narrow">
   <h1>One more step</h1>
 
+  {{if .Closed}}
+  <p class="muted">
+    {{.Provider}} verified the sign-in{{if .Email}} as
+    <strong>{{.Email}}</strong>{{end}}, but there is no account here for it,
+    and this instance is not taking new accounts, not even with an invitation.
+  </p>
+  {{else}}
   <p class="muted">
     {{.Provider}} verified the sign-in{{if .Email}} as
     <strong>{{.Email}}</strong>{{end}}, but there is no account here for it yet.
-    Choose a username and it is yours.
+    {{if .AskToJoin}}Choose a username and ask to join: an administrator approves
+    each new account, unless you have an invitation.{{else}}Choose a username and it is yours.{{end}}
   </p>
 
   <form class="panel stack" method="post" action="/auth/oidc/complete">
@@ -23,12 +31,21 @@
              placeholder="inv_…" {{if .InviteRequired}}required{{end}}>
     </label>
 
+    {{if .AskToJoin}}
+    <label>Message to the administrators <span class="muted">(optional, without an invitation)</span>
+      <textarea name="message" rows="4" maxlength="500" dir="auto">{{.Message}}</textarea>
+    </label>
+    <p class="muted">Say who you are, so they know to let you in. Up to 500 characters, shown as plain text.</p>
+    <button class="btn primary" type="submit">Continue</button>
+    {{else}}
     <button class="btn primary" type="submit">Create account and continue</button>
+    {{end}}
   </form>
 
   <p class="muted">
     This account has no password of its own, so {{.Provider}} is how you sign in.
     To add one, use <a href="/forgot">Forgot your password?</a> afterwards.
   </p>
+  {{end}}
 </section>
 {{end}}
