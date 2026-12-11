@@ -97,6 +97,9 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `POST` | `/a/{slug}/share` | Prepare a Witmoot draft with the album link |
 | `POST` | `/a/{slug}/cover` | Pin a file as the album's cover, or clear the pin with an empty `file` (owner or administrator) |
 | `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link with `label` (at most 80 characters), `lifetime` (1, 7, 30, 90 or 365 days; blank for 7) and `allow_download=1` (owner or administrator). A form from 0.32.0 that posts `days` instead is still read |
+| `GET` | `/share-links` | Your share links: the signed-in member's own links across albums |
+| `POST` | `/share-links/revoke-all` | Revoke every working link the signed-in member made; needs `confirm=1`, and works while links are turned off |
+| `POST` | `/share-links/{id}/revoke` | Revoke one of the signed-in member's own links; another member's answers `404` |
 | `POST` | `/a/{slug}/discussion` | Save or remove a discussion link (owner) |
 | `GET` | `/a/{slug}/discussion-return` | Return from Witmoot with a new discussion (owner) |
 

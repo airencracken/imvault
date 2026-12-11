@@ -136,6 +136,20 @@ Disabling an account revokes its links, so they stay stopped if the account is
 enabled again. A link that does not work, for whatever reason, shows the same
 page: "This link has expired or is no longer available".
 
+### Your share links
+
+**Your share links**, in the account menu and linked from each album's share
+panel as **All your share links**, lists every link you made across your
+albums, newest first: the album, the note, when it expires or stopped, and a
+**Revoke** button on each working one. A link on an album you no longer manage
+stays listed as "A removed album", so you can still see that it was made.
+
+**Revoke all my links** stops every working link you made at once, for example
+if you think someone else used your account. Open it, tick the box to confirm
+and choose **Revoke all my links**; the page then says how many links stopped.
+It only ever reaches your own links, and it works while an administrator has
+turned links off.
+
 ### Every member's links, and turning links off
 
 Administrators find **Share links** in the admin menu. It lists every member's
