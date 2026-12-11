@@ -333,6 +333,17 @@ async function main() {
     record("sign-in and invitation acceptance use compact forms on mobile and desktop", true);
     await signIn(page, base, "boss");
     await page.goto(`${base}/gallery`);
+    record("Jump to includes library sections and searches the gallery", await page.evaluate(`
+      document.querySelector('[data-comfy-jump]').click();
+      const jump = document.querySelector('dialog.comfy-jump');
+      const input = jump.querySelector('input');
+      input.value = 'favorites';
+      input.dispatchEvent(new Event('input'));
+      const results = jump.querySelectorAll('[role="option"]');
+      jump.close();
+      return results.length === 2 && results[0].pathname === '/favorites' &&
+        results[1].pathname === '/gallery' && results[1].search === '?q=favorites';
+    `));
     await page.evaluate(`document.querySelector('.comfy-account').open = true;`);
     for (const width of [320, 390, 768]) {
       await page.send("Emulation.setDeviceMetricsOverride", {

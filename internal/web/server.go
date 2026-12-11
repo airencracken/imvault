@@ -211,8 +211,8 @@ func (s *Server) routes() *http.ServeMux {
 	if err != nil {
 		panic(fmt.Sprintf("web: static assets: %v", err))
 	}
-	mux.Handle("GET /static/", http.StripPrefix("/static/", immutableCache(http.FileServer(http.FS(staticSub)))))
-	mux.Handle("GET /static/comfyware/", http.StripPrefix("/static/comfyware/", http.FileServerFS(ui.Assets())))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", ui.Static(staticSub)))
+	mux.Handle("GET /static/comfyware/", http.StripPrefix("/static/comfyware/", ui.Static(ui.Assets())))
 	mux.HandleFunc("GET /branding/{name}", s.handleBrandingAsset)
 
 	mux.HandleFunc("GET /healthz", s.handleHealth)

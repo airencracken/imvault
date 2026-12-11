@@ -14,6 +14,11 @@ func TestSharedAccountAssets(t *testing.T) {
 	h := newHarness(t)
 	request := func(path string) (int, string, string) {
 		response, body := h.get(path)
+		if strings.HasPrefix(path, "/static/") && response.StatusCode == 200 {
+			if response.Header.Get("Cache-Control") != "public, no-cache" || response.Header.Get("ETag") == "" {
+				t.Fatal("embedded asset cannot be revalidated", path)
+			}
+		}
 		return response.StatusCode, response.Header.Get("Content-Type"), body
 	}
 	for _, asset := range []struct{ name, contentType string }{{"accounts.css", "text/css"}, {"components.css", "text/css"}, {"suite.js", "javascript"}} {

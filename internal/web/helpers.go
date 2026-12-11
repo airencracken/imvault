@@ -315,14 +315,6 @@ func noStore(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store, must-revalidate")
 }
 
-// immutableCache lets browsers cache content-addressed static assets hard.
-func immutableCache(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		next.ServeHTTP(w, r)
-	})
-}
-
 // fsSub returns a subtree of an embedded filesystem.
 func fsSub(fsys fs.FS, dir string) (fs.FS, error) {
 	return fs.Sub(fsys, dir)

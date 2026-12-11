@@ -30,6 +30,7 @@
       <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Shared</a>
       <a href="/gallery"{{if eq .CurrentPath "/gallery" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
       <a class="btn small primary" href="/upload"{{if eq .CurrentPath "/upload"}} aria-current="page"{{end}}>Upload</a>
+      <button type="button" hidden data-comfy-jump="/gallery" data-jump-search="Search your gallery" data-jump-limit="200">Jump to</button>
       <details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
         {{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
         <p class="comfy-menu-label">Signed in as {{.User.Username}}</p>
