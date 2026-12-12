@@ -45,7 +45,7 @@ func TestMomentsRoutesAndAlbum(t *testing.T) {
 	if len(get("?mode=day").Moments) != 0 || len(get("?mode=uploads").Moments) != 1 || len(get("?year=2024").Moments) != 0 {
 		t.Fatal("incorrect calendar or upload grouping")
 	}
-	for _, q := range []string{"?page=0", "?page=1&page=2", "?page=9999999999999999999", "?mode=days", "?year=202", "?unfiled=false", "?owner=3"} {
+	for _, q := range []string{"?page=0", "?page=01", "?page=1000001", "?page=%2B1", "?page=1&page=2", "?page=9999999999999999999", "?mode=days", "?year=202", "?unfiled=false", "?owner=3"} {
 		if r, _ := me.get("/moments" + q); r.StatusCode != 400 {
 			t.Error(q)
 		}

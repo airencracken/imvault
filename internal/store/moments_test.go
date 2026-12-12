@@ -81,3 +81,33 @@ func TestMomentLongTripKeepsEveryPhoto(t *testing.T) {
 		t.Fatal("dropped a photo", len(seen))
 	}
 }
+
+func TestMomentRankAndChronology(t *testing.T) {
+	photos := []MomentPhoto{
+		{ID: "new", hash: "same", area: 10},
+		{ID: "old", hash: "same", area: 10},
+		{ID: "small", hash: "third", stack: 2, area: 10},
+		{ID: "big", hash: "fourth", stack: 2, area: 20},
+		{ID: "cover", hash: "fifth", stack: 1, cover: true, area: 100},
+		{ID: "favorite", hash: "sixth", stack: 1, Favorite: true, area: 1},
+	}
+	picks := curateMoment(photos).Highlights
+	if len(picks) != 3 || picks[0].ID != "favorite" || picks[1].ID != "big" || picks[2].ID != "old" {
+		t.Fatal(picks)
+	}
+}
+
+func TestMomentTimeKeepsWallClockAndLocalizesUploads(t *testing.T) {
+	zone := time.FixedZone("west", -8*60*60)
+	if _, ok := momentTime(MomentOptions{Mode: "day"}, "invalid", 0); ok {
+		t.Fatal("accepted invalid camera date")
+	}
+	when, ok := momentTime(MomentOptions{Mode: "trip", Zone: zone}, "2026-02-20T01:30:00", 0)
+	if !ok || when.Hour() != 1 || when.Day() != 20 {
+		t.Fatal(when)
+	}
+	when, ok = momentTime(MomentOptions{Mode: "uploads", Zone: zone}, "invalid", 0)
+	if !ok || when.Hour() != 16 || when.Day() != 31 {
+		t.Fatal(when)
+	}
+}

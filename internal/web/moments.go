@@ -21,6 +21,11 @@ type momentsView struct {
 	Fallback   bool
 }
 
+func momentPage(raw string) (int, bool) {
+	page, err := strconv.Atoi(raw)
+	return page, err == nil && page >= 1 && page <= 1000000 && strconv.Itoa(page) == raw
+}
+
 func momentFilters(r *http.Request) (store.MomentOptions, bool) {
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	o := store.MomentOptions{Mode: q.Get("mode"), Year: q.Get("year"), Page: 1, Unfiled: q.Has("unfiled")}
@@ -33,10 +38,11 @@ func momentFilters(r *http.Request) (store.MomentOptions, bool) {
 		}
 	}
 	if q.Has("page") {
-		o.Page, err = strconv.Atoi(q.Get("page"))
-		if err != nil || o.Page < 1 || o.Page > 1000000 || strconv.Itoa(o.Page) != q.Get("page") {
+		page, valid := momentPage(q.Get("page"))
+		if !valid {
 			return o, false
 		}
+		o.Page = page
 	}
 	if o.Mode == "" {
 		o.Mode = "outing"

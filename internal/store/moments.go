@@ -3,6 +3,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -48,36 +49,29 @@ func startsMoment(newer, older time.Time, mode string) bool {
 	}
 }
 
-// Prefer favorites, then the chosen stack cover, then the larger image.
-// Spread the remaining picks through the sequence to avoid filling the
-// album with the first burst. Keep every candidate available for review.
-func curateMoment(photos []MomentPhoto) Moment {
-	slices.Reverse(photos)
+func momentPriority(p MomentPhoto) int {
+	if p.Favorite {
+		return 2
+	}
+	if p.cover {
+		return 1
+	}
+	return 0
+}
+
+// Prefer favorites, then stack covers, then the larger image. Keep the
+// original chronological order for ties.
+func compareMomentPhotos(a, b MomentPhoto) int {
+	return cmp.Or(cmp.Compare(momentPriority(b), momentPriority(a)), cmp.Compare(b.area, a.area))
+}
+
+func distinctMomentPhotos(photos []MomentPhoto) []int {
 	best := make([]int, len(photos))
 	for i := range best {
 		best[i] = i
 	}
-	priority := func(p MomentPhoto) int {
-		if p.Favorite {
-			return 2
-		}
-		if p.cover {
-			return 1
-		}
-		return 0
-	}
 	slices.SortStableFunc(best, func(i, j int) int {
-		a, b := photos[i], photos[j]
-		if priority(a) != priority(b) {
-			return priority(b) - priority(a)
-		}
-		if a.area > b.area {
-			return -1
-		}
-		if a.area < b.area {
-			return 1
-		}
-		return 0
+		return compareMomentPhotos(photos[i], photos[j])
 	})
 	hashes := map[string]bool{}
 	stacks := map[int64]bool{}
@@ -91,8 +85,16 @@ func curateMoment(photos []MomentPhoto) Moment {
 		stacks[p.stack] = true
 		candidates = append(candidates, idx)
 	}
-	// Include every distinct favorite, even if this means more than eight.
 	slices.Sort(candidates)
+	return candidates
+}
+
+// Spread the remaining picks through the sequence to avoid filling the
+// album with the first burst. Keep every candidate available for review.
+func curateMoment(photos []MomentPhoto) Moment {
+	slices.Reverse(photos)
+	candidates := distinctMomentPhotos(photos)
+	// Include every distinct favorite, even if this means more than eight.
 	slots := min(8, len(candidates))
 	for i := 0; i < slots; i++ {
 		group := candidates[i*len(candidates)/slots : (i+1)*len(candidates)/slots]
@@ -102,7 +104,7 @@ func curateMoment(photos []MomentPhoto) Moment {
 			if a.Favorite {
 				photos[idx].Pick = true
 			}
-			if priority(a) > priority(b) || priority(a) == priority(b) && a.area > b.area {
+			if compareMomentPhotos(a, b) < 0 {
 				pick = idx
 			}
 		}
@@ -125,22 +127,7 @@ func curateMoment(photos []MomentPhoto) Moment {
 // Stream only the owner's live thumbnails, without decoding metadata or
 // opening original files. Camera times and upload times never mix.
 func (s *Store) Moments(ctx context.Context, owner int64, o MomentOptions) ([]Moment, bool, error) {
-	if o.Zone == nil {
-		o.Zone = time.UTC
-	}
-	order := "b.taken_at DESC,f.id DESC"
-	filter := " AND b.taken_at<>''"
-	args := []any{owner, nowUnix()}
-	if o.Mode == "uploads" {
-		order = "f.created_at DESC,f.id DESC"
-		filter = ""
-	} else if o.Year != "" {
-		filter += " AND b.taken_at>=? AND b.taken_at<?"
-		args = append(args, o.Year+"-01-01", o.Year+"-13-01")
-	}
-	if o.Unfiled {
-		filter += " AND NOT EXISTS (SELECT 1 FROM album_files af JOIN albums a ON a.id=af.album_id WHERE af.file_id=f.id AND a.user_id=f.user_id)"
-	}
+	order, filter, args := momentQuery(owner, o)
 	rows, err := s.db.QueryContext(ctx, `SELECT f.id,f.original_name,f.sha256,b.thumb_key,f.rotation,f.width*f.height,b.taken_at,f.created_at,
  EXISTS(SELECT 1 FROM favorites fav WHERE fav.user_id=f.user_id AND fav.file_id=f.id),coalesce(ps.id,0),coalesce(ps.cover_id=f.id,0)
  FROM files f JOIN blobs b ON b.sha256=f.sha256
@@ -175,15 +162,11 @@ func (s *Store) Moments(ctx context.Context, owner int64, o MomentOptions) ([]Mo
 		if err := rows.Scan(&p.ID, &p.Name, &p.hash, &f.ThumbKey, &f.Rotation, &p.area, &raw, &created, &p.Favorite, &p.stack, &p.cover); err != nil {
 			return nil, false, err
 		}
-		if o.Mode == "uploads" {
-			p.When = time.Unix(created, 0).In(o.Zone)
-		} else {
-			when, err := time.Parse("2006-01-02T15:04:05", raw)
-			if err != nil {
-				continue
-			}
-			p.When = when
+		when, valid := momentTime(o, raw, created)
+		if !valid {
+			continue
 		}
+		p.When = when
 		if len(batch) > 0 && startsMoment(batch[len(batch)-1].When, p.When, o.Mode) {
 			if finish(batch) {
 				return result, true, nil
@@ -207,4 +190,33 @@ func (s *Store) Moments(ctx context.Context, owner int64, o MomentOptions) ([]Mo
 	}
 	more := finish(batch)
 	return result, more, nil
+}
+
+func momentQuery(owner int64, o MomentOptions) (order, filter string, args []any) {
+	order = "b.taken_at DESC,f.id DESC"
+	filter = " AND b.taken_at<>''"
+	args = []any{owner, nowUnix()}
+	if o.Mode == "uploads" {
+		order = "f.created_at DESC,f.id DESC"
+		filter = ""
+	} else if o.Year != "" {
+		filter += " AND b.taken_at>=? AND b.taken_at<?"
+		args = append(args, o.Year+"-01-01", o.Year+"-13-01")
+	}
+	if o.Unfiled {
+		filter += " AND NOT EXISTS (SELECT 1 FROM album_files af JOIN albums a ON a.id=af.album_id WHERE af.file_id=f.id AND a.user_id=f.user_id)"
+	}
+	return order, filter, args
+}
+
+// Camera timestamps are local wall times. Only upload timestamps are UTC instants.
+func momentTime(o MomentOptions, raw string, created int64) (time.Time, bool) {
+	if o.Mode == "uploads" {
+		if o.Zone == nil {
+			o.Zone = time.UTC
+		}
+		return time.Unix(created, 0).In(o.Zone), true
+	}
+	when, err := time.Parse("2006-01-02T15:04:05", raw)
+	return when, err == nil
 }
