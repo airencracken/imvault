@@ -74,6 +74,10 @@ build: ## Build the server into bin/imvault
 run: ## Run on :8080 using ./data (override PORT=, DATA_DIR=)
 	IMVAULT_ADDR=$(ADDR) IMVAULT_DATA_DIR=$(DATA_DIR) go run $(GOFLAGS) $(PKG)
 
+.PHONY: test-demo
+test-demo: ## Run the local demo through provisioning and shared album creation
+	python3 scripts/test_demo.py
+
 demo: ## Boot a throwaway instance seeded with a representative one
 	@./scripts/demo.sh
 

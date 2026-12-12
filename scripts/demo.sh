@@ -70,7 +70,7 @@ command -v go >/dev/null 2>&1 || die "go is not on PATH"
 command -v curl >/dev/null 2>&1 || die "curl is not on PATH"
 
 # Do not stomp on something already listening.
-if curl -fsS -o /dev/null "$BASE/healthz" 2>/dev/null; then
+if curl -sS --max-time 2 -o /dev/null "$BASE/healthz" 2>/dev/null; then
   die "something is already serving $BASE; try PORT=9000 make demo"
 fi
 
@@ -96,6 +96,7 @@ IMVAULT_LOG_LEVEL=warn \
 SERVER_PID=$!
 
 for _ in $(seq 1 50); do
+  kill -0 "$SERVER_PID" 2>/dev/null || die "the server stopped during startup"
   curl -fsS -o /dev/null "$BASE/healthz" 2>/dev/null && break
   sleep 0.2
 done
@@ -109,15 +110,20 @@ csrf() { awk '/imvault_csrf/ {print $7}' "$1" | tail -1; }
 account_form() { # account_form <login|register> <username> <jar>
   local action="$1" user="$2" jar="$3"
   rm -f "$jar"
-  curl -fsS -c "$jar" -b "$jar" -o /dev/null "$BASE/" || return 1
-  curl -sS -c "$jar" -b "$jar" -o /dev/null -X POST "$BASE/$action" \
-    -d "csrf_token=$(csrf "$jar")" --data-urlencode "username=$user" --data-urlencode "password=$PASSWORD"
+  curl -fsS -c "$jar" -b "$jar" -o /dev/null "$BASE/$action" || return 1
+  printf '%s' "$PASSWORD" | curl -fsS -c "$jar" -b "$jar" -o /dev/null -X POST "$BASE/$action" \
+    -d "csrf_token=$(csrf "$jar")" --data-urlencode "username=$user" --data-urlencode 'password@-'
 }
 
 # mint_key creates an API key through the settings page, the way a person does.
-mint_key() { # mint_key <jar> <label>
-  curl -sS -c "$1" -b "$1" -o "$WORK/panel.html" -X POST "$BASE/settings/api-keys" \
-    -H 'HX-Request: true' -d "csrf_token=$(csrf "$1")" -d "name=$2"
+mint_key() { # mint_key <jar> <label> <scopes...>
+  local jar="$1" label="$2" scope
+  shift 2
+  local grants=()
+  for scope in "$@"; do grants+=(-d "scopes=$scope"); done
+  printf '%s' "$PASSWORD" | curl -fsS -c "$jar" -b "$jar" -o "$WORK/panel.html" -X POST "$BASE/settings/api-keys" \
+    -H 'HX-Request: true' -d "csrf_token=$(csrf "$jar")" --data-urlencode "name=$label" \
+    --data-urlencode 'current_password@-' "${grants[@]}" || return 1
   grep -o 'value="imv_[A-Za-z0-9]*_[A-Za-z0-9]*"' "$WORK/panel.html" | head -1 \
     | sed 's/value="//;s/"//'
 }
@@ -145,7 +151,7 @@ id_of() { printf '%s' "$1" | grep -o '"id": "[a-z0-9]*"' | head -1 | sed 's/.*: 
 slug_of() { printf '%s' "$1" | grep -o '"slug": "[a-z0-9-]*"' | head -1 | sed 's/.*: "//;s/"//'; }
 
 add_to_album() { # add_to_album <api-key> <album-slug> <file-id>
-  curl -sS -o /dev/null -X POST "$BASE/api/v1/albums/$2/files" \
+  curl -fsS -o /dev/null -X POST "$BASE/api/v1/albums/$2/files" \
     -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
     -d "{\"files\":[\"$3\"]}"
 }
@@ -163,19 +169,19 @@ web() { # web <jar> <path> [form fields...]
 
 say "Signing in as $ADMIN, the administrator"
 account_form login "$ADMIN" "$JAR" || die "could not sign in as $ADMIN"
-ADMIN_KEY="$(mint_key "$JAR" 'demo script')"
+ADMIN_KEY="$(mint_key "$JAR" 'demo script' read upload write)"
 [[ -n "$ADMIN_KEY" ]] || die "could not mint an API key for $ADMIN"
 
 say "Creating $MEMBER, an ordinary member"
 MEMBER_JAR="$WORK/member.jar"
 account_form register "$MEMBER" "$MEMBER_JAR" || die "could not register $MEMBER"
-MEMBER_KEY="$(mint_key "$MEMBER_JAR" 'demo script')"
+MEMBER_KEY="$(mint_key "$MEMBER_JAR" 'demo script' upload write)"
 [[ -n "$MEMBER_KEY" ]] || die "could not mint an API key for $MEMBER"
 
 say "Creating $MODERATOR, who will be given the moderator role"
 MOD_JAR="$WORK/mod.jar"
 account_form register "$MODERATOR" "$MOD_JAR" || die "could not register $MODERATOR"
-MOD_KEY="$(mint_key "$MOD_JAR" 'demo script')"
+MOD_KEY="$(mint_key "$MOD_JAR" 'demo script' read)"
 [[ -n "$MOD_KEY" ]] || die "could not mint an API key for $MODERATOR"
 
 MOD_ID="$(me "$MOD_KEY")"
@@ -251,8 +257,8 @@ SUMMER="$(slug_of "$(curl -sS -X POST "$BASE/api/v1/albums" \
 [[ -n "$SUMMER" ]] || die "could not create the shared album"
 # Each contributor adds their own: an album decides who may add, never whose
 # files may be added.
-[[ -n "$HOLIDAY_ID" ]] && add_to_album "$ADMIN_KEY" "$SUMMER" "$HOLIDAY_ID"
-[[ -n "$ANIMATION_ID" ]] && add_to_album "$MEMBER_KEY" "$SUMMER" "$ANIMATION_ID"
+add_to_album "$ADMIN_KEY" "$SUMMER" "$HOLIDAY_ID" || die "could not add the holiday photo"
+add_to_album "$MEMBER_KEY" "$SUMMER" "$ANIMATION_ID" || die "could not add the animation"
 
 say "Tagging a few uploads"
 if [[ -n "$HOLIDAY_ID" ]]; then
@@ -278,6 +284,8 @@ curl -sS -c "$JAR" -b "$JAR" -o "$WORK/invite.html" -X POST "$BASE/admin/invites
   -d "label=for a friend" -d "max_uses=1" -d "expires_days=14"
 INVITE="$(grep -o 'value="inv_[A-Za-z0-9]*_[A-Za-z0-9]*"' "$WORK/invite.html" | head -1 \
   | sed 's/value="//;s/"//')"
+
+[[ -n "$INVITE" ]] || die "could not create the sample invitation"
 
 say "Filing a report, and dealing with another"
 # The one the moderator deals with, filed first so it is the oldest in the
@@ -317,6 +325,7 @@ printf '\n  %s\n\n' "$(bold 'Worth looking at')"
 cat <<EOF
     /recent           what everybody shared, newest first
     /gallery          your own uploads
+    /moments?mode=uploads   turn a batch of uploads into an album
     /favorites        your private collection of keepers
     /albums           yours, and the ones shared with you
     /a/summer         an album two accounts have put things into
