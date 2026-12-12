@@ -26,7 +26,7 @@
   <header class="topbar">
     <a class="brand" href="/"{{if eq .CurrentPath "/"}} aria-current="page"{{end}}><img src="{{.MascotURL}}" alt="" width="32" height="32">{{.SiteName}}</a>
     <nav class="nav" aria-label="Main navigation">
-      {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
+      {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a data-comfy-target="{{.ID}}" href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .IsAuthed}}
       <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Shared</a>
       <a href="/gallery"{{if eq .CurrentPath "/gallery" "/moments" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
