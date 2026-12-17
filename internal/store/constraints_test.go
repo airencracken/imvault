@@ -12,7 +12,7 @@ func TestUniqueViolationsAreToldApartFromOtherConstraints(t *testing.T) {
 	mustUser(t, s, ctx, "taken")
 	_, err := s.db.ExecContext(ctx, `INSERT INTO users (username, password_hash, created_at) VALUES ('taken', 'x', 0)`)
 	if ok, column := isUniqueViolation(err); !ok || !strings.Contains(column, "username") {
-		t.Fatalf("a duplicate username was not recognised: %v (%q)", err, column)
+		t.Fatalf("a duplicate username was not recognized: %v (%q)", err, column)
 	}
 	for name, statement := range map[string]string{
 		"check":       `UPDATE users SET can_invite = 7`,

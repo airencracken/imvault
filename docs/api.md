@@ -1,6 +1,6 @@
 # API
 
-Use the API to upload and organise your own files from scripts and tools such
+Use the API to upload and organize your own files from scripts and tools such
 as ShareX.
 
 Create a key under **API keys** in your account settings; creating one asks for
@@ -246,7 +246,7 @@ still hold files after permanent deletion.
 
 ## Album previews
 
-`GET /api/v1/albums/{ref}/preview` summarises one of your public albums for
+`GET /api/v1/albums/{ref}/preview` summarizes one of your public albums for
 Witmoot. See [Album discussions](discussions.md).
 
 ## Album collages

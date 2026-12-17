@@ -24,7 +24,7 @@ import (
 const exportPageSize = 200
 
 // The export is deliberately built from purpose-written types rather than from
-// the model structs. Serialising models.User would put the password hash and
+// the model structs. Serializing models.User would put the password hash and
 // the TOTP secret in a file the account can download, and that is exactly the
 // kind of mistake that goes unnoticed.
 

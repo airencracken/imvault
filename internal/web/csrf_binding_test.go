@@ -13,7 +13,7 @@ import (
 )
 
 // plantedSession is a signed-in browser whose CSRF cookie was set by somebody
-// else, such as a neighbouring subdomain.
+// else, such as a neighboring subdomain.
 func plantedSession(t *testing.T, h *harness, userID int64, planted string) *session {
 	t.Helper()
 	s := h.sessionFor(t, userID)
@@ -125,7 +125,7 @@ func TestEnablingTwoFactorRotatesTheSession(t *testing.T) {
 	}
 }
 
-// The code that confirmed enrolment cannot be replayed to sign in.
+// The code that confirmed enrollment cannot be replayed to sign in.
 func TestTheEnrolmentCodeIsSpent(t *testing.T) {
 	h := newHarness(t)
 	alice, err := h.store.CreateUser(t.Context(), store.NewUser{
@@ -143,6 +143,6 @@ func TestTheEnrolmentCodeIsSpent(t *testing.T) {
 
 	fresh := h.newSession(t)
 	if resp, _ := fresh.signInTo("alice", testPassword, code); resp.StatusCode == http.StatusSeeOther && fresh.signedIn() {
-		t.Error("the enrolment code signed in a second time")
+		t.Error("the enrollment code signed in a second time")
 	}
 }

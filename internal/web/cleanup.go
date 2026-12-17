@@ -14,7 +14,7 @@ const cleanupBatch = 200
 // the process in one loop.
 const maxCleanupRounds = 50
 
-// cleanupLoop reaps expired uploads and stale sessions until ctx is cancelled.
+// cleanupLoop reaps expired uploads and stale sessions until ctx is canceled.
 func (s *Server) cleanupLoop(ctx context.Context) {
 	interval := s.cfg.CleanupInterval
 	if interval <= 0 {

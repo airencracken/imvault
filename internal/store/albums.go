@@ -57,9 +57,9 @@ type AlbumInput struct {
 	Access      models.AlbumAccess
 }
 
-// normalised fills in anything the caller left out with the closed, cautious
+// normalized fills in anything the caller left out with the closed, cautious
 // answer rather than the zero value.
-func (in AlbumInput) normalised() AlbumInput {
+func (in AlbumInput) normalized() AlbumInput {
 	in.Title = models.Truncate(strings.TrimSpace(in.Title), 120)
 	if !in.Visibility.Valid() {
 		in.Visibility = models.VisibilityPrivate
@@ -78,7 +78,7 @@ func (s *Store) CreateAlbum(ctx context.Context, userID int64, in AlbumInput) (*
 // createAlbum accepts either the database or a transaction so callers can
 // create an album and its initial memberships atomically.
 func createAlbum(ctx context.Context, writer execer, userID int64, in AlbumInput) (*models.Album, error) {
-	in = in.normalised()
+	in = in.normalized()
 	if in.Title == "" {
 		return nil, fmt.Errorf("album title is empty")
 	}
@@ -231,7 +231,7 @@ func (s *Store) albumsByUser(ctx context.Context, userID int64, columns string, 
 
 // UpdateAlbum changes an album's mutable fields.
 func (s *Store) UpdateAlbum(ctx context.Context, id int64, in AlbumInput) error {
-	in = in.normalised()
+	in = in.normalized()
 	if in.Title == "" {
 		return fmt.Errorf("album title is empty")
 	}

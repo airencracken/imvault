@@ -216,7 +216,7 @@ tail -f /var/log/imvault.log | grep 'level=WARN'
 | `429` on sign-in | `IMVAULT_LOGIN_RATE_PER_HOUR`, counted per address and username. |
 | "storage quota exceeded" | The account's quota, set at `/admin/users`. Zero means unlimited. |
 | Upload refused as too large | `IMVAULT_MAX_UPLOAD_BYTES` for images, `IMVAULT_MAX_VIDEO_BYTES` for clips. |
-| Clips have grey placeholder posters | ffmpeg is not on `PATH`. The startup log says so. |
+| Clips have gray placeholder posters | ffmpeg is not on `PATH`. The startup log says so. |
 | Clip rejected for length | `IMVAULT_MAX_VIDEO_DURATION`, checked only when ffprobe is available. |
 | Nobody can sign in with two-factor | The encryption key changed or was lost. See [backups](#backups-and-restore-drills). |
 | `module requires go >= 1.26` when building | Your Go toolchain is too old. |

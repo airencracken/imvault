@@ -16,7 +16,7 @@ import (
 type TokenPurpose string
 
 const (
-	// TokenPasswordReset authorises setting a new password.
+	// TokenPasswordReset authorizes setting a new password.
 	TokenPasswordReset TokenPurpose = "password_reset"
 	// TokenEmailVerify confirms ownership of an email address.
 	TokenEmailVerify TokenPurpose = "email_verify"

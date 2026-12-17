@@ -50,11 +50,11 @@ func TestGalleryPutsContentBeforeForms(t *testing.T) {
 	}
 	panel := strings.Index(page, `<details class="panel stack bulk-panel" id="bulk-panel">`)
 	if panel < 0 {
-		t.Fatal("the organise panel is not a collapsed disclosure")
+		t.Fatal("the organize panel is not a collapsed disclosure")
 	}
 	form := strings.Index(page, `<form id="bulk-tags"`)
 	if form < panel {
-		t.Fatal("the organise form is not inside its disclosure")
+		t.Fatal("the organize form is not inside its disclosure")
 	}
 	if !strings.Contains(page, `id="bulk-toggle" type="button" aria-expanded="false"`) ||
 		!strings.Contains(page, `id="gallery-photos">`) {

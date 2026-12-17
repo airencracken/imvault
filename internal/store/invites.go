@@ -169,7 +169,7 @@ func (s *Store) InviteByPrefix(ctx context.Context, prefix string) (*models.Invi
 // InviteCodeHash returns the stored digest for a code prefix.
 //
 // It is separate from the invitation itself so a digest only exists in the one
-// place that has to compare against it, rather than travelling with every row
+// place that has to compare against it, rather than traveling with every row
 // that gets listed or rendered.
 func (s *Store) InviteCodeHash(ctx context.Context, prefix string) (string, error) {
 	var hash string

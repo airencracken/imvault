@@ -61,7 +61,7 @@ func TestStripJPEGDropsEverythingAfterTheEndOfImage(t *testing.T) {
 }
 
 func TestStripJPEGKeepsOnlyAllowedApplicationSegments(t *testing.T) {
-	icc := segment(0xE2, append([]byte("ICC_PROFILE\x00\x01\x01"), []byte("colour")...))
+	icc := segment(0xE2, append([]byte("ICC_PROFILE\x00\x01\x01"), []byte("color")...))
 	adobe := segment(0xEE, []byte("Adobe\x00\x64\x00\x00\x00\x00\x00"))
 	jfif := segment(0xE0, []byte("JFIF\x00\x01\x02\x00\x00\x01\x00\x01\x00\x00"))
 	dropped := [][]byte{
@@ -165,7 +165,7 @@ func TestStripGIFDropsEverythingAfterTheTrailer(t *testing.T) {
 	}
 }
 
-// minimalGIF is a one-pixel GIF with no global colour table.
+// minimalGIF is a one-pixel GIF with no global color table.
 func minimalGIF() []byte {
 	gif := []byte("GIF89a")
 	gif = append(gif, 1, 0, 1, 0, 0, 0, 0)

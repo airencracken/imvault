@@ -203,7 +203,7 @@ func postNoJS(t *testing.T, s *session, fields url.Values, name string, data []b
 }
 
 // The uploader works without JavaScript: the token rides in the first field,
-// the answer is a whole page, and the album menu is honoured.
+// the answer is a whole page, and the album menu is honored.
 func TestUploadWorksWithoutJavaScript(t *testing.T) {
 	h := newHarness(t)
 	alice := h.seedUser("alice")

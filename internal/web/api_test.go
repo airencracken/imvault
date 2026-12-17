@@ -301,7 +301,7 @@ func TestAPIUploadOptions(t *testing.T) {
 	})
 	shared := decodeUpload(t, raw)
 	if len(shared.Files) != 1 || !shared.Files[0].Public {
-		t.Fatalf("public flag was not honoured: %+v", shared.Files)
+		t.Fatalf("public flag was not honored: %+v", shared.Files)
 	}
 
 	anon := &http.Client{}

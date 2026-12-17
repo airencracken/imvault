@@ -198,7 +198,7 @@ func (p *Processor) ProcessVideo(ctx context.Context, src io.ReadSeeker, path st
 		return res, nil
 	}
 
-	file, cleanup, err := materialise(src, path)
+	file, cleanup, err := materialize(src, path)
 	if err != nil {
 		return nil, err
 	}
@@ -257,9 +257,9 @@ func renditionFromImage(raw []byte, max, quality int) *imaging.Rendition {
 	return &r
 }
 
-// materialise returns a filesystem path for src, creating a temporary copy when
+// materialize returns a filesystem path for src, creating a temporary copy when
 // path is empty. The returned cleanup is always safe to call.
-func materialise(src io.ReadSeeker, path string) (string, func(), error) {
+func materialize(src io.ReadSeeker, path string) (string, func(), error) {
 	if path != "" {
 		return path, func() {}, nil
 	}

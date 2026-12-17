@@ -80,7 +80,7 @@ func (f Format) Ext() string {
 const maxChunkSize = 1 << 30
 
 // Classify inspects the leading bytes of an upload and reports what it looks
-// like. Detection is intentionally conservative: anything unrecognised is
+// like. Detection is intentionally conservative: anything unrecognized is
 // treated as a still image and validated by the image decoder, which rejects
 // non-images.
 func Classify(head []byte) Format {

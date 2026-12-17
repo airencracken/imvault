@@ -160,7 +160,7 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 
 	// Two-factor authentication cannot work without a key, so a wiring mistake
 	// should stop the process rather than surface as a 500 the first time
-	// somebody tries to enrol.
+	// somebody tries to enroll.
 	if s.secrets == nil {
 		return nil, errors.New("web: a secret key is required")
 	}
@@ -191,13 +191,13 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 // Handler returns the fully wrapped HTTP handler.
 func (s *Server) Handler() http.Handler { return s.handler }
 
-// StartCleanup runs the retention reaper until ctx is cancelled. It is safe to
+// StartCleanup runs the retention reaper until ctx is canceled. It is safe to
 // call in a goroutine.
 func (s *Server) StartCleanup(ctx context.Context) {
 	s.cleanupLoop(ctx)
 }
 
-// StartWorkers runs every background loop until ctx is cancelled.
+// StartWorkers runs every background loop until ctx is canceled.
 func (s *Server) StartWorkers(ctx context.Context) {
 	go s.StartCleanup(ctx)
 	go s.StartMailRetry(ctx)

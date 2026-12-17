@@ -94,7 +94,7 @@ func TestPerAccountFileLimitCanRaiseTheCeiling(t *testing.T) {
 		t.Fatalf("upload = %d, want 200", resp.StatusCode)
 	}
 	if strings.Contains(body, "larger than") || strings.Contains(body, "exceeded") {
-		t.Errorf("the raised limit was not honoured: %s", truncate(body))
+		t.Errorf("the raised limit was not honored: %s", truncate(body))
 	}
 }
 

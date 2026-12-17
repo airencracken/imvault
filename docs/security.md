@@ -274,7 +274,7 @@ For further confinement, see [Bubblewrap](sandbox.md).
 ## Uploaded content
 
 Imvault decodes every upload to check it, ignoring the extension and
-`Content-Type`. Anything that is not a recognised image or clip is rejected.
+`Content-Type`. Anything that is not a recognized image or clip is rejected.
 Images over 24 megapixels are refused before decoding, which stops
 decompression bombs. ffprobe measures clip duration; without it, only the size
 limit applies.

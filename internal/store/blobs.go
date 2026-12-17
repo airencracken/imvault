@@ -202,7 +202,7 @@ func (s *Store) RecomputeBlobRefcounts(ctx context.Context) (int64, error) {
 	return res.RowsAffected()
 }
 
-// BlobStats summarises content storage, for the admin dashboard.
+// BlobStats summarizes content storage, for the admin dashboard.
 type BlobStats struct {
 	Blobs    int
 	Files    int

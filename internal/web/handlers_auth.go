@@ -101,7 +101,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// With a second factor on, the password is only half of it: the rest is
-	// proved at /login/2fa, which the pending cookie authorises.
+	// proved at /login/2fa, which the pending cookie authorizes.
 	if user.TwoFactorRequired() {
 		if err := s.startPendingLogin(r.Context(), w, r, user.ID); err != nil {
 			s.log.Error("login: start pending login", "error", err)

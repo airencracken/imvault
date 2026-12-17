@@ -40,13 +40,13 @@ func gifFrameCount(src io.ReadSeeker) (int, error) {
 		return 0, fmt.Errorf("not a gif")
 	}
 
-	// Logical screen descriptor, followed by an optional global colour table.
+	// Logical screen descriptor, followed by an optional global color table.
 	descriptor := make([]byte, 7)
 	if _, err := io.ReadFull(br, descriptor); err != nil {
 		return 0, fmt.Errorf("read gif descriptor: %w", err)
 	}
 	if err := skipGIFColorTable(br, descriptor[4]); err != nil {
-		return 0, fmt.Errorf("skip global colour table: %w", err)
+		return 0, fmt.Errorf("skip global color table: %w", err)
 	}
 
 	frames := 0

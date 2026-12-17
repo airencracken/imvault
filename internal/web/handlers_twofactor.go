@@ -33,7 +33,7 @@ const (
 type twoFactorView struct {
 	base
 	Status *store.AccountStatus
-	// Pending holds the enrolment details between starting and confirming it.
+	// Pending holds the enrollment details between starting and confirming it.
 	Pending *pendingEnrolment
 	// RecoveryCodes is populated exactly once, when codes are generated.
 	RecoveryCodes []string
@@ -62,12 +62,12 @@ func (s *Server) handleTwoFactorPage(w http.ResponseWriter, r *http.Request) {
 	view.Notice, view.Error = s.flash(r)
 	view.base = s.base(r, "Two-factor authentication")
 
-	// A secret that exists but is not enabled means enrolment is under way, and
+	// A secret that exists but is not enabled means enrollment is under way, and
 	// the page should still be showing the QR code after a reload.
 	if status.User.TOTPSecret != "" && !status.User.TOTPEnabled {
 		pending, err := s.pendingEnrolment(r.Context(), status.User)
 		if err != nil {
-			s.log.Error("two factor: prepare enrolment", "user", user.ID, "error", err)
+			s.log.Error("two factor: prepare enrollment", "user", user.ID, "error", err)
 			view.Error = "Could not prepare the setup code. Try again."
 		} else {
 			view.Pending = pending
@@ -90,11 +90,11 @@ func (s *Server) pendingEnrolment(ctx context.Context, user *models.User) (*pend
 	}, nil
 }
 
-// handleTwoFactorQR renders the enrolment QR code.
+// handleTwoFactorQR renders the enrollment QR code.
 //
 // It is an endpoint rather than a data: URI in the page because html/template
 // refuses data: in a src attribute, rewriting it to a failsafe and leaving the
-// image broken. It only answers while enrolment is pending, so it cannot be
+// image broken. It only answers while enrollment is pending, so it cannot be
 // used to read a secret back afterwards.
 func (s *Server) handleTwoFactorQR(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
@@ -119,12 +119,12 @@ func (s *Server) handleTwoFactorQR(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "image/png")
-	// It is specific to the signed-in account and to a pending enrolment.
+	// It is specific to the signed-in account and to a pending enrollment.
 	w.Header().Set("Cache-Control", "no-store")
 	s.writeBody(w, code.PNG())
 }
 
-// handleTwoFactorBegin starts enrolment by storing a fresh secret.
+// handleTwoFactorBegin starts enrollment by storing a fresh secret.
 func (s *Server) handleTwoFactorBegin(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 
@@ -157,7 +157,7 @@ func (s *Server) handleTwoFactorBegin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings/2fa", http.StatusSeeOther)
 }
 
-// handleTwoFactorConfirm finishes enrolment once a code has been proved.
+// handleTwoFactorConfirm finishes enrollment once a code has been proved.
 func (s *Server) handleTwoFactorConfirm(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 
@@ -189,7 +189,7 @@ func (s *Server) handleTwoFactorConfirm(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// EnableTOTP also spends the step that proved the enrolment, so somebody who
+	// EnableTOTP also spends the step that proved the enrollment, so somebody who
 	// saw the code typed cannot sign in with it in the same window.
 	if err := s.store.EnableTOTP(r.Context(), user.ID, user.TOTPSecret, step); err != nil {
 		if errors.Is(err, store.ErrTOTPChanged) {

@@ -1,6 +1,6 @@
-/* Imvault colours and type.
+/* Imvault colors and type.
  *
- * Every colour in this file comes from the tokens in this block. Imvault's
+ * Every color in this file comes from the tokens in this block. Imvault's
  * names point at the shared --comfy-* tokens, so a palette from Comfylib's
  * palettes.css (slate by default, or sage) recolours every page. The values
  * here are the slate fallback for when no palette is set. */
@@ -50,13 +50,13 @@
   --danger-hover: color-mix(in srgb, var(--comfy-danger) 13%, var(--comfy-raised));
   --danger-hover-strong: var(--danger-hover);
 
-  /* Status colours read on every palette. */
+  /* Status colors read on every palette. */
   --ok: light-dark(#216b45, #6ee7a8);
   --ok-line: light-dark(#90bca3, #23503a);
   --warn: light-dark(#80580c, #f5c168);
   --warn-line: light-dark(#d2bc8e, #4a3b1e);
 
-  /* Fixed colours that do not change with the theme or palette */
+  /* Fixed colors that do not change with the theme or palette */
   --overlay: rgba(10, 12, 16, .68);
   --overlay-line: rgba(255, 255, 255, .18);
   --overlay-text: #fff;
@@ -262,7 +262,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .search { display: flex; gap: .5rem; align-items: center; min-width: 0; }
 .search input { margin-top: 0; min-width: 0; }
 
-/* A group of mutually exclusive choices, rendered as a stack of labelled rows
+/* A group of mutually exclusive choices, rendered as a stack of labeled rows
    rather than a bare radio list so the explanation travels with the option. */
 fieldset.choices {
   margin: 0;
@@ -698,7 +698,7 @@ table.users .inline-form input { width: 6rem; margin: 0; padding: .3rem .5rem; }
 .row-actions select { width: auto; margin-top: 0; padding: .25rem .4rem; font-size: .82rem; }
 
 /* Alpine renders after the document is parsed; hide anything it controls until
-   then, so nothing flashes before it is initialised. */
+   then, so nothing flashes before it is initialized. */
 [x-cloak] { display: none !important; }
 
 /* ---------- modal ---------- */
@@ -739,9 +739,9 @@ dialog.modal::backdrop {
 }
 .filter-row .muted { font-size: .82rem; }
 
-.enrol { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: flex-start; }
-.enrol .qr { background: var(--qr-bg); padding: .5rem; border-radius: 8px; }
-.enrol > .stack { flex: 1; min-width: 16rem; }
+.enroll { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: flex-start; }
+.enroll .qr { background: var(--qr-bg); padding: .5rem; border-radius: 8px; }
+.enroll > .stack { flex: 1; min-width: 16rem; }
 
 .recovery-codes {
   display: grid;

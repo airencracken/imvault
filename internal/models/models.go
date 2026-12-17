@@ -34,7 +34,7 @@ const (
 	VisibilityPublic Visibility = "public"
 )
 
-// ParseVisibility reads a stored or submitted value. Anything unrecognised
+// ParseVisibility reads a stored or submitted value. Anything unrecognized
 // becomes private, because the safe direction to be wrong in is closed.
 func ParseVisibility(raw string) Visibility {
 	switch Visibility(strings.ToLower(strings.TrimSpace(raw))) {
@@ -125,7 +125,7 @@ const (
 )
 
 // ParseRole reads a stored or submitted value, defaulting to member for
-// anything unrecognised. The safe direction to be wrong in is the powerless
+// anything unrecognized. The safe direction to be wrong in is the powerless
 // one.
 func ParseRole(raw string) Role {
 	switch Role(strings.ToLower(strings.TrimSpace(raw))) {
@@ -450,7 +450,7 @@ type Branding struct {
 	WelcomeText  string
 	HouseRules   string
 	OwnerContact string
-	// Palette is the site's colour palette name, or empty for Imvault's
+	// Palette is the site's color palette name, or empty for Imvault's
 	// default. Members can still pick their own in the theme menu.
 	Palette string
 }
@@ -546,7 +546,7 @@ const (
 )
 
 // ParseAlbumAccess reads a stored or submitted value, defaulting to owner for
-// anything unrecognised. The safe direction to be wrong in is the closed one.
+// anything unrecognized. The safe direction to be wrong in is the closed one.
 func ParseAlbumAccess(raw string) AlbumAccess {
 	switch AlbumAccess(strings.ToLower(strings.TrimSpace(raw))) {
 	case AlbumAccessMembers:
@@ -675,7 +675,7 @@ const (
 )
 
 // ParseReportReason reads a submitted value, defaulting to other for anything
-// unrecognised. A reason nobody offered is not a reason, but refusing the whole
+// unrecognized. A reason nobody offered is not a reason, but refusing the whole
 // report over it would lose the report.
 func ParseReportReason(raw string) ReportReason {
 	switch ReportReason(strings.ToLower(strings.TrimSpace(raw))) {

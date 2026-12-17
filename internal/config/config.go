@@ -273,7 +273,7 @@ func load(dataDirOverride, dbPathOverride string, explicitDirectory bool) (*Conf
 		return nil, err
 	}
 
-	// Normalised before validation so that "Public" is accepted, and a typo is
+	// Normalized before validation so that "Public" is accepted, and a typo is
 	// reported rather than silently becoming the closed level.
 	c.DefaultVisibility = models.Visibility(strings.ToLower(strings.TrimSpace(string(c.DefaultVisibility))))
 	if !c.DefaultVisibility.Valid() {

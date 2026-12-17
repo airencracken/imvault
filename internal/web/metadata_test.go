@@ -17,7 +17,7 @@ import (
 )
 
 // gpsMarker is the string the fixture hides in its Exif. It stands in for a
-// coordinate: anything recognisable would do, and a test that looks for the
+// coordinate: anything recognizable would do, and a test that looks for the
 // real thing would have to parse Exif to check its own fixture.
 const gpsMarker = "GPSLatitude=51.5074"
 

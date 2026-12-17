@@ -116,7 +116,7 @@ func TestContentLockCancellationReleasesItsReference(t *testing.T) {
 	cancel()
 	if release, err := locks.acquire(ctx, "same"); err == nil {
 		release()
-		t.Fatal("cancelled waiter acquired content")
+		t.Fatal("canceled waiter acquired content")
 	}
 	other, err := locks.acquire(t.Context(), "different")
 	if err != nil {

@@ -52,7 +52,7 @@
     <input type="checkbox" name="show_version" value="1" {{if .Branding.ShowVersion}}checked{{end}}>
     Show version in the footer
   </label>
-  <label>Colour palette
+  <label>Color palette
     <select name="palette">
       <option value="" {{if not .Branding.Palette}}selected{{end}}>Slate (default)</option>
       {{range palettes}}{{if ne (print .) "slate"}}<option value="{{.}}" {{if eq (print .) $.Branding.Palette}}selected{{end}}>{{.Label}}</option>{{end}}{{end}}

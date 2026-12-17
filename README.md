@@ -22,7 +22,7 @@ A small blue keeper with no opinions about how many pictures of your cat you
 upload.
 
 Public for an audience, members-only for your people, private for the
-“I'll organise these later” collection. You decide who gets in.
+“I'll organize these later” collection. You decide who gets in.
 
 <br clear="right">
 

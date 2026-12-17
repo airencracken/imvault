@@ -2,7 +2,7 @@
 import { findBrowser, temporaryDirectory, reservePort, waitForHTTP, stopProcess } from './browser-runtime.mjs';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Drives a real browser against a throwaway instance to check the behaviour
+// Drives a real browser against a throwaway instance to check the behavior
 // that only exists once JavaScript runs.
 //
 // The Go tests cover what the server sends; this covers what the browser then
@@ -429,8 +429,8 @@ async function main() {
     record("no native confirm() was used", page.dialogs.length === 0,
       page.dialogs.join(" | "));
 
-    // --- cancelling leaves everything alone ---
-    const cancelled = await page.evaluate(`
+    // --- canceling leaves everything alone ---
+    const canceled = await page.evaluate(`
       document.querySelector("dialog.modal .btn:not(.danger)").click();
       ${untilInPage}
       await until(() => !document.querySelector("dialog.modal").open, 3000);
@@ -439,8 +439,8 @@ async function main() {
         rows: document.querySelectorAll("tr[data-search]").length,
       };
     `);
-    record("Cancel closes the dialog", cancelled.open === false);
-    record("Cancel deletes nothing", cancelled.rows === 4, `${cancelled.rows} rows remain`);
+    record("Cancel closes the dialog", canceled.open === false);
+    record("Cancel deletes nothing", canceled.rows === 4, `${canceled.rows} rows remain`);
 
     // --- confirming goes through htmx ---
     await page.evaluate(`
@@ -1120,8 +1120,8 @@ async function checkMemberInvitations(page, base) {
   await page.waitFor(`document.querySelector("dialog.modal")?.open`, 5000, "the revoke confirmation");
   record("member revocation uses the shared confirmation dialog", page.dialogs.length === 0 && await page.evaluate(`return document.querySelector("dialog.modal").textContent.includes("Revoke this invitation?");`));
   await page.evaluate(`document.querySelector("dialog.modal .btn:not(.danger)").click();`);
-  await page.waitFor(`!document.querySelector("dialog.modal").open`, 5000, "cancelled confirmation");
-  record("cancelling leaves the member's invitation open", await page.evaluate(`return !!document.querySelector('#invites form[action$="/revoke"]');`));
+  await page.waitFor(`!document.querySelector("dialog.modal").open`, 5000, "canceled confirmation");
+  record("canceling leaves the member's invitation open", await page.evaluate(`return !!document.querySelector('#invites form[action$="/revoke"]');`));
   await page.evaluate(`document.querySelector('#invites form[action$="/revoke"] button').click();`);
   await page.waitFor(`document.querySelector("dialog.modal").open`, 5000, "the second confirmation");
   await page.evaluate(`document.querySelector("dialog.modal .danger").click();`);

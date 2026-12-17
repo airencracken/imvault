@@ -52,7 +52,7 @@ func connect(ctx context.Context, path string) (*sql.DB, error) {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
 
-	// SQLite allows one writer at a time. Serialising access through a single
+	// SQLite allows one writer at a time. Serializing access through a single
 	// connection avoids SQLITE_BUSY entirely and is plenty for this workload.
 	sqlDB.SetMaxOpenConns(1)
 	sqlDB.SetMaxIdleConns(1)
@@ -219,7 +219,7 @@ func pendingAgainst(applied map[string]bool) ([]string, error) {
 // The path is escaped, because SQLite reads it as a URI: a directory name
 // containing "?" or "#" would otherwise end the path early. Transactions start
 // IMMEDIATE, taking the write lock up front. Within one process the single
-// connection already serialises writers, but a maintenance command can share
+// connection already serializes writers, but a maintenance command can share
 // the database with the server, and a deferred transaction that reads and then
 // writes would fail outright rather than wait for the busy timeout.
 func dsn(path string) string {

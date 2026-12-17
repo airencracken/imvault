@@ -422,7 +422,7 @@ func (s *Server) storeVideo(
 	}
 
 	// ffmpeg runs against the stored file when the backend is disk-backed;
-	// otherwise media materialises a temporary copy.
+	// otherwise media materializes a temporary copy.
 	localPath, _ := s.objects.LocalPath(objectKey)
 
 	result, err := s.media.ProcessVideo(ctx, src, localPath, format)

@@ -65,7 +65,7 @@ func TestAnAlbumReportStillReachesItsAlbum(t *testing.T) {
 	}
 	reports, _, err := h.store.ListReports(t.Context(), models.ReportOpen, 10, 0)
 	if err != nil || len(reports) != 1 {
-		t.Fatalf("a repeated report was not recognised as a duplicate: %d (%v)", len(reports), err)
+		t.Fatalf("a repeated report was not recognized as a duplicate: %d (%v)", len(reports), err)
 	}
 
 	moderator := h.sessionFor(t, admin.ID)

@@ -181,7 +181,7 @@ func (s *Server) sessionMW(next http.Handler) http.Handler {
 // header or form field.
 //
 // A signed-in request's token is derived from its session, so it cannot be
-// planted: a cookie set by a neighbouring subdomain, or left over from before
+// planted: a cookie set by a neighboring subdomain, or left over from before
 // sign-in, is not the token this session expects. A signed-out request has no
 // session to bind to and uses a double-submit cookie, which is still what keeps
 // a stranger from submitting the sign-in form on somebody's behalf.
@@ -381,7 +381,7 @@ func (s *Server) requireUser(next http.HandlerFunc) http.HandlerFunc {
 // apiAuthMW resolves a bearer token on the Authorization or X-API-Key header
 // into a user and the scopes the key holds.
 //
-// An unrecognised or malformed key is not rejected here: the request simply
+// An unrecognized or malformed key is not rejected here: the request simply
 // proceeds unauthenticated, and the scoped API router produces the 401. A
 // media download is authenticated only by a key holding the read scope;
 // otherwise it is served, or not, as it would be to anybody.

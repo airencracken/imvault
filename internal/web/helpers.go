@@ -252,7 +252,7 @@ func queryInt(r *http.Request, key string, fallback int) int {
 	return v
 }
 
-// absoluteURL builds an absolute URL for sharing, honouring a configured base
+// absoluteURL builds an absolute URL for sharing, honoring a configured base
 // URL and otherwise deriving one from the request.
 func (s *Server) absoluteURL(r *http.Request, path string) string {
 	if s.cfg.BaseURL != "" {

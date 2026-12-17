@@ -26,7 +26,7 @@ func ValidEmail(address string) bool {
 }
 
 // Problem is a validation failure worded as a sentence for the person filling
-// in the form, which is why, unlike an ordinary error, it is capitalised and
+// in the form, which is why, unlike an ordinary error, it is capitalized and
 // punctuated. Callers show it as it is.
 type Problem string
 

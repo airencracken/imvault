@@ -102,7 +102,7 @@ func TestPendingAccountsAreExcludedFromMemberQueries(t *testing.T) {
 	if _, err := s.db.ExecContext(ctx, `UPDATE users SET role = 'admin' WHERE id = ?`, r.ID); err == nil {
 		t.Error("the database let a pending account become an administrator")
 	}
-	// A session planted by bypassing the guard is not honoured.
+	// A session planted by bypassing the guard is not honored.
 	if _, err := s.db.ExecContext(ctx, `DROP TRIGGER sessions_refuse_pending`); err != nil {
 		t.Fatal(err)
 	}

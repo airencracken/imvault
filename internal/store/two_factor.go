@@ -13,8 +13,8 @@ import (
 
 // BeginTOTP stores a secret without enabling it.
 //
-// The secret is written as soon as enrolment starts so the setup page survives
-// a reload, but totp_enabled stays false: a half-finished enrolment must not be
+// The secret is written as soon as enrollment starts so the setup page survives
+// a reload, but totp_enabled stays false: a half-finished enrollment must not be
 // mistaken for protection that exists.
 func (s *Store) BeginTOTP(ctx context.Context, userID int64, encryptedSecret string) error {
 	if _, err := s.db.ExecContext(ctx, `
@@ -26,7 +26,7 @@ func (s *Store) BeginTOTP(ctx context.Context, userID int64, encryptedSecret str
 	return nil
 }
 
-// ErrTOTPChanged means enrolment could not be finished because the pending
+// ErrTOTPChanged means enrollment could not be finished because the pending
 // secret is no longer the one that was confirmed: another tab started over,
 // or the second factor was already turned on.
 var ErrTOTPChanged = errors.New("store: the pending two-factor secret changed")
@@ -34,7 +34,7 @@ var ErrTOTPChanged = errors.New("store: the pending two-factor secret changed")
 // EnableTOTP turns on the second factor for an account.
 //
 // It names the encrypted secret the code was checked against, and only enables
-// that one: a second enrolment started in between replaces the pending secret,
+// that one: a second enrollment started in between replaces the pending secret,
 // and enabling it would lock the person out with a secret they never saw
 // working. The step the confirming code belonged to is recorded too, so the
 // same code cannot be replayed to sign in for the rest of its window.

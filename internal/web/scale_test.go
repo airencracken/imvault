@@ -104,7 +104,7 @@ func TestScaleLibraryPages(t *testing.T) {
 	pages := []scalePage{
 		{"gallery", "/gallery", "heavy"},
 		{"gallery, deep page", "/gallery?page=300", "heavy"},
-		{"gallery, search", "/gallery?q=harbour", "heavy"},
+		{"gallery, search", "/gallery?q=harbor", "heavy"},
 		{"gallery, one year", "/gallery?year=2019", "heavy"},
 		{"gallery, undated", "/gallery?year=unknown", "heavy"},
 		{"gallery, by capture date", "/gallery?sort=taken", "heavy"},

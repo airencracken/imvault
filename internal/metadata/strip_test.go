@@ -97,7 +97,7 @@ func TestStripJPEGRemovesEverythingIdentifying(t *testing.T) {
 	exif = append(exif, thumbnail...)
 	xmp := append([]byte("http://ns.adobe.com/xap/1.0/\x00"), []byte("<x:xmpmeta>GPS</x:xmpmeta>")...)
 
-	// A JFIF segment, which is colour information and must survive, and a JFXX
+	// A JFIF segment, which is color information and must survive, and a JFXX
 	// one beside it, which holds a thumbnail and must not.
 	jfif := segment(0xE0, append([]byte("JFIF\x00"), []byte("\x01\x02\x00\x00\x01\x00\x01\x00\x00")...))
 	jfxx := segment(0xE0, append([]byte("JFXX\x00"), []byte("\x10")...))
@@ -108,7 +108,7 @@ func TestStripJPEGRemovesEverythingIdentifying(t *testing.T) {
 	withMetadata = insertAfterSOI(t, withMetadata, segment(0xE1, xmp))
 	withMetadata = insertAfterSOI(t, withMetadata, segment(0xED, []byte("Photoshop 3.0\x00IPTC")))
 	withMetadata = insertAfterSOI(t, withMetadata, segment(0xFE, []byte("a comment")))
-	// Adobe's colour transform, which is not metadata and must survive.
+	// Adobe's color transform, which is not metadata and must survive.
 	withMetadata = insertAfterSOI(t, withMetadata, segment(0xEE, []byte("Adobe\x00\x64\x00\x00\x00\x00\x00")))
 
 	// The fixture really does contain what we are about to look for, or the
@@ -141,10 +141,10 @@ func TestStripJPEGRemovesEverythingIdentifying(t *testing.T) {
 	}
 
 	if !bytes.Contains(cleaned, []byte("Adobe")) {
-		t.Error("the Adobe colour segment was dropped; it is not metadata")
+		t.Error("the Adobe color segment was dropped; it is not metadata")
 	}
 	if !bytes.Contains(cleaned, []byte("JFIF")) {
-		t.Error("the JFIF segment was dropped; it is colour information, not metadata")
+		t.Error("the JFIF segment was dropped; it is color information, not metadata")
 	}
 	if bytes.Contains(cleaned, []byte("JFXX")) {
 		t.Error("the JFXX thumbnail segment survived")

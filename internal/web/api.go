@@ -540,7 +540,7 @@ func (p *params) str(key string) string {
 
 // visibility reads a visibility level, accepting the older public boolean as a
 // synonym. The third return value is the error, which is separate from absence
-// so a caller can reject a level it does not recognise rather than silently
+// so a caller can reject a level it does not recognize rather than silently
 // closing the file.
 func (p *params) visibility() (models.Visibility, bool, error) {
 	if raw := p.str("visibility"); raw != "" {

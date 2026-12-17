@@ -46,7 +46,7 @@ func (s *Server) semicolonMW(next http.Handler) http.Handler {
 			return
 		}
 
-		// Read one byte past the limit so an oversized body is recognisable
+		// Read one byte past the limit so an oversized body is recognizable
 		// rather than silently truncated.
 		body, err := io.ReadAll(io.LimitReader(r.Body, formRewriteLimit+1))
 		rest := r.Body

@@ -166,7 +166,7 @@ func mailBackoff(attempt int) time.Duration {
 	return delay
 }
 
-// StartMailRetry drains the queue until ctx is cancelled, and keeps sweeping
+// StartMailRetry drains the queue until ctx is canceled, and keeps sweeping
 // afterwards for messages that arrive outside the tick.
 func (s *Server) StartMailRetry(ctx context.Context) {
 	if !s.mail.Enabled() {

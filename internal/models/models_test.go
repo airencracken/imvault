@@ -136,7 +136,7 @@ func TestVisibilityParsingClosesOnAnythingUnknown(t *testing.T) {
 }
 
 func TestAlbumAccessDefaultsToTheOwner(t *testing.T) {
-	// Anything unrecognised is the closed level, because an album that quietly
+	// Anything unrecognized is the closed level, because an album that quietly
 	// accepted anybody's files would be a surprise.
 	for _, raw := range []string{"", "  ", "everyone", "public", "true"} {
 		if got := ParseAlbumAccess(raw); got != AlbumAccessOwner {
@@ -172,7 +172,7 @@ func TestAlbumAccessDefaultsToTheOwner(t *testing.T) {
 }
 
 func TestRoleDefaultsToThePowerlessOne(t *testing.T) {
-	// Anything unrecognised is an ordinary member. Getting this wrong in the
+	// Anything unrecognized is an ordinary member. Getting this wrong in the
 	// other direction would hand out moderation, so the zero value and every
 	// typo land here.
 	for _, raw := range []string{"", "  ", "administrator", "root", "mod", "true"} {

@@ -212,7 +212,7 @@ func (d *Disk) resolve(key string) (string, error) {
 	}
 	full := filepath.Join(d.root, filepath.FromSlash(strings.TrimPrefix(clean, "/")))
 
-	// Defence in depth: the cleaned path must still sit under root.
+	// Defense in depth: the cleaned path must still sit under root.
 	if full != d.root && !strings.HasPrefix(full, d.root+string(os.PathSeparator)) {
 		return "", fmt.Errorf("storage: key %q escapes root", key)
 	}

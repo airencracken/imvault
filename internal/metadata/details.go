@@ -234,18 +234,18 @@ func decode(r io.ReadSeeker) (parsed exif.Exif, err error) {
 	return imagemeta.Decode(r)
 }
 
-// unknownMake is what the library calls a make it does not recognise.
+// unknownMake is what the library calls a make it does not recognize.
 const unknownMake = "Unknown"
 
 // cameraName joins a make and a model without repeating the make, since most
 // cameras put it at the front of the model too.
 //
 // The make passed in is the library's identified one rather than IFD0's raw
-// value, and that matters: identifying a make normalises the bytes *in place* —
+// value, and that matters: identifying a make normalizes the bytes *in place* —
 // lowercased, with spaces and punctuation stripped, and with the tail of the
 // original left behind — so IFD0.Make holds something mangled for every camera
-// the library recognises. The identified name is the clean one, and an
-// unrecognised camera is better described by its model alone than by its own
+// the library recognizes. The identified name is the clean one, and an
+// unrecognized camera is better described by its model alone than by its own
 // name spelled wrongly.
 func cameraName(make, model string) string {
 	make, model = strings.TrimSpace(make), strings.TrimSpace(model)

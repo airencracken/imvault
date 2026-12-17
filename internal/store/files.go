@@ -457,7 +457,7 @@ func (s *Store) ExpiredFiles(ctx context.Context, at time.Time, limit int) ([]*m
 	return files, nil
 }
 
-// escapeLike neutralises LIKE wildcards in user input.
+// escapeLike neutralizes LIKE wildcards in user input.
 func escapeLike(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	return r.Replace(s)

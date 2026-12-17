@@ -71,7 +71,7 @@ const maxEncodedBytes = 128 << 20
 
 // Process decodes an image from r and builds the thumbnail and preview.
 //
-// Orientation metadata is honoured so that phone photos are not shown
+// Orientation metadata is honored so that phone photos are not shown
 // sideways. Animated inputs are flattened to their first frame.
 //
 // r is read twice (once to inspect the header, once to decode), so a seekable

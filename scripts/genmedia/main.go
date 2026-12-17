@@ -68,7 +68,7 @@ func writeGradientJPEG(path string) error {
 			t := (fx + fy) / 2
 
 			// Deep blue into warm orange, with a soft diagonal ripple so the
-			// thumbnails do not look like flat colour.
+			// thumbnails do not look like flat color.
 			ripple := 12 * math.Sin((fx*6+fy*4)*math.Pi)
 
 			img.Set(x, y, color.RGBA{
@@ -148,13 +148,13 @@ func writeTransparentPNG(path string) error {
 	img := image.NewRGBA(image.Rect(0, 0, size, size))
 
 	// A soft-edged disc.
-	centre := float64(size) / 2
+	center := float64(size) / 2
 	radius := float64(size) * 0.38
 	const feather = 40
 
 	for y := 0; y < size; y++ {
 		for x := 0; x < size; x++ {
-			distance := math.Hypot(float64(x)-centre, float64(y)-centre)
+			distance := math.Hypot(float64(x)-center, float64(y)-center)
 			if distance > radius {
 				continue
 			}
@@ -168,7 +168,7 @@ func writeTransparentPNG(path string) error {
 	}
 
 	// A translucent bar overlapping the disc.
-	for y := int(centre) - 40; y < int(centre)+40; y++ {
+	for y := int(center) - 40; y < int(center)+40; y++ {
 		for x := 60; x < size-60; x++ {
 			if x < 0 || y < 0 || x >= size || y >= size {
 				continue
@@ -206,7 +206,7 @@ func writeAnimationGIF(path string) error {
 	for frame := 0; frame < frames; frame++ {
 		img := image.NewPaletted(image.Rect(0, 0, width, height), palette)
 
-		// A bar sweeping left to right, changing colour as it goes.
+		// A bar sweeping left to right, changing color as it goes.
 		progress := float64(frame) / float64(frames)
 		left := int(progress*float64(width+barWidth)) - barWidth
 		shade := uint8(1 + frame%4)

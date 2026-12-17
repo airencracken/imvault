@@ -267,8 +267,8 @@ func TestIdentifyingFieldsAreMarked(t *testing.T) {
 }
 
 func TestCameraNameUsesTheIdentifiedMake(t *testing.T) {
-	// The library normalises IFD0.Make in place while identifying it, so the
-	// raw field is mangled for a camera it recognises. The identified name is
+	// The library normalizes IFD0.Make in place while identifying it, so the
+	// raw field is mangled for a camera it recognizes. The identified name is
 	// the one to use, which also makes it read properly.
 	known := exifwrite.Attach(sampleJPEG(t), exifwrite.Tags{
 		Make:  "Apple",

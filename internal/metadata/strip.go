@@ -67,7 +67,7 @@ const (
 )
 
 // jpegKeptApplications are the only application segments that survive: the
-// JFIF header, an ICC colour profile, and Adobe's colour transform. Each
+// JFIF header, an ICC color profile, and Adobe's color transform. Each
 // changes how the pixels decode, and none describes the photograph.
 //
 // It is an allow-list because the alternative never ends. Exif and XMP live in
@@ -230,7 +230,7 @@ var pngSignature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'}
 // coordinates. eXIf is Exif, and tIME is a modification timestamp.
 //
 // Everything else is kept, including chunks this package has never heard of:
-// they may be colour management (iCCP, gAMA, sRGB, cHRM), animation control
+// they may be color management (iCCP, gAMA, sRGB, cHRM), animation control
 // (acTL, fcTL, fdAT), or something newer, and none of them are ours to judge.
 var pngDropped = map[string]bool{
 	"tEXt": true,
@@ -438,7 +438,7 @@ func stripGIF(data []byte) ([]byte, bool) {
 		return nil, false
 	}
 
-	// Header, logical screen descriptor, and the global colour table when the
+	// Header, logical screen descriptor, and the global color table when the
 	// flag says there is one.
 	if len(data) < 13 {
 		return nil, false
@@ -544,13 +544,13 @@ func scanGIFExtension(data []byte, at int) (int, byte, bool) {
 }
 
 // skipGIFImage returns the end of an image block: its descriptor, an optional
-// local colour table, and the LZW sub-block chain.
+// local color table, and the LZW sub-block chain.
 func skipGIFImage(data []byte, at int) (int, bool) {
 	if at+10 > len(data) {
 		return 0, false
 	}
 	i := at + 10
-	if data[at+9]&0x80 != 0 { // local colour table present
+	if data[at+9]&0x80 != 0 { // local color table present
 		i += 3 * (1 << ((data[at+9] & 0x07) + 1))
 	}
 	if i >= len(data) {

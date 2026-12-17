@@ -17,7 +17,7 @@ func appStylesheet(t *testing.T) string {
 	return string(source)
 }
 
-// Every colour lives in the token block at the top, so the palette can be
+// Every color lives in the token block at the top, so the palette can be
 // swapped for Comfylib's shared tokens in one place.
 func TestEveryColourComesFromTheTokenBlock(t *testing.T) {
 	css := appStylesheet(t)
@@ -28,7 +28,7 @@ func TestEveryColourComesFromTheTokenBlock(t *testing.T) {
 	literal := regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|light-dark\(`)
 	for i, line := range strings.Split(css[end:], "\n") {
 		if literal.MatchString(line) {
-			t.Errorf("colour outside the token block, line %d after it: %s", i+1, strings.TrimSpace(line))
+			t.Errorf("color outside the token block, line %d after it: %s", i+1, strings.TrimSpace(line))
 		}
 	}
 	tokens := css[:end]

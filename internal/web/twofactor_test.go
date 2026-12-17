@@ -21,7 +21,7 @@ func (h *harness) totpCodeFor(t *testing.T, userID int64) string {
 	return h.totpCodeAt(t, userID, time.Now())
 }
 
-// totpCodeAt returns the code for another moment. Enrolment records the step it
+// totpCodeAt returns the code for another moment. Enrollment records the step it
 // was confirmed with, so tests that go on to sign in confirm with the previous
 // step's code, as a slightly slow phone would.
 func (h *harness) totpCodeAt(t *testing.T, userID int64, at time.Time) string {
@@ -42,7 +42,7 @@ func (h *harness) totpCodeAt(t *testing.T, userID int64, at time.Time) string {
 	return code
 }
 
-// enableTwoFactorFor enrols an account straight through the store, for tests
+// enableTwoFactorFor enrolls an account straight through the store, for tests
 // that act as somebody other than the signed-in client.
 func (h *harness) enableTwoFactorFor(t *testing.T, userID int64) string {
 	t.Helper()
@@ -76,7 +76,7 @@ func (h *harness) recoveryCodesFor(t *testing.T, userID int64) []string {
 	return codes
 }
 
-// enableTwoFactor walks the enrolment flow and returns the recovery codes.
+// enableTwoFactor walks the enrollment flow and returns the recovery codes.
 func (h *harness) enableTwoFactor(t *testing.T, userID int64) []string {
 	t.Helper()
 
@@ -85,9 +85,9 @@ func (h *harness) enableTwoFactor(t *testing.T, userID int64) []string {
 		t.Fatalf("begin = %d, want 303", resp.StatusCode)
 	}
 
-	// Enrol with the previous window's code, which is still accepted, so the
+	// Enroll with the previous window's code, which is still accepted, so the
 	// current one is left for the test to sign in with: the code that confirms
-	// enrolment is spent like any other.
+	// enrollment is spent like any other.
 	resp, page := h.postForm("/settings/2fa/confirm", url.Values{
 		"csrf_token": {h.csrf()},
 		"code":       {h.totpCodeAt(t, userID, time.Now().Add(-totp.Period))},
@@ -157,7 +157,7 @@ func TestTwoFactorEnrolment(t *testing.T) {
 		t.Fatal(err)
 	}
 	if user.TOTPEnabled {
-		t.Fatal("enrolment enabled the factor before it was confirmed")
+		t.Fatal("enrollment enabled the factor before it was confirmed")
 	}
 	if user.TOTPSecret == "" {
 		t.Fatal("the pending secret was not stored")
@@ -196,10 +196,10 @@ func TestTwoFactorEnrolment(t *testing.T) {
 		t.Error("two-factor was not enabled")
 	}
 
-	// The QR endpoint must refuse once enrolment is finished, so it cannot be
+	// The QR endpoint must refuse once enrollment is finished, so it cannot be
 	// used to read a secret back out.
 	if resp, _ := h.get("/settings/2fa/qr"); resp.StatusCode != http.StatusNotFound {
-		t.Errorf("the QR endpoint answered after enrolment: %d", resp.StatusCode)
+		t.Errorf("the QR endpoint answered after enrollment: %d", resp.StatusCode)
 	}
 
 	// The codes are shown once; the page afterwards must not repeat them.

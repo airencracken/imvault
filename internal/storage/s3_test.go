@@ -197,10 +197,10 @@ func TestStorageContract(t *testing.T) {
 			if err != nil || string(data) != "def" {
 				t.Fatalf("seek or atomic save: %q %v", data, err)
 			}
-			cancelled, cancel := context.WithCancel(ctx)
+			canceled, cancel := context.WithCancel(ctx)
 			cancel()
-			if _, err := backend.Save(cancelled, "folder/photo", strings.NewReader("bad")); err == nil {
-				t.Fatal("cancelled save succeeded")
+			if _, err := backend.Save(canceled, "folder/photo", strings.NewReader("bad")); err == nil {
+				t.Fatal("canceled save succeeded")
 			}
 			for _, key := range []string{"", "../escape", "/absolute", "a/../b", "a\\b", "a\x00b"} {
 				if _, err := backend.Save(ctx, key, strings.NewReader("bad")); err == nil {

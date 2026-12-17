@@ -554,7 +554,7 @@ func (s *Store) RecomputeStorageUsage(ctx context.Context) (int64, error) {
 	return res.RowsAffected()
 }
 
-// InstanceStats summarises the whole instance for the admin dashboard.
+// InstanceStats summarizes the whole instance for the admin dashboard.
 type InstanceStats struct {
 	Users       int
 	Admins      int

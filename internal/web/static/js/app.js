@@ -294,7 +294,7 @@
 })();
 
 /* ---------------------------------------------------------------------------
- * Small behaviours declared in the markup with data attributes. Every one of
+ * Small behaviors declared in the markup with data attributes. Every one of
  * them is an enhancement: the forms and links work without this script.
  * ------------------------------------------------------------------------- */
 

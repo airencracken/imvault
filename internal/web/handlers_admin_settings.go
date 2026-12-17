@@ -77,7 +77,7 @@ func (s *Server) configBrandingDefaults() models.Branding {
 		SourceURL:    s.cfg.SourceURL,
 		WelcomeTitle: "Your pictures, your server.",
 		WelcomeText: name + " is a small, self-hosted home for photos and short clips. " +
-			"Upload, organise into albums, tag, and share by link.",
+			"Upload, organize into albums, tag, and share by link.",
 	}
 }
 
@@ -172,7 +172,7 @@ type settingsView struct {
 // along a few axes rather than three programs, so the profiles are a starting
 // point rather than a mode. Applying one leaves the retention window alone on
 // purpose: that setting reaches backwards over uploads already stored, and a
-// button labelled "Public" should not quietly purge somebody's files.
+// button labeled "Public" should not quietly purge somebody's files.
 type instanceProfile struct {
 	Key        string
 	Name       string

@@ -74,7 +74,7 @@ func (s *Server) contentKeys(sha, ext, thumbExt, previewExt string) objectKeys {
 	return keys
 }
 
-// renditionTag summarises the settings that produced a rendition.
+// renditionTag summarizes the settings that produced a rendition.
 //
 // It goes in the object key, so a rendition made with different settings is a
 // different object rather than a stale one served under the same name.

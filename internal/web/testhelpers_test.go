@@ -119,7 +119,7 @@ type captureMail struct {
 	// gate, when set, holds every Send until it is closed, standing in for a
 	// slow relay.
 	gate chan struct{}
-	// entered is signalled each time a Send begins waiting at the gate.
+	// entered is signaled each time a Send begins waiting at the gate.
 	entered chan struct{}
 }
 

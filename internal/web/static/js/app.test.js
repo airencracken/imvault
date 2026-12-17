@@ -57,7 +57,7 @@ test("bulk selection counts individual picks, selects the page and clears it", (
   assert.equal(elements["bulk-album"].disabled, true);
   assert.equal(elements["bulk-visibility"].disabled, true);
   assert.equal(elements["bulk-count"].textContent, "0 selected");
-  assert.equal(elements["bulk-panel"].hidden, true, "the organise panel waits for a selection");
+  assert.equal(elements["bulk-panel"].hidden, true, "the organize panel waits for a selection");
   toggle.listeners.click();
   assert.equal(toggle.attributes["aria-expanded"], "true");
   assert.equal(elements["gallery-photos"].dataset.selecting, "true");
@@ -217,7 +217,7 @@ function submitEvent(form, submitter) {
   };
 }
 
-test("behaviours are registered on the document, with submit in the capture phase", () => {
+test("behaviors are registered on the document, with submit in the capture phase", () => {
   const { api, listeners } = loadBehaviours();
   for (const name of ["submit", "click", "focusin", "input", "DOMContentLoaded"]) {
     assert.equal(typeof listeners[name], "function", `expected a ${name} listener`);
@@ -245,7 +245,7 @@ test("a data-confirm form opens the dialog instead of submitting", () => {
   assert.equal(elements["confirm-detail"].hidden, false);
   assert.equal(accept.textContent, "Delete album");
 
-  // Cancelling submits nothing.
+  // Canceling submits nothing.
   api.settle(false);
   assert.equal(dialog.open, false);
   assert.deepEqual(submitted, []);
@@ -319,7 +319,7 @@ test("typing a name to confirm blocks the submit until it matches", () => {
   assert.equal(odd.prevented, false);
 });
 
-test("table filtering matches search text case-insensitively and summarises", () => {
+test("table filtering matches search text case-insensitively and summarizes", () => {
   const { api } = loadBehaviours();
   const alice = { dataset: { search: "alice alice@example.com" } };
   const bob = { dataset: { search: "bob bob@example.com" } };

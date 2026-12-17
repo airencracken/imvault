@@ -172,7 +172,7 @@ func (s *seeder) takenAt() string {
 var details = `{"camera":{"make":"Example","model":"Model 7","lens":"24-70mm"},"exposure":"1/250","notes":"` +
 	strings.Repeat("x", 900) + `"}`
 
-var words = []string{"beach", "harbour", "garden", "birthday", "mountain", "kitchen", "screenshot", "receipt",
+var words = []string{"beach", "harbor", "garden", "birthday", "mountain", "kitchen", "screenshot", "receipt",
 	"forest", "concert", "picnic", "snow", "market", "bridge", "train", "cat", "dog", "sunset", "museum", "lake"}
 
 func (s *seeder) files() error {
