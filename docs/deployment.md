@@ -155,9 +155,9 @@ some admin pages need it to allow `unsafe-eval`.
 | `contrib/gentoo/imvault-9999.ebuild` | A live Gentoo ebuild that builds `master` |
 
 Native Alpine builds need Alpine 3.24 or later, whose Go is new enough; 3.23
-ships Go 1.25 and fails. The static binary itself runs on any Alpine. Run
-`abuild checksum` once against the release tarball to fill in the APKBUILD
-checksum.
+ships Go 1.25 and fails. The static binary itself runs on any Alpine. The
+APKBUILD names a published release and its checksum. To build a newer one,
+raise `pkgver` and run `abuild checksum`.
 
 The Gentoo ebuild builds `master` through `git-r3` and vendors modules during
 unpack, so there is no version to bump. Copy it and its account packages into
