@@ -155,7 +155,12 @@ func TestSandboxJobHasNoInheritedCredentialsOrBroadMount(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &FFmpeg{bwrapPath: "/usr/bin/false"}
-	cmd, finish, err := f.command(t.Context(), "/usr/bin/true", input, "", []string{"-i", input})
+	// Any existing executable will do; Alpine has no /usr/bin/true.
+	tool, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd, finish, err := f.command(t.Context(), tool, input, "", []string{"-i", input})
 	if err != nil {
 		t.Fatal(err)
 	}

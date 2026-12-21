@@ -11,6 +11,17 @@ import (
 	"testing"
 )
 
+// testServer is a server executable that exists wherever the tests run:
+// Alpine keeps true in /bin, not /usr/bin.
+func testServer(t *testing.T) string {
+	t.Helper()
+	path, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 // The policy Imvault builds forwards its own settings, the AWS credential
 // chain and the time zone, and nothing else from the launcher, and never puts
 // a secret among the Bubblewrap arguments.
@@ -21,7 +32,7 @@ func TestServicePolicyForwardsTheCredentialChainAndKeepsSecretsOutOfArguments(t 
 		"AWS_WEB_IDENTITY_TOKEN_FILE=/run/token", "AWS_CONTAINER_AUTHORIZATION_TOKEN=container-token", "TZ=Europe/London",
 		"GITHUB_TOKEN=unrelated", "AWS_SECRET_ACCESS_KEYX=lookalike", "LD_PRELOAD=host-loader", "TMPDIR=/host/tmp",
 	}
-	args, env, err := servicePolicy(data, "/usr/bin/true", nil, nil, environment, false).Policy()
+	args, env, err := servicePolicy(data, testServer(t), nil, nil, environment, false).Policy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +77,7 @@ func TestTheForwardedListCoversTheAWSChain(t *testing.T) {
 }
 
 func TestMediaSandboxKeepsUserNamespacesInTheServer(t *testing.T) {
-	args, _, err := servicePolicy(t.TempDir(), "/usr/bin/true", nil, nil, nil, true).Policy()
+	args, _, err := servicePolicy(t.TempDir(), testServer(t), nil, nil, nil, true).Policy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +97,7 @@ func TestOperatorMountsReachThePolicy(t *testing.T) {
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	args, _, err := servicePolicy(data, "/usr/bin/true", []string{extra}, []string{file}, nil, false).Policy()
+	args, _, err := servicePolicy(data, testServer(t), []string{extra}, []string{file}, nil, false).Policy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +106,7 @@ func TestOperatorMountsReachThePolicy(t *testing.T) {
 		t.Fatalf("operator mounts are missing:\n%s", joined)
 	}
 	for _, unsafe := range [][2][]string{{{"/"}, nil}, {{"relative"}, nil}, {nil, {"relative.json"}}, {nil, {root}}} {
-		if _, _, err := servicePolicy(data, "/usr/bin/true", unsafe[0], unsafe[1], nil, false).Policy(); err == nil {
+		if _, _, err := servicePolicy(data, testServer(t), unsafe[0], unsafe[1], nil, false).Policy(); err == nil {
 			t.Errorf("unsafe mounts %v were accepted", unsafe)
 		}
 	}
