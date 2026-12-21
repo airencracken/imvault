@@ -24,13 +24,15 @@
 <body hx-headers='{"X-CSRF-Token":"{{.CSRFToken}}"}'>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="/"{{if eq .CurrentPath "/"}} aria-current="page"{{end}}><img src="{{.MascotURL}}" alt="" width="32" height="32">{{.SiteName}}</a>
+    <a class="brand" href="/"{{if eq .CurrentPath "/"}} aria-current="page"{{end}}><img src="{{.MascotURL}}" alt="" width="32" height="32"><span>{{.SiteName}}</span></a>
     <nav class="nav" aria-label="Main navigation">
       {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a data-comfy-target="{{.ID}}" href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .IsAuthed}}
+      <div class="comfy-nav-links">
       <a href="/recent"{{if eq .CurrentPath "/recent"}} aria-current="page"{{end}}>Shared</a>
       <a href="/gallery"{{if eq .CurrentPath "/gallery" "/moments" "/favorites" "/albums" "/tags" "/trash"}} aria-current="location"{{end}}>Your gallery</a>
       <a class="btn small primary" href="/upload"{{if eq .CurrentPath "/upload"}} aria-current="page"{{end}}>Upload</a>
+      </div>
       <button type="button" hidden data-comfy-jump="/gallery" data-jump-search="Search your gallery" data-jump-limit="200">Jump to</button>
       <details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
         {{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
