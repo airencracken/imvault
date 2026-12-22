@@ -18,7 +18,7 @@
 # "go.mod requires go >= 1.26.11".
 
 pkgname=imvault
-pkgver=0.35.0
+pkgver=0.36.0
 pkgrel=0
 pkgdesc="Self-hosted image and clip hosting for friends and family"
 url="https://github.com/airencracken/imvault"
@@ -50,12 +50,9 @@ build() {
 	go build -trimpath -ldflags="-s -w -X main.version=$pkgver" -o imvault ./cmd/imvault
 }
 
-# scripts/ tests the release tooling, not the server. The skipped tests in
-# 0.35.0 look for /usr/bin/true, which Alpine keeps in /bin; later releases do
-# not, so drop -skip when raising pkgver.
+# scripts/ tests the release tooling, not the server.
 check() {
-	go test -skip '^(TestServicePolicyForwardsTheCredentialChainAndKeepsSecretsOutOfArguments|TestMediaSandboxKeepsUserNamespacesInTheServer|TestOperatorMountsReachThePolicy|TestSandboxJobHasNoInheritedCredentialsOrBroadMount)$' \
-		./cmd/... ./contrib/... ./internal/...
+	go test ./cmd/... ./contrib/... ./internal/...
 }
 
 package() {
@@ -73,5 +70,5 @@ package() {
 }
 
 sha512sums="
-8a40a0dd545c9fcb31093cf240bdb593833b16109f58ff539582b97cc03d33f08ee872dbf0ec063d9c2d05e46a1a7804f350e8812c28926187cd9e08d9e78a1e  imvault-0.35.0.tar.gz
+7e84385917fc49d5f1c12946be765db8e740ab9dbae97c8dc49023c1b86db0469a25c308b8ea4379b13624606e50d1f7118333091cc0be557d0ad0bdf8c816c9  imvault-0.36.0.tar.gz
 "
