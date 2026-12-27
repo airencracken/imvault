@@ -127,7 +127,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, "/gallery", http.StatusSeeOther)
+	http.Redirect(w, r, s.connect.AfterSignIn(r, "/gallery"), http.StatusSeeOther)
 }
 
 // errBadCredentials is every failed password check: an unknown username, a
@@ -364,7 +364,7 @@ func (s *Server) finishRegistration(w http.ResponseWriter, r *http.Request, user
 		}
 	}
 
-	s.redirectFlash(w, r, "/gallery", flashNotice, "Welcome to "+s.branding().SiteName+".")
+	s.redirectFlash(w, r, s.connect.AfterSignIn(r, "/gallery"), flashNotice, "Welcome to "+s.branding().SiteName+".")
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {

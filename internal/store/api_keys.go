@@ -51,10 +51,10 @@ func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, ke
 	created := nowUnix()
 	stored := scopes.String()
 
-	// A pending request to join gets no key.
+	// A pending request to join gets no key, and neither does a disabled account.
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at, scopes)
-		SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL`,
+		SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL AND disabled = 0`,
 		name, prefix, keyHash, created, nullableTime(expiresAt), stored, userID,
 	)
 	if err != nil {

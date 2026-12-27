@@ -240,7 +240,7 @@ func (s *Server) handleReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.redirectFlash(w, r, "/gallery", flashNotice, "Your password has been changed and you are signed in.")
+	s.redirectFlash(w, r, s.connect.AfterSignIn(r, "/gallery"), flashNotice, "Your password has been changed and you are signed in.")
 }
 
 // passwordPage builds the password settings page for the signed-in account.

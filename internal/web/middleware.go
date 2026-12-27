@@ -152,14 +152,12 @@ func (s *Server) sessionMW(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		c, err := r.Cookie(s.cookieName(r, sessionCookie))
-		if err != nil || c.Value == "" {
+		user, err := s.sessionUser(r)
+		if errors.Is(err, errNoSession) {
 			next.ServeHTTP(w, r)
 			return
 		}
-
-		user, err := s.store.UserBySession(r.Context(), hashToken(c.Value), time.Now())
-		if err != nil || !user.Active() {
+		if err != nil {
 			// Stale, expired or forged cookie, or an account that has since
 			// been disabled or is waiting for approval: clear it and continue
 			// anonymously.
@@ -175,6 +173,26 @@ func (s *Server) sessionMW(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
 	})
+}
+
+// errNoSession reports a request without a session cookie.
+var errNoSession = errors.New("no session cookie")
+
+// sessionUser returns the member the request's session cookie belongs to. A
+// disabled or pending account has none.
+func (s *Server) sessionUser(r *http.Request) (*models.User, error) {
+	c, err := r.Cookie(s.cookieName(r, sessionCookie))
+	if err != nil || c.Value == "" {
+		return nil, errNoSession
+	}
+	user, err := s.store.UserBySession(r.Context(), hashToken(c.Value), time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if !user.Active() {
+		return nil, store.ErrNotFound
+	}
+	return user, nil
 }
 
 // csrfMW implements CSRF protection. Mutating requests must echo the token via
@@ -562,26 +580,33 @@ func (s *Server) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 // shares the budget with the password step.
 func (s *Server) rateLimitLogins(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.logins.Enabled() {
-			next(w, r)
-			return
-		}
-
-		// Every authentication step shares the address budget. A supplied
-		// username is not an identity, particularly on the second-factor form,
-		// and changing it must not create a fresh budget.
-		key := "login:" + clientip.NetworkKey(s.clientIP(r))
-
-		if ok, retryAfter := s.logins.Allow(key); !ok {
-			seconds := int(retryAfter.Seconds()) + 1
-			s.log.Warn("sign-in rate limited", "key", key, "retry_after_s", seconds, "remote", r.RemoteAddr)
-
+		if seconds, ok := s.allowLogin(r); !ok {
 			w.Header().Set("Retry-After", strconv.Itoa(seconds))
-			s.recordSecurity(r.Context(), analytics.RecordRateLimited)
 			s.fail(w, r, http.StatusTooManyRequests, "Too many sign-in attempts. Please try again in "+strconv.Itoa(seconds)+" seconds.")
 			return
 		}
-
 		next(w, r)
 	}
+}
+
+// allowLogin spends one attempt from the caller's sign-in budget. When none is
+// left it reports false and how many seconds to wait.
+func (s *Server) allowLogin(r *http.Request) (retrySeconds int, ok bool) {
+	if !s.logins.Enabled() {
+		return 0, true
+	}
+
+	// Every authentication step shares the address budget. A supplied
+	// username is not an identity, particularly on the second-factor form,
+	// and changing it must not create a fresh budget.
+	key := "login:" + clientip.NetworkKey(s.clientIP(r))
+
+	ok, retryAfter := s.logins.Allow(key)
+	if ok {
+		return 0, true
+	}
+	seconds := int(retryAfter.Seconds()) + 1
+	s.log.Warn("sign-in rate limited", "key", key, "retry_after_s", seconds, "remote", r.RemoteAddr)
+	s.recordSecurity(r.Context(), analytics.RecordRateLimited)
+	return seconds, false
 }

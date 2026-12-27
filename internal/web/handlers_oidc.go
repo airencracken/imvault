@@ -360,7 +360,7 @@ func (s *Server) finishOIDCSignIn(w http.ResponseWriter, r *http.Request, user *
 
 	s.log.Info("signed in with an identity provider",
 		"user", user.ID, "issuer", s.cfg.OIDCIssuer)
-	http.Redirect(w, r, "/recent", http.StatusSeeOther)
+	http.Redirect(w, r, s.connect.AfterSignIn(r, "/recent"), http.StatusSeeOther)
 }
 
 // linkAndSignIn attaches a verified identity to the account whose address it

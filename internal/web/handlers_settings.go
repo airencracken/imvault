@@ -30,12 +30,19 @@ func (s *Server) handleAPIKeysPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A confirmation started from the page that sent the member here, such as
+	// an Overlook approval, returns there.
+	next := safeNext(r.URL.Query().Get("next"))
+	if next == "" {
+		next = apiKeysPath
+	}
+
 	s.renderPage(w, r, http.StatusOK, "api_keys", apiKeysView{
 		base:        s.base(r, "API keys"),
 		Keys:        keys,
 		BaseURL:     s.absoluteURL(r, ""),
 		Scopes:      apikeys.Scopes.Scopes(),
-		Credentials: s.credentialsFor(r, user, apiKeysPath),
+		Credentials: s.credentialsFor(r, user, next),
 	})
 }
 

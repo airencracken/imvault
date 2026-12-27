@@ -131,6 +131,10 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `POST` | `/settings/2fa/disable`, `/settings/2fa/recovery` | Turn off, or issue new recovery codes (*rate-limited*) |
 | `GET` `POST` | `/settings/api-keys` | List API keys, and create one with your current password (*rate-limited* on `POST`) |
 | `POST` | `/settings/api-keys/{id}/delete` | Revoke a key |
+| `GET` `POST` | `/connect` | Approve a read-only connection from Overlook. Signed out, it sends you to sign in first. **Allow** is *rate-limited* |
+| `GET` | `/connect/about` | Names the app, so Overlook can check an address |
+| `POST` | `/connect/token` | Overlook's server trades an approval for its key. JSON, no session or CSRF token |
+| `POST` | `/connect/end` | Delete the key sent as `Authorization: Bearer` |
 | `GET` `POST` | `/invites` | Your invitations, if you may invite (up to 25 uses and 30 days) |
 | `POST` | `/invites/{id}/revoke` | Revoke one of your invitations |
 

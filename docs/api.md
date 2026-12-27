@@ -8,6 +8,9 @@ your current password. It is shown once; if you lose it, revoke it and create
 another. Choose its permissions there; see [Key permissions](#key-permissions).
 A password reset revokes every key the account holds.
 
+To use Overlook, connect Imvault from Overlook itself; you don't need to copy a
+key.
+
 ```bash
 export IMVAULT_KEY="imv_lxy8k3m9q0ab_2f8c1d9e4a7b6c0d3e5f8192a4b6c8d0"
 

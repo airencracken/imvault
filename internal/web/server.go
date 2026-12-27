@@ -12,6 +12,7 @@ import (
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/join"
 	"log/slog"
 	"net/http"
@@ -95,6 +96,8 @@ type Server struct {
 	joinRequests    *join.Requests
 	joinPagesPlain  *join.Pages
 	joinPagesSecure *join.Pages
+	// connect serves Overlook's one-approval connections.
+	connect *connect.Provider
 	// joinOffset moves the clock requests to join run on. Only tests set it.
 	joinOffset atomic.Int64
 	// mapCache holds fetched static maps so repeated views do not spend a
@@ -172,6 +175,10 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 		return nil, err
 	}
 
+	if err := s.setupConnect(); err != nil {
+		return nil, err
+	}
+
 	s.api = s.apiRoutes()
 	mux := s.routes()
 
@@ -184,7 +191,7 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 	if err = s.registerSharedSignIn(mux); err != nil {
 		return nil, err
 	}
-	s.handler = s.recoverMW(securityHeadersMW(s.logMW(s.sessionMW(s.apiAuthMW(s.requestLimitsMW(s.semicolonMW(s.csrfMW(analytics.Maintenance(s.store.AnalyticsDB(), s.monitor.Middleware(mux))))))))))
+	s.handler = s.recoverMW(securityHeadersMW(s.logMW(s.connectMW(s.sessionMW(s.apiAuthMW(s.requestLimitsMW(s.semicolonMW(s.csrfMW(analytics.Maintenance(s.store.AnalyticsDB(), s.monitor.Middleware(mux)))))))))))
 	return s, nil
 }
 

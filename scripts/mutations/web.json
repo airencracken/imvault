@@ -266,8 +266,8 @@
   {
     "name": "a session is read only under its mode's name",
     "file": "internal/web/middleware.go",
-    "before": "\t\tc, err := r.Cookie(s.cookieName(r, sessionCookie))",
-    "after": "\t\tc, err := r.Cookie(sessionCookie)",
+    "before": "\tc, err := r.Cookie(s.cookieName(r, sessionCookie))",
+    "after": "\tc, err := r.Cookie(sessionCookie)",
     "package": "./internal/web",
     "run": "^TestWrongModeCookiesAreIgnored$"
   },
@@ -1190,5 +1190,117 @@
     "after": "s.shareLinks.List(r.Context(),",
     "package": "./internal/web",
     "run": "^TestOlderWorkingAlbumLink$"
+  },
+  {
+    "name": "a connection can only read",
+    "file": "internal/web/connect.go",
+    "before": "apikeys.Scopes.MustGrant(apikeys.ScopeRead)",
+    "after": "apikeys.Scopes.All()",
+    "package": "./internal/web",
+    "run": "^TestConnectionOnlyReads$"
+  },
+  {
+    "name": "the approval page names only the read permission",
+    "file": "internal/web/connect.go",
+    "before": "[]apiscope.Scope{read}",
+    "after": "append([]apiscope.Scope{read}, apikeys.Scopes.Scopes()...)",
+    "package": "./internal/web",
+    "run": "^TestConnectionOnlyReads$"
+  },
+  {
+    "name": "approving a connection checks the password",
+    "file": "internal/web/connect.go",
+    "before": "if err := s.checkCurrentPassword(r, user, password); err != nil {",
+    "after": "if err := s.checkCurrentPassword(r, user, password); err != nil && false {",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "approving a connection checks the form token",
+    "file": "internal/web/connect.go",
+    "before": "return want != \"\" && subtle",
+    "after": "return want != \"\" || subtle",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "approving a connection shares the sign-in rate limit",
+    "file": "internal/web/connect.go",
+    "before": "if retry, ok := s.allowLogin(r); !ok {",
+    "after": "if retry, ok := s.allowLogin(r); !ok && false {",
+    "package": "./internal/web",
+    "run": "^TestConnectSharesTheKeyPagesGuessLimit$"
+  },
+  {
+    "name": "passwordless accounts confirm before connecting",
+    "file": "internal/web/connect.go",
+    "before": "case credentials.Reauthenticated:",
+    "after": "case true:",
+    "package": "./internal/web",
+    "run": "^TestProviderAccountConfirmsBeforeConnecting$"
+  },
+  {
+    "name": "a confirmation returns to the approval page",
+    "file": "internal/web/connect.go",
+    "before": "\"?next=\" + url.QueryEscape(connectAddress(r))",
+    "after": "\"?from=\" + url.QueryEscape(connectAddress(r))",
+    "package": "./internal/web",
+    "run": "^TestProviderAccountConfirmsBeforeConnecting$"
+  },
+  {
+    "name": "ending a connection checks the whole key",
+    "file": "internal/web/connect.go",
+    "before": "err == nil && apikeys.Verify(presented, key.KeyHash)",
+    "after": "err == nil",
+    "package": "./internal/web",
+    "run": "^TestEndingAConnectionChecksTheWholeKey$"
+  },
+  {
+    "name": "a disabled account gets no key",
+    "file": "internal/store/api_keys.go",
+    "before": "join_nonce IS NULL AND disabled = 0`",
+    "after": "join_nonce IS NULL`",
+    "package": "./internal/web",
+    "run": "^TestDisabledMemberGetsNoConnection$"
+  },
+  {
+    "name": "a pending account gets no key",
+    "file": "internal/store/api_keys.go",
+    "before": "join_nonce IS NULL AND disabled = 0`",
+    "after": "disabled = 0`",
+    "package": "./internal/web",
+    "run": "^TestPendingMemberGetsNoConnection$"
+  },
+  {
+    "name": "a disabled account has no session",
+    "file": "internal/web/middleware.go",
+    "before": "\tif !user.Active() {\n\t\treturn nil, store.ErrNotFound",
+    "after": "\tif false {\n\t\treturn nil, store.ErrNotFound",
+    "package": "./internal/web",
+    "run": "^TestDisabledMemberGetsNoConnection$"
+  },
+  {
+    "name": "connections are answered ahead of the session checks",
+    "file": "internal/web/server.go",
+    "before": "s.logMW(s.connectMW(s.sessionMW(",
+    "after": "s.logMW((s.sessionMW(",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "a second factor returns to the approval page",
+    "file": "internal/web/handlers_twofactor.go",
+    "before": "next = s.connect.AfterSignIn(r, \"/gallery\")",
+    "after": "next = \"/gallery\"",
+    "package": "./internal/web",
+    "run": "^TestSignInReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "a provider sign-in returns to the approval page",
+    "file": "internal/web/handlers_oidc.go",
+    "before": "s.connect.AfterSignIn(r, \"/recent\")",
+    "after": "\"/recent\"",
+    "package": "./internal/web",
+    "run": "^TestProviderSignInReturnsToTheApprovalPage$"
   }
 ]

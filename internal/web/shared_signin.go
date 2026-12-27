@@ -49,5 +49,5 @@ func (s *Server) sharedSignIn(w http.ResponseWriter, r *http.Request, id int64) 
 	if err = s.startLoginSession(r.Context(), w, r, id); err != nil {
 		return "", err
 	}
-	return "/", nil
+	return s.connect.AfterSignIn(r, "/"), nil
 }

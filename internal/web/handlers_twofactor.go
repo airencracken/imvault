@@ -538,7 +538,7 @@ func (s *Server) handleLoginTwoFactor(w http.ResponseWriter, r *http.Request) {
 
 	s.log.Info("signed in with a second factor", "user", user.ID)
 	if next == "" {
-		next = "/gallery"
+		next = s.connect.AfterSignIn(r, "/gallery")
 	}
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }

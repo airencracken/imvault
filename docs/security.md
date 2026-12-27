@@ -56,6 +56,11 @@ Each API key holds one or more permissions, chosen when it is created:
   that made it, so a session left open is not enough to make one. An account
   with no password confirms with its sign-in provider instead. Wrong passwords
   share the sign-in rate limit.
+- **Connecting Overlook follows the same rule.** The approval page asks for the
+  password, or a provider confirmation, on the same rate limit. The key can only
+  read, and goes from server to server, never through the browser. An approval
+  works once, for two minutes, and only for the address you allowed. An account
+  disabled in between gets no key.
 - **Resets revoke keys.** A reset link, whether the member asked for it or an
   administrator issued it, and `imvault set-password` revoke every key the
   account holds in the same transaction that changes the password and ends its
