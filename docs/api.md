@@ -272,6 +272,38 @@ first, then the newest additions.
 is how many of those the cover leaves out. An album that belongs to another
 account returns 404, even to an administrator's key.
 
+## Search
+
+`GET /api/v1/search?q=TEXT` finds your own files the way your gallery search
+does, and albums by title or description: yours, and other people's that your
+albums page shows. Overlook uses it to search all your apps at once. `q` is 1 to
+200 characters, matched as written; `limit` is 1 to 20, 10 without it.
+
+```json
+{
+  "items": [
+    {"kind": "album", "id": "lake-weekend", "from": "sam", "text": "The cabin again",
+     "about": "Lake weekend", "at": "2026-08-03T09:00:00Z", "files": 41,
+     "thumb_url": "https://img.example.com/f/ab12cd34ef56/thumb?v=89a8fab7ce927c42"},
+    {"kind": "photo", "id": "cd34ef56ab12", "from": "alex", "text": "First swim",
+     "about": "IMG_2041.jpg", "at": "2026-08-02T18:20:00Z", "taken": "2026-08-01",
+     "thumb_url": "https://img.example.com/f/cd34ef56ab12/thumb?v=0b1c2d3e4f506172"}
+  ],
+  "more": false
+}
+```
+
+- `kind` is `album`, at `/a/ID`, or `photo` or `clip`, at `/f/ID`. Albums come
+  first, newest first, and take at most half the list while files match too.
+- `from` made the album or uploaded the file, `about` is its title or file name
+  and `text` its description. `files` counts what you can see in the album.
+- Trashed and expired files are not found, nor other people's files.
+- A key made by 0.36 or earlier was approved for your own photos and albums
+  only. It gets 403 with `"error": "approval_needed"`, and your settings list it
+  with **(no search)**. Connect again from Overlook, or create a new key.
+- Imvault does not log or keep what you search for. A reverse proxy may write
+  addresses, `q` included, to its access log; see that proxy's settings.
+
 ## Moments
 
 `GET /api/v1/moments` requires Read. It returns the key owner's suggested
@@ -361,6 +393,7 @@ sent in both headers at once, gets `401` with `error="invalid_token"`.
 | `POST` | `/api/v1/trash/{id}/restore` | Restore a file from Trash | Change |
 | `DELETE` | `/api/v1/trash/{id}` | Delete a trashed file permanently | Change |
 | `GET` | `/api/v1/tags` | List tags | Read |
+| `GET` | `/api/v1/search` | Search your files and the albums you can see | Read |
 | `GET` | `/api/v1/albums` | List your albums | Read |
 | `POST` | `/api/v1/albums` | Create an album, optionally with `files` | Change |
 | `GET` | `/api/v1/albums/{ref}/preview` | Summary of one of your public albums | Read |

@@ -12,6 +12,18 @@ The key Overlook gets can only read. It is listed under **API keys** as
 `Overlook` with the address you connected from; revoke it there, or end the
 connection in Overlook.
 
+Overlook can also search Imvault along with your other apps. It finds your own
+photos and clips as your gallery search does, and albums by title or
+description, including ones other people share with you. Imvault keeps no record
+of what you search for. Programs use [`GET /api/v1/search`](../api.md#search).
+
+A key made earlier was approved for your own photos and albums only, so it
+cannot search and works as before otherwise. To allow searching, connect again
+from Overlook or create a new key.
+
+This release upgrades the database, which now records what each API key was
+approved for. Back it up first; older versions cannot open it afterward.
+
 Connecting needs HTTPS, or both apps on the same machine. `IMVAULT_HOME_HTTP=true`
 also allows plain HTTP at private IP addresses, unencrypted, and can list names
 and other ranges; it is off by default. See [plain HTTP on a home network](../suite.md#plain-http-on-a-home-network).

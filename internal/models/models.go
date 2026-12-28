@@ -947,6 +947,8 @@ type APIKey struct {
 	// Scopes is the stored scope list in comfylib apiscope's canonical form.
 	// Read it through Grant, which refuses a list Imvault cannot read.
 	Scopes string
+	// Terms is the wording its owner approved; see apikeys.Terms.
+	Terms int
 
 	// Populated by list queries.
 	Username string
@@ -961,6 +963,9 @@ func (k *APIKey) ScopeLabels() string {
 	grant, err := k.Grant()
 	if err != nil {
 		return "Unreadable; revoke this key"
+	}
+	if grant.Has(apikeys.ScopeRead) && k.Terms < apikeys.Terms {
+		return grant.Labels() + " (no search)"
 	}
 	return grant.Labels()
 }

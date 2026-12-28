@@ -746,8 +746,8 @@
   {
     "name": "key requests carry the key's own scopes",
     "file": "internal/web/middleware.go",
-    "before": "\treturn user, grant, true",
-    "after": "\treturn user, apikeys.Scopes.All().Without(grant.Names()[:0]...), true",
+    "before": "\treturn user, grant, key.Terms, true",
+    "after": "\treturn user, apikeys.Scopes.All().Without(grant.Names()[:0]...), key.Terms, true",
     "package": "./internal/web",
     "run": "^TestPropertyAccessMatchesHeldScopes$"
   },
@@ -1430,5 +1430,77 @@
     "after": "TakenAt:     \"\",",
     "package": "./internal/web",
     "run": "^TestAccountExportSaysWhenPhotosWereTaken$"
+  },
+  {
+    "name": "an older key cannot search",
+    "file": "internal/web/api_search.go",
+    "before": "apiKeyTerms(r.Context()) < apikeys.Terms",
+    "after": "apiKeyTerms(r.Context()) < apikeys.Terms-1",
+    "package": "./internal/web",
+    "run": "^TestAPISearchDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "the key list marks keys that cannot search",
+    "file": "internal/models/models.go",
+    "before": "k.Terms < apikeys.Terms",
+    "after": "k.Terms < apikeys.Terms-1",
+    "package": "./internal/web",
+    "run": "^TestAPISearchDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "older keys keep their terms in the upgrade",
+    "file": "internal/db/migrations/045_api_key_terms.sql",
+    "before": "DEFAULT 1 CHECK (terms",
+    "after": "DEFAULT 2 CHECK (terms",
+    "package": "./internal/db",
+    "run": "^TestKeyTermsMigration$"
+  },
+  {
+    "name": "a search finds only the owner's files",
+    "file": "internal/web/api_search.go",
+    "before": "store.FileQuery{OwnerID: &user.ID, Search: query",
+    "after": "store.FileQuery{VisibleTo: &user.ID, Search: query",
+    "package": "./internal/web",
+    "run": "^TestAPISearchPrivacy$"
+  },
+  {
+    "name": "files keep half the list",
+    "file": "internal/web/api_search.go",
+    "before": "max((limit+1)/2, limit-len(files))",
+    "after": "limit",
+    "package": "./internal/web",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "a search says when there is more",
+    "file": "internal/web/api_search.go",
+    "before": "len(albums)+len(files) > limit",
+    "after": "len(files) > limit",
+    "package": "./internal/web",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the search route takes q once",
+    "file": "internal/web/api_search.go",
+    "before": "len(values[\"q\"]) != 1",
+    "after": "len(values[\"q\"]) < 1",
+    "package": "./internal/web",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the search route takes nothing but q and a limit",
+    "file": "internal/web/api_search.go",
+    "before": "limit, len(values) == 0",
+    "after": "limit, true",
+    "package": "./internal/web",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the search route needs something to look for",
+    "file": "internal/web/api_search.go",
+    "before": "query == \"\" || ",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestAPISearchContract$"
   }
 ]

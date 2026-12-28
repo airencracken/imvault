@@ -28,6 +28,8 @@ var (
 	userKey    = ctxKey{"user"}
 	csrfKey    = ctxKey{"csrf"}
 	apiAuthKey = ctxKey{"apiAuth"}
+	// apiTermsKey holds the terms of the key a request presented.
+	apiTermsKey = ctxKey{"apiTerms"}
 )
 
 const (
@@ -66,8 +68,14 @@ func withCSRF(ctx context.Context, token string) context.Context {
 
 // withAPIKeyAuth marks the request as authenticated by a bearer token, which
 // exempts it from CSRF validation.
-func withAPIKeyAuth(ctx context.Context) context.Context {
-	return context.WithValue(ctx, apiAuthKey, true)
+func withAPIKeyAuth(ctx context.Context, terms int) context.Context {
+	return context.WithValue(context.WithValue(ctx, apiAuthKey, true), apiTermsKey, terms)
+}
+
+// apiKeyTerms is what the owner of the request's key approved, or 0.
+func apiKeyTerms(ctx context.Context) int {
+	terms, _ := ctx.Value(apiTermsKey).(int)
+	return terms
 }
 
 // isAPIKeyAuth reports whether the request was authenticated with an API key.
