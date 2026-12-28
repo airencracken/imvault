@@ -13,10 +13,12 @@ import (
 	"testing"
 	"testing/quick"
 	"time"
+
+	"imvault/internal/models"
 )
 
 // sendKeyed uploads files with the keys the upload page would give them.
-func (h *harness) sendKeyed(keys []string, files []uploadFile) (int, string) {
+func (h *harness) sendKeyed(keys []string, files []uploadFile, extra ...string) (int, string) {
 	h.t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -26,6 +28,9 @@ func (h *harness) sendKeyed(keys []string, files []uploadFile) (int, string) {
 		}
 	}
 	write("csrf_token", h.csrf())
+	for i := 0; i+1 < len(extra); i += 2 {
+		write(extra[i], extra[i+1])
+	}
 	for _, key := range keys {
 		write("upload_key", key)
 	}
@@ -97,6 +102,25 @@ func TestResentUploadIsNotSavedTwice(t *testing.T) {
 	}
 }
 
+// Sending again with a tighter audience must never answer with the wider copy.
+func TestResendFollowsAChangedAudience(t *testing.T) {
+	h := newHarness(t)
+	h.registerForm("marcus")
+	file := []uploadFile{{name: "a.png", data: pngFixture(t, 40, 30)}}
+	keys := []string{uploadKey(1)}
+	h.sendKeyed(keys, file, "visibility", "public", "share_location", "1")
+	for _, extra := range [][]string{{"visibility", "private"}, {"visibility", "private"}} {
+		_, body := h.sendKeyed(keys, file, extra...)
+		saved, err := h.store.FileByID(t.Context(), firstFileID(t, body))
+		if err != nil || saved.Visibility != models.VisibilityPrivate {
+			t.Fatalf("%v answered with a %s file: %v", extra, saved.Visibility, err)
+		}
+	}
+	if n := h.savedFiles(); n != 2 {
+		t.Fatalf("%d files saved, want 2", n)
+	}
+}
+
 func TestResendsAtTheSameTimeSaveOnce(t *testing.T) {
 	h := newHarness(t)
 	h.registerForm("marcus")
@@ -153,7 +177,7 @@ func TestSavedUploadsStayBoundedAndPersonal(t *testing.T) {
 		t.Fatalf("%d keys, %d in order", len(u.saved), len(u.order))
 	}
 	last := resendKey{1, uploadKey(maxResends)}
-	if _, ok := u.find(last, "s", start); !ok {
+	if _, ok := u.find(last, "s", uploadOptions{}, start); !ok {
 		t.Error("a recent key was forgotten")
 	}
 	for name, try := range map[string]struct {
@@ -161,7 +185,7 @@ func TestSavedUploadsStayBoundedAndPersonal(t *testing.T) {
 		sha string
 		at  time.Time
 	}{"another member": {resendKey{2, last.key}, "s", start}, "other content": {last, "x", start}, "too late": {last, "s", start.Add(resendTTL + time.Second)}} {
-		if _, ok := u.find(try.key, try.sha, try.at); ok {
+		if _, ok := u.find(try.key, try.sha, uploadOptions{}, try.at); ok {
 			t.Errorf("%s: matched", name)
 		}
 	}

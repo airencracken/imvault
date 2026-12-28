@@ -261,21 +261,28 @@ func (q FileQuery) where() (string, []any) {
 		clauses = append(clauses, expiryClause)
 	}
 	args = append(args, nowUnix())
-	// Capture-date queries stay in the owner's library: hidden EXIF must not
-	// become discoverable by filtering somebody else's shared photos.
-	if q.OwnerID != nil {
-		if q.UnknownTaken {
-			clauses = append(clauses, `COALESCE((SELECT taken_at FROM blobs WHERE sha256=f.sha256), '') = ''`)
-		} else if q.TakenPrefix != "" {
-			clauses = append(clauses, `(SELECT taken_at FROM blobs WHERE sha256=f.sha256) LIKE ? ESCAPE '\'`)
-			args = append(args, escapeLike(q.TakenPrefix)+"%")
-		} else if q.TakenMonth != "" {
-			clauses = append(clauses, `(SELECT substr(taken_at, 6, 2) FROM blobs WHERE sha256=f.sha256) = ?`)
-			args = append(args, q.TakenMonth)
-		}
+	if clause, extra := q.taken(); clause != "" {
+		clauses = append(clauses, clause)
+		args = append(args, extra...)
 	}
 
 	return " WHERE " + strings.Join(clauses, " AND "), args
+}
+
+// taken filters by capture date. It stays in the owner's library: hidden EXIF
+// must not become discoverable by filtering somebody else's shared photos.
+func (q FileQuery) taken() (string, []any) {
+	switch {
+	case q.OwnerID == nil:
+		return "", nil
+	case q.UnknownTaken:
+		return `COALESCE((SELECT taken_at FROM blobs WHERE sha256=f.sha256), '') = ''`, nil
+	case q.TakenPrefix != "":
+		return `(SELECT taken_at FROM blobs WHERE sha256=f.sha256) LIKE ? ESCAPE '\'`, []any{escapeLike(q.TakenPrefix) + "%"}
+	case q.TakenMonth != "":
+		return `(SELECT substr(taken_at, 6, 2) FROM blobs WHERE sha256=f.sha256) = ?`, []any{q.TakenMonth}
+	}
+	return "", nil
 }
 
 // ListFiles returns files matching q, ordered newest first. Favorites are

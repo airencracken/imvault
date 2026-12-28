@@ -34,7 +34,10 @@ type resendKey struct {
 
 type savedUpload struct {
 	sha, file string
-	at        time.Time
+	// sharing is who could see it. Somebody who changes that and sends the
+	// file again must get what they chose, so it is not a resend.
+	sharing uploadOptions
+	at      time.Time
 }
 
 // savedUploads remembers recent keys until a restart. After one, a resend is
@@ -61,20 +64,20 @@ func (u *savedUploads) add(key resendKey, saved savedUpload) {
 	}
 }
 
-func (u *savedUploads) find(key resendKey, sha string, now time.Time) (string, bool) {
+func (u *savedUploads) find(key resendKey, sha string, sharing uploadOptions, now time.Time) (string, bool) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	saved, ok := u.saved[key]
-	return saved.file, ok && saved.sha == sha && now.Sub(saved.at) <= resendTTL
+	return saved.file, ok && saved.sha == sha && saved.sharing == sharing && now.Sub(saved.at) <= resendTTL
 }
 
 // resentUpload returns the file an earlier try saved, or nil. The caller holds
 // the lock on sha, so a try still in progress has finished by now.
-func (s *Server) resentUpload(ctx context.Context, owner *int64, key, sha string) (*models.File, error) {
-	if owner == nil || key == "" {
+func (s *Server) resentUpload(ctx context.Context, owner *int64, options uploadOptions, sha string) (*models.File, error) {
+	if owner == nil || options.Key == "" {
 		return nil, nil
 	}
-	id, ok := s.resends.find(resendKey{*owner, key}, sha, time.Now())
+	id, ok := s.resends.find(resendKey{*owner, options.Key}, sha, options.sharing(), time.Now())
 	if !ok {
 		return nil, nil
 	}
@@ -90,9 +93,14 @@ func (s *Server) resentUpload(ctx context.Context, owner *int64, key, sha string
 	return file, nil
 }
 
-func (s *Server) rememberUpload(owner *int64, key, sha string, file *models.File) {
-	if owner != nil && key != "" && file != nil {
-		s.resends.add(resendKey{*owner, key}, savedUpload{sha: sha, file: file.ID, at: time.Now()})
+// sharing is the part of the options that decides who sees what.
+func (o uploadOptions) sharing() uploadOptions {
+	return uploadOptions{Visibility: o.Visibility, ShowCamera: o.ShowCamera, ShowLocation: o.ShowLocation}
+}
+
+func (s *Server) rememberUpload(owner *int64, options uploadOptions, sha string, file *models.File) {
+	if owner != nil && options.Key != "" && file != nil {
+		s.resends.add(resendKey{*owner, options.Key}, savedUpload{sha: sha, file: file.ID, sharing: options.sharing(), at: time.Now()})
 	}
 }
 

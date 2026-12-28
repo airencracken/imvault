@@ -369,9 +369,9 @@
   },
   {
     "name": "clockwise photo rotation uses correct turn",
-    "file": "internal/imaging/rotate.go",
-    "before": "rotated = imaging.Rotate270(decoded)",
-    "after": "rotated = imaging.Rotate90(decoded)",
+    "file": "internal/imaging/jpeg.go",
+    "before": "case 6:\n\t\treturn imaging.Rotate270(img)",
+    "after": "case 6:\n\t\treturn imaging.Rotate90(img)",
     "package": "./internal/imaging",
     "run": "^TestRotationPreservesPixelsAlphaAndQuarterTurnGeometry$"
   },
@@ -1410,9 +1410,17 @@
   {
     "name": "a month alone filters",
     "file": "internal/store/files.go",
-    "before": "} else if q.TakenMonth != \"\" {",
-    "after": "} else if q.TakenMonth == \"never\" {",
+    "before": "case q.TakenMonth != \"\":",
+    "after": "case q.TakenMonth == \"never\":",
     "package": "./internal/web",
     "run": "^TestGalleryCaptureDateFiltersAndAPIValidation$"
+  },
+  {
+    "name": "a resend with a new audience is saved anew",
+    "file": "internal/web/upload_resend.go",
+    "before": "saved.sharing == sharing &&",
+    "after": "saved.sharing != uploadOptions{SkipDuplicates: true} &&",
+    "package": "./internal/web",
+    "run": "^TestResendFollowsAChangedAudience$"
   }
 ]

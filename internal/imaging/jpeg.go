@@ -33,19 +33,8 @@ func readJPEGHeader(r io.Reader) jpegHeader {
 		return header
 	}
 	for {
-		marker, ok := nextMarker(in)
-		if !ok || marker == 0xda || marker == 0xd9 {
-			return header
-		}
-		if marker == 0x01 || marker >= 0xd0 && marker <= 0xd7 {
-			continue // these carry no length
-		}
-		var size [2]byte
-		if _, err := io.ReadFull(in, size[:]); err != nil {
-			return header
-		}
-		length := int(binary.BigEndian.Uint16(size[:])) - 2
-		if length < 0 {
+		marker, length, ok := nextSegment(in)
+		if !ok {
 			return header
 		}
 		if marker == 0xc0 || marker == 0xc1 {
@@ -63,6 +52,26 @@ func readJPEGHeader(r io.Reader) jpegHeader {
 		}
 		header.orientation = exifOrientation(segment)
 	}
+}
+
+// nextSegment reads the next marker that carries data and the length of that
+// data. It reports false at the first scan, the end, or anything malformed.
+func nextSegment(in *bufio.Reader) (marker byte, length int, ok bool) {
+	for {
+		marker, ok = nextMarker(in)
+		if !ok || marker == 0xda || marker == 0xd9 {
+			return 0, 0, false
+		}
+		if marker != 0x01 && (marker < 0xd0 || marker > 0xd7) {
+			break // the skipped ones have no length
+		}
+	}
+	var size [2]byte
+	if _, err := io.ReadFull(in, size[:]); err != nil {
+		return 0, 0, false
+	}
+	length = int(binary.BigEndian.Uint16(size[:])) - 2
+	return marker, length, length >= 0
 }
 
 func nextMarker(in *bufio.Reader) (byte, bool) {

@@ -205,12 +205,12 @@ func (s *Server) ingest(ctx context.Context, header *multipart.FileHeader, user 
 	defer unlock()
 
 	owner := userIDPtr(user)
-	if earlier, err := s.resentUpload(ctx, owner, options.Key, sha); earlier != nil || err != nil {
+	if earlier, err := s.resentUpload(ctx, owner, options, sha); earlier != nil || err != nil {
 		return earlier, err
 	}
 	file, err := s.saveUpload(ctx, src, format, header, owner, options, sha, size)
 	if err == nil {
-		s.rememberUpload(owner, options.Key, sha, file)
+		s.rememberUpload(owner, options, sha, file)
 	}
 	return file, err
 }
