@@ -39,6 +39,7 @@ func (s *Server) setupConnect() error {
 		SignIn:    "/login",
 		Cookie:    "imvault",
 		Secure:    s.secureCookies,
+		PlainHTTP: s.cfg.PlainHTTP,
 		Page: connect.Page{
 			Stylesheets: []string{"/static/css/app.css", "/static/comfyware/palettes.css", "/static/comfyware/components.css"},
 			Palette:     func(*http.Request) ui.Palette { return ui.SiteDefault(s.branding().Palette, ui.Slate) },
@@ -105,7 +106,7 @@ func (s *Server) connectPrompt(r *http.Request, m connect.Member) (connect.Promp
 	case credentials.CanReauthenticate:
 		return connect.Prompt{
 			Blocked:   "This account has no password. Confirm it is you with " + s.oidc.Name() + " first.",
-			LinkURL:   apiKeysPath + "?next=" + url.QueryEscape(connectAddress(r)),
+			LinkURL:   apiKeysPath + "?next=" + url.QueryEscape(s.connectAddress(r)),
 			LinkLabel: "Confirm it is you",
 		}, nil
 	default:
@@ -116,12 +117,12 @@ func (s *Server) connectPrompt(r *http.Request, m connect.Member) (connect.Promp
 
 // connectAddress is the approval page a request is for, so a confirmation can
 // return to it.
-func connectAddress(r *http.Request) string {
+func (s *Server) connectAddress(r *http.Request) string {
 	values := r.URL.Query()
 	if r.Method == http.MethodPost {
 		values = r.PostForm
 	}
-	request, err := connect.ParseRequest(values)
+	request, err := s.cfg.PlainHTTP.ParseRequest(values)
 	if err != nil {
 		return ""
 	}

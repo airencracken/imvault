@@ -54,6 +54,8 @@ services:
       # separated, whose X-Forwarded-For and X-Forwarded-Proto are believed.
       # Empty trusts none.
       IMVAULT_TRUSTED_PROXIES: "${IMVAULT_TRUSTED_PROXIES:-}"
+      # true lets Overlook connect over unencrypted HTTP at private IP addresses.
+      IMVAULT_HOME_HTTP: "${IMVAULT_HOME_HTTP:-false}"
       # Uncomment to enable email (password reset, address confirmation).
       # IMVAULT_SMTP_HOST: "smtp.example.com"
       # IMVAULT_SMTP_PORT: "587"

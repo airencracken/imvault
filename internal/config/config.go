@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/clientip"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/smtp"
 
@@ -151,6 +152,9 @@ type Config struct {
 	MailRetryInterval time.Duration
 	// SecureCookies sets the Secure flag on cookies. Enable behind TLS.
 	SecureCookies bool
+	// PlainHTTP is IMVAULT_HOME_HTTP: whether Overlook may connect without
+	// HTTPS on the home network.
+	PlainHTTP connect.PlainHTTP
 
 	// ThumbMax is the bounding box (in pixels) for generated thumbnails.
 	ThumbMax int
@@ -263,6 +267,9 @@ func load(dataDirOverride, dbPathOverride string, explicitDirectory bool) (*Conf
 		return nil, err
 	}
 	var err error
+	if c.PlainHTTP, err = connect.ParsePlainHTTP("imvault", getenv("IMVAULT_HOME_HTTP", "")); err != nil {
+		return nil, err
+	}
 	c.DBPath = getenv("IMVAULT_DB", filepath.Join(dataDir, "imvault.db"))
 	if os.Getenv("IMVAULT_DB") == "" && dbPathOverride != "" {
 		c.DBPath = dbPathOverride

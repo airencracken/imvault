@@ -1242,8 +1242,8 @@
   {
     "name": "a confirmation returns to the approval page",
     "file": "internal/web/connect.go",
-    "before": "\"?next=\" + url.QueryEscape(connectAddress(r))",
-    "after": "\"?from=\" + url.QueryEscape(connectAddress(r))",
+    "before": "\"?next=\" + url.QueryEscape(s.connectAddress(r))",
+    "after": "\"?from=\" + url.QueryEscape(s.connectAddress(r))",
     "package": "./internal/web",
     "run": "^TestProviderAccountConfirmsBeforeConnecting$"
   },
@@ -1326,5 +1326,13 @@
     "after": "s.disables.LoadOrStore(int64(0),",
     "package": "./internal/web",
     "run": "^TestRevokingKeysEndsAWaitingApproval$"
+  },
+  {
+    "name": "connections follow the home HTTP setting",
+    "file": "internal/web/connect.go",
+    "before": "PlainHTTP: s.cfg.PlainHTTP,",
+    "after": "PlainHTTP: connect.HomeNetwork,",
+    "package": "./internal/web",
+    "run": "^TestConnectOnAHomeNetwork$"
   }
 ]

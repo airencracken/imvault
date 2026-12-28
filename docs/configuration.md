@@ -60,6 +60,7 @@ bytes. Durations are Go durations such as `90s` or `24h`, or whole seconds.
 | `IMVAULT_MAP_KEY` | *(empty)* | Map provider key, substituted server-side and never sent to the browser |
 | `IMVAULT_MAP_ZOOM` | `13` | Zoom level for the map and the OpenStreetMap link |
 | `IMVAULT_SECURE_COOKIES` | automatic for HTTPS | HTTPS base URLs always enable `Secure`; set `true` to require it elsewhere too |
+| `IMVAULT_HOME_HTTP` | `false` | `true` allows Overlook over plain HTTP at private IP addresses, and a list such as `nas.local,100.64.0.0/10` at those too. Nothing is encrypted; leave it `false` unless you trust every device on your network |
 | `IMVAULT_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `IMVAULT_OIDC_ISSUER` | *(empty)* | OpenID Connect issuer. Empty disables provider sign-in |
 | `IMVAULT_OIDC_CLIENT_ID` | *(empty)* | Client id registered with the provider |

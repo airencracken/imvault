@@ -508,3 +508,26 @@ func TestCreateAPIKeyRefusesADisabledAccount(t *testing.T) {
 		t.Errorf("create = %v, want ErrNotFound", err)
 	}
 }
+
+func TestConnectOnAHomeNetwork(t *testing.T) {
+	t.Parallel()
+	for mode, allowed := range map[connect.PlainHTTP]bool{connect.ThisMachine: false, connect.HomeNetwork: true} {
+		h := newHarnessWith(t, func(c *config.Config) { c.PlainHTTP = mode })
+		h.registerForm("alice")
+		connecttest.CheckHome(t, connecttest.App{ID: "imvault", SignIn: "/login", URL: h.server.URL, Member: h.client}, allowed)
+	}
+}
+
+// An account without a password goes to its provider and back to the page.
+func TestConnectAddressKeepsAHomeRequest(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWith(t, func(c *config.Config) { c.PlainHTTP = connect.HomeNetwork })
+	target, err := (&connect.Flows{PlainHTTP: connect.HomeNetwork}).Begin("me", "overlook", "imvault", h.server.URL, connecttest.HomeReader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodGet, target, nil)
+	if got := h.srv.connectAddress(r); got != r.URL.RequestURI() {
+		t.Errorf("came back to %q, want %q", got, r.URL.RequestURI())
+	}
+}

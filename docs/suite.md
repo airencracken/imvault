@@ -20,6 +20,20 @@ IMVAULT_APPS='[{"id":"imvault","url":"https://photos.example.org"},{"id":"songst
 Startup rejects unknown IDs, duplicate apps, and addresses with credentials,
 queries or fragments. A menu entry does not grant membership in the other app.
 
+## Plain HTTP on a home network
+
+If you only use Imvault at home and have no HTTPS, `IMVAULT_HOME_HTTP=true` lets it
+connect to Overlook over plain HTTP at a private IP address, such as
+`http://192.168.1.20:8080`. Set `OVERLOOK_HOME_HTTP=true` on Overlook too.
+
+Nothing sent this way is encrypted: other devices on your network could read
+passwords and keys. Leave it off if you don't trust every device on the
+network, or if Imvault can be reached from the internet.
+
+To use a name, or an address outside the private ranges, list it instead of
+`true`: `IMVAULT_HOME_HTTP="nas.local,100.64.0.0/10"`. Private addresses still
+work. A name keeps working when your router gives the machine another number.
+
 ## Community sign-in
 
 Point Imvault at an OpenID Connect provider:

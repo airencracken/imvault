@@ -62,6 +62,9 @@ Each API key holds one or more permissions, chosen when it is created:
   works once, for two minutes, and only for the address you allowed. Anything
   that revokes the account's keys, such as a reset or disabling it, also ends an
   approval still waiting.
+- **Plain HTTP to Overlook is off.** `IMVAULT_HOME_HTTP` allows it at
+  private IP addresses, and at names and ranges it lists, where others on the network could read passwords
+  and keys. The approval page then says the connection is not encrypted.
 - **Resets revoke keys.** A reset link, whether the member asked for it or an
   administrator issued it, and `imvault set-password` revoke every key the
   account holds in the same transaction that changes the password and ends its

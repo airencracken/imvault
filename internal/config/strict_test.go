@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/join"
 )
 
@@ -122,5 +123,21 @@ func TestTheIssuerIsKeptExactlyAsConfigured(t *testing.T) {
 	cfg, err := Load()
 	if err != nil || cfg.OIDCIssuer != "https://tenant.example.auth0.com/" {
 		t.Fatalf("issuer altered: %q %v", cfg.OIDCIssuer, err)
+	}
+}
+
+func TestHomeHTTPIsOffUntilSetExactly(t *testing.T) {
+	for raw, want := range map[string]connect.PlainHTTP{"": connect.ThisMachine, "false": connect.ThisMachine, "true": connect.HomeNetwork} {
+		t.Setenv("IMVAULT_DATA_DIR", t.TempDir())
+		t.Setenv("IMVAULT_HOME_HTTP", raw)
+		if c, err := Load(); err != nil || c.PlainHTTP != want {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+	for _, raw := range []string{"yes", "1", "TRUE"} {
+		t.Setenv("IMVAULT_HOME_HTTP", raw)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "IMVAULT_HOME_HTTP") {
+			t.Errorf("%q: %v", raw, err)
+		}
 	}
 }
