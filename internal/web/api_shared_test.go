@@ -151,7 +151,7 @@ func TestAPISharedPrivacy(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden || !strings.Contains(string(body), "approval_needed") {
 		t.Error("an older key", resp.StatusCode, string(body))
 	}
-	if read, _ := apikeys.Scopes.Lookup(apikeys.ScopeRead); !strings.Contains(read.Description, "See the photos and clips members share with everyone, with their descriptions and who added them") {
+	if read, _ := apikeys.Scopes.Lookup(apikeys.ScopeRead); !strings.Contains(read.Description, "See the photos and clips members share with everyone, with their descriptions, who added them and, where the owner shows it, when they were taken") {
 		t.Error("the approval does not mention the list:", read.Description)
 	}
 }
@@ -161,17 +161,17 @@ func TestAPISharedPrivacy(t *testing.T) {
 func TestSharedWindow(t *testing.T) {
 	t.Parallel()
 	const ends = "from=2026-12-20T08:00:00Z&until=2026-12-27T08:00:00Z"
-	for query, limit := range map[string]int{ends: 20, ends + "&limit=1": 1, "limit=20&" + ends: 20,
+	for query, limit := range map[string]int{ends: 20, ends + "&limit=1": 1, "limit=20&" + ends: 20, ends + "&by=taken": 20,
 		"from=2026-10-25T00:00:00%2B01:00&until=2026-11-01T00:00:00Z": 20, "from=2026-12-20T00:00:00Z&until=2026-12-28T00:00:00Z": 20} {
-		if from, until, got, ok := sharedWindow(query); !ok || got != limit || !until.After(from) {
+		if from, until, got, taken, ok := sharedWindow(query); !ok || got != limit || taken != strings.Contains(query, "by=taken") || !until.After(from) {
 			t.Errorf("%s: %v %v %d %t", query, from, until, got, ok)
 		}
 	}
 	for _, query := range []string{"", "from=2026-12-20T08:00:00Z", "until=2026-12-20T08:00:00Z", ends + "&from=2026-12-20T08:00:00Z", ends + "&until=2026-12-27T08:00:00Z",
-		ends + "&limit=0", ends + "&limit=21", ends + "&limit=02", ends + "&limit=", ends + "&limit=1&limit=1", ends + "&user=2", ends + "&page=2", ends + "&%zz",
+		ends + "&limit=0", ends + "&limit=21", ends + "&limit=02", ends + "&limit=", ends + "&limit=1&limit=1", ends + "&user=2", ends + "&page=2", ends + "&%zz", ends + "&by=", ends + "&by=uploaded", ends + "&by=taken&by=taken",
 		"from=2026-12-20&until=2026-12-27", "from=1&until=2", "from=2026-12-27T08:00:00Z&until=2026-12-20T08:00:00Z", "from=2026-12-20T08:00:00Z&until=2026-12-20T08:00:00Z",
 		"from=2026-12-20T00:00:00Z&until=2026-12-28T00:00:01Z", "from=1999-12-28T00:00:00Z&until=1999-12-31T00:00:00Z", "from=0001-01-01T00:00:00Z&until=9999-01-01T00:00:00Z"} {
-		if _, _, _, ok := sharedWindow(query); ok {
+		if _, _, _, _, ok := sharedWindow(query); ok {
 			t.Errorf("%q was accepted", query)
 		}
 	}
@@ -181,9 +181,57 @@ func FuzzSharedWindow(f *testing.F) {
 	f.Add("from=2026-12-20T08:00:00Z&until=2026-12-27T08:00:00Z&limit=3")
 	f.Add("from=0000-01-01T00:00:00Z&until=9999-12-31T23:59:59-23:59")
 	f.Fuzz(func(t *testing.T, query string) {
-		from, until, limit, ok := sharedWindow(query)
+		from, until, limit, _, ok := sharedWindow(query)
 		if ok && (!until.After(from) || until.Sub(from) > sharedSpan || limit < 1 || limit > sharedMax || from.Year() < 2000) {
 			t.Fatal(query, from, until, limit)
 		}
 	})
+}
+
+// by=taken goes by the camera's clock, and tells nothing about a photo whose
+// owner hides its camera details, not even to the owner's own paper.
+func TestAPISharedByCameraDate(t *testing.T) {
+	h := newHarness(t)
+	alex, sam := h.seedUser("alex"), h.seedUser("sam")
+	alexKey, samKey := h.seedKey(alex.ID, "full", nil), h.seedKey(sam.ID, "full", nil)
+	const week = "from=2024-12-22T00:00:00-06:00&until=2024-12-29T00:00:00-06:00&by=taken"
+	files := map[string]string{}
+	for i, taken := range []string{"2024-12-21T23:59:59", "2024-12-22T00:00:00", "2024-12-28T23:59:59", "2024-12-29T00:00:00", ""} {
+		id := h.uploadOne(alexKey, fmt.Sprintf("%d.png", i), 20+i, 10)
+		files[taken] = id
+		if _, err := h.store.DB().Exec("UPDATE files SET visibility='members',show_camera=1 WHERE id=?", id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.store.DB().Exec("UPDATE blobs SET taken_at=? WHERE sha256=(SELECT sha256 FROM files WHERE id=?)", taken, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, last := files["2024-12-22T00:00:00"], files["2024-12-28T23:59:59"]
+	list := h.shared(t, samKey, week)
+	if sharedIDs(list) != last+" "+first || list.Items[0].Taken != "2024-12-28T23:59:59" || list.Items[0].At.Year() < 2025 {
+		t.Fatalf("%+v", list)
+	}
+	// The same words in another zone mean the same days.
+	if list = h.shared(t, samKey, strings.ReplaceAll(week, "-06:00", "%2B13:00")); sharedIDs(list) != last+" "+first {
+		t.Error("the zone moved a camera date", sharedIDs(list))
+	}
+	if list = h.shared(t, samKey, week+"&limit=1"); sharedIDs(list) != last || !list.More {
+		t.Error("limit", sharedIDs(list))
+	}
+	if list = h.shared(t, samKey, paperWeek); strings.Contains(sharedIDs(list), last) {
+		t.Error("a camera date moved a photo into the week it was not added")
+	}
+	for _, hidden := range []string{"show_camera=0", "visibility='private'", "trashed_at=1", "expires_at=1", "user_id=NULL"} {
+		if _, err := h.store.DB().Exec("UPDATE files SET "+hidden+" WHERE id=?", last); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{samKey, alexKey} {
+			if list := h.shared(t, key, week); sharedIDs(list) != first {
+				t.Errorf("%s: %s", hidden, sharedIDs(list))
+			}
+		}
+		if _, err := h.store.DB().Exec("UPDATE files SET show_camera=1,visibility='members',trashed_at=NULL,expires_at=NULL,user_id=? WHERE id=?", alex.ID, last); err != nil {
+			t.Fatal(err)
+		}
+	}
 }

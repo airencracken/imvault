@@ -1562,8 +1562,8 @@
   {
     "name": "people take turns",
     "file": "internal/store/shared.go",
-    "before": "ORDER BY turn, added DESC",
-    "after": "ORDER BY added DESC",
+    "before": "ORDER BY turn, moment DESC",
+    "after": "ORDER BY moment DESC",
     "package": "./internal/web",
     "run": "^TestAPISharedContract$"
   },
@@ -1574,5 +1574,37 @@
     "after": "f.created_at <= ?",
     "package": "./internal/web",
     "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "a hidden camera date is not told by a list",
+    "file": "internal/store/shared.go",
+    "before": " AND f.show_camera = 1",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestAPISharedByCameraDate$"
+  },
+  {
+    "name": "a week of camera dates ends before the next",
+    "file": "internal/store/shared.go",
+    "before": "b.taken_at < ?",
+    "after": "b.taken_at <= ?",
+    "package": "./internal/web",
+    "run": "^TestAPISharedByCameraDate$"
+  },
+  {
+    "name": "camera dates are asked for in one way",
+    "file": "internal/web/api_shared.go",
+    "before": "[]string{\"taken\"}) {",
+    "after": "[]string{\"taken\"}) && values.Get(\"by\") == \"\" {",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "camera dates come only when asked for",
+    "file": "internal/web/api_shared.go",
+    "before": "taken = values.Has(\"by\")",
+    "after": "taken = false",
+    "package": "./internal/web",
+    "run": "^TestAPISharedByCameraDate$"
   }
 ]

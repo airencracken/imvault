@@ -18,7 +18,8 @@ description, including ones other people share with you. Imvault keeps no record
 of what you search for. Programs use [`GET /api/v1/search`](../api.md#search).
 
 Overlook's Sunday paper can show the photos and clips people shared during the
-week, with their descriptions. Programs use
+week, with their descriptions, and one from the same week in an earlier year. A
+photo whose camera details are hidden never appears by its date. Programs use
 [`GET /api/v1/shared`](../api.md#shared-in-a-stretch-of-time).
 
 A key made earlier was approved for your own photos and albums only, so it can

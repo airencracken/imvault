@@ -330,6 +330,11 @@ one week. `from` and `until` are times with a UTC offset, such as
   file. A private album is never named.
 - `width` and `height` are as shown, after any rotation. File names, private,
   trashed and expired files, and files without an owner are left out.
+- With `by=taken`, the list goes by when the camera says each photo was taken,
+  and each item also has that as `taken_at`. Cameras record no time zone, so
+  only the date and time written in `from` and `until` count, not the offset.
+  Photos without a camera date, and those whose **camera details** are hidden,
+  are left out, your own included.
 - An older key gets 403 with `"error": "approval_needed"`, as for search.
 
 ## Moments

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -32,6 +33,8 @@ type apiSharedItemJSON struct {
 	Height   int       `json:"height"`
 	ThumbURL string    `json:"thumb_url,omitempty"`
 	At       time.Time `json:"at"`
+	// Taken is the camera's own wall time, only when the caller asked by it.
+	Taken string `json:"taken_at,omitempty"`
 }
 
 type apiSharedJSON struct {
@@ -40,11 +43,13 @@ type apiSharedJSON struct {
 }
 
 // sharedWindow reads which stretch of time to look at. The caller names both ends,
-// so what a week is stays its business.
-func sharedWindow(raw string) (from, until time.Time, limit int, ok bool) {
+// so what a week is stays its business. With by=taken it means when photos were
+// taken, not when they were uploaded.
+func sharedWindow(raw string) (from, until time.Time, limit int, taken, ok bool) {
 	values, err := url.ParseQuery(raw)
-	if err != nil || len(values["from"]) != 1 || len(values["until"]) != 1 || len(values["limit"]) > 1 {
-		return from, until, 0, false
+	if err != nil || len(values["from"]) != 1 || len(values["until"]) != 1 || len(values["limit"]) > 1 ||
+		values.Has("by") && !slices.Equal(values["by"], []string{"taken"}) {
+		return from, until, 0, false, false
 	}
 	from, fromErr := time.Parse(time.RFC3339, values.Get("from"))
 	until, untilErr := time.Parse(time.RFC3339, values.Get("until"))
@@ -52,30 +57,36 @@ func sharedWindow(raw string) (from, until time.Time, limit int, ok bool) {
 	if values.Has("limit") {
 		limit, err = strconv.Atoi(values.Get("limit"))
 		if err != nil || limit < 1 || limit > sharedMax || strconv.Itoa(limit) != values.Get("limit") {
-			return from, until, 0, false
+			return from, until, 0, false, false
 		}
 	}
+	taken = values.Has("by")
+	values.Del("by")
 	values.Del("from")
 	values.Del("until")
 	values.Del("limit")
 	ok = errors.Join(fromErr, untilErr) == nil && len(values) == 0 && from.Year() >= 2000 && until.Year() < 10000 &&
 		until.After(from) && until.Sub(from) <= sharedSpan
-	return from, until, limit, ok
+	return from, until, limit, taken, ok
 }
 
 // apiShared lists what members added and shared with everyone in a stretch of
 // time, for Overlook's Sunday paper.
 func (s *Server) apiShared(w http.ResponseWriter, r *http.Request) {
-	from, until, limit, ok := sharedWindow(r.URL.RawQuery)
+	from, until, limit, taken, ok := sharedWindow(r.URL.RawQuery)
 	if !ok {
-		writeAPIError(w, http.StatusBadRequest, "give from and until as times such as 2026-12-20T08:00:00Z, at most 8 days apart, and optionally a limit from 1 to 20")
+		writeAPIError(w, http.StatusBadRequest, "give from and until as times such as 2026-12-20T08:00:00Z, at most 8 days apart, and optionally a limit from 1 to 20 and by=taken")
 		return
 	}
 	noStore(w)
 	if !approvedTerms(w, r) {
 		return
 	}
-	files, err := s.store.SharedBetween(r.Context(), from, until, limit+1)
+	list := s.store.SharedBetween
+	if taken {
+		list = s.store.SharedTaken
+	}
+	files, err := list(r.Context(), from, until, limit+1)
 	if err != nil {
 		s.log.Error("api: list shared files", "error", err)
 		writeAPIError(w, http.StatusInternalServerError, "database error")
@@ -85,6 +96,9 @@ func (s *Server) apiShared(w http.ResponseWriter, r *http.Request) {
 	for _, f := range files[:min(limit, len(files))] {
 		item := apiSharedItemJSON{Kind: "photo", ID: f.ID, From: f.Username, Text: searchText(f.Description, apiSearchText),
 			Group: searchText(f.Album, apiSearchText), Album: f.AlbumSlug, Width: f.Width, Height: f.Height, At: f.CreatedAt.UTC()}
+		if taken {
+			item.Taken = f.TakenAt
+		}
 		if f.IsVideo() {
 			item.Kind = "clip"
 		}
