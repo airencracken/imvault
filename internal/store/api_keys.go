@@ -21,7 +21,7 @@ import (
 var ErrInvalidScopes = errors.New("store: an API key needs at least one Imvault scope")
 
 const apiKeyColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.created_at,
-	k.last_used_at, k.expires_at, k.scopes, COALESCE(u.username, '')`
+	k.last_used_at, k.expires_at, k.scopes, k.terms, COALESCE(u.username, '')`
 
 const apiKeyFrom = `FROM api_keys k LEFT JOIN users u ON u.id = k.user_id`
 
@@ -33,7 +33,7 @@ func scanAPIKey(sc rowScanner) (*models.APIKey, error) {
 		expiresAt sql.NullInt64
 	)
 	if err := sc.Scan(&k.ID, &k.UserID, &k.Name, &k.Prefix, &k.KeyHash,
-		&created, &lastUsed, &expiresAt, &k.Scopes, &k.Username); err != nil {
+		&created, &lastUsed, &expiresAt, &k.Scopes, &k.Terms, &k.Username); err != nil {
 		return nil, err
 	}
 	k.CreatedAt = toTime(created)
@@ -53,9 +53,9 @@ func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, ke
 
 	// A pending request to join gets no key, and neither does a disabled account.
 	res, err := s.db.ExecContext(ctx, `
-		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at, scopes)
-		SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL AND disabled = 0`,
-		name, prefix, keyHash, created, nullableTime(expiresAt), stored, userID,
+		INSERT INTO api_keys (user_id, name, prefix, key_hash, created_at, expires_at, scopes, terms)
+		SELECT id, ?, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND join_nonce IS NULL AND disabled = 0`,
+		name, prefix, keyHash, created, nullableTime(expiresAt), stored, apikeys.Terms, userID,
 	)
 	if err != nil {
 		if ok, _ := isUniqueViolation(err); ok {
@@ -84,6 +84,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, userID int64, name, prefix, ke
 		CreatedAt: toTime(created),
 		ExpiresAt: expiresAt,
 		Scopes:    stored,
+		Terms:     apikeys.Terms,
 	}, nil
 }
 

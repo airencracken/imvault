@@ -105,7 +105,7 @@ func TestAPIRouteScopes(t *testing.T) {
 		"GET /api/v1/albums/{ref}/collage": "read",
 		"PATCH /api/v1/albums/{ref}":       "write", "DELETE /api/v1/albums/{ref}": "write",
 		"POST /api/v1/albums/{ref}/files": "write", "DELETE /api/v1/albums/{ref}/files/{fileID}": "write",
-		"GET /api/v1/tags": "read",
+		"GET /api/v1/tags": "read", "GET /api/v1/search": "read",
 	}
 	got := map[string]string{}
 	for _, route := range h.srv.api.Routes() {

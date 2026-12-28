@@ -50,10 +50,16 @@ const (
 	ScopeWrite = "write"
 )
 
+// Terms is the current wording of what keys may do. Terms 1 covered only the
+// owner's own photos, albums, tags and trash, so a key made under it cannot
+// search until its owner connects again or makes a new one. Raise it whenever a
+// route shows more than the wording before it said.
+const Terms = 2
+
 // Scopes is Imvault's declared scope set, with the wording the keys page shows.
 var Scopes = apiscope.MustDeclare(
 	apiscope.Scope{Name: ScopeRead, Label: "Read",
-		Description: "See your account, photos, albums, tags and trash, and fetch their thumbnails and downloads."},
+		Description: "See your account, photos, albums, tags and trash, and fetch their thumbnails and downloads. Search your photos, and the titles and descriptions of every album you can see, including ones other people share."},
 	apiscope.Scope{Name: ScopeUpload, Label: "Upload",
 		Description: "Add new photos and clips, optionally into an album. Cannot change or delete anything."},
 	apiscope.Scope{Name: ScopeWrite, Label: "Change",

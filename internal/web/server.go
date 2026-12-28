@@ -456,6 +456,7 @@ func (s *Server) apiRoutes() *apiscope.Router {
 	api.HandleFunc("DELETE /api/v1/albums/{ref}/files/{fileID}", write, s.apiRemoveAlbumFile)
 
 	api.HandleFunc("GET /api/v1/tags", read, s.apiListTags)
+	api.HandleFunc("GET /api/v1/search", read, s.apiSearch)
 	return api
 }
 

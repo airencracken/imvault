@@ -411,56 +411,56 @@ func (s *Server) apiAuthMW(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		user, grant, ok := s.authenticateKey(r)
+		user, grant, terms, ok := s.authenticateKey(r)
 		if !ok || (!isAPIPath(r) && !grant.Has(apikeys.ScopeRead)) {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ctx := apiscope.WithGrant(withAPIKeyAuth(withUser(r.Context(), user)), grant)
+		ctx := apiscope.WithGrant(withAPIKeyAuth(withUser(r.Context(), user), terms), grant)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
-// authenticateKey verifies the presented key and returns its owner and scopes.
+// authenticateKey verifies the presented key and returns its owner, scopes and approved terms.
 // Anything wrong with the key, its owner or its stored scopes reports false.
-func (s *Server) authenticateKey(r *http.Request) (*models.User, apiscope.Grant, bool) {
+func (s *Server) authenticateKey(r *http.Request) (*models.User, apiscope.Grant, int, bool) {
 	presented, err := apikeys.Bearer.Token(r)
 	if err != nil {
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	prefix, ok := apikeys.Split(presented)
 	if !ok {
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	key, err := s.store.APIKeyByPrefix(r.Context(), prefix)
 	if err != nil {
 		if !errors.Is(err, store.ErrNotFound) {
 			s.log.Error("api auth: lookup key", "error", err)
 		}
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	if !apikeys.Verify(presented, key.KeyHash) {
 		s.log.Warn("api auth: key mismatch", "prefix", prefix, "remote", r.RemoteAddr)
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	if key.Expired(time.Now()) {
 		s.log.Warn("api auth: expired key", "prefix", prefix)
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	grant, err := key.Grant()
 	if err != nil {
 		// A row naming a scope this release does not know fails closed.
 		s.log.Error("api auth: unreadable key scopes", "key", key.ID, "error", err)
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	user, err := s.store.UserByID(r.Context(), key.UserID)
 	if err != nil {
 		s.log.Error("api auth: load owner", "key", key.ID, "error", err)
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	if !user.Active() {
 		s.log.Warn("api auth: disabled or pending account", "user", user.ID, "prefix", prefix)
-		return nil, apiscope.Grant{}, false
+		return nil, apiscope.Grant{}, 0, false
 	}
 	// The owner's display timezone decides what "today" means, as it does in
 	// a signed-in session. If it cannot be read the key still works, in UTC.
@@ -471,7 +471,7 @@ func (s *Server) authenticateKey(r *http.Request) (*models.User, apiscope.Grant,
 	if err := s.store.TouchAPIKey(r.Context(), key.ID, time.Now()); err != nil {
 		s.log.Error("api auth: touch key", "id", key.ID, "error", err)
 	}
-	return user, grant, true
+	return user, grant, key.Terms, true
 }
 
 func isMediaDownload(r *http.Request) bool {

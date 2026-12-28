@@ -30,7 +30,7 @@ Each API key holds one or more permissions, chosen when it is created:
 
 | Permission | Scope | Allows |
 | --- | --- | --- |
-| Read | `read` | Every API read, and fetching your thumbnails and downloads with the key |
+| Read | `read` | Every API read, fetching your thumbnails and downloads with the key, and searching the albums you can see |
 | Upload | `upload` | `POST /api/v1/upload` only |
 | Change | `write` | Every API call that changes or removes data |
 
