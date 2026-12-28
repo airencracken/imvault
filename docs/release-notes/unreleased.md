@@ -36,3 +36,5 @@ and swipe down, press Escape or go Back to return to your place. Clips play
 there too. A photo's filename still opens its own page. Guests with an album
 link get the same viewer for that album. See [View photos full
 screen](../library.md#view-photos-full-screen).
+
+Account exports now say when each photo was taken, if the camera recorded it.

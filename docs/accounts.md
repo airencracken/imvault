@@ -121,7 +121,8 @@ and tag names or slugs.
 Choose **Download export** on `/settings/account` to get a zip of everything you
 have uploaded. Each original sits at `files/<id>/<name>`. A `manifest.json`
 lists names, descriptions, sizes, dimensions, content hashes, visibility, tags,
-albums and dates. The manifest carries both `visibility` and the older `public`
+albums and dates, including when each photo was taken if the camera recorded it
+(`taken_at`, local time with no zone). The manifest carries both `visibility` and the older `public`
 boolean for existing readers. Your profile, avatar and avatar preference are
 included even if you have no uploads.
 
