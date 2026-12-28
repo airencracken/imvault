@@ -282,6 +282,7 @@ func (s *Server) handleAdminSetDisabled(w http.ResponseWriter, r *http.Request) 
 
 	// A disabled account must not keep a live session or working keys.
 	if disabled {
+		s.countDisable(userID)
 		if err := s.store.DeleteSessionsForUser(r.Context(), userID); err != nil {
 			s.log.Error("admin: revoke sessions", "user", userID, "error", err)
 		}

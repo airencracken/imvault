@@ -89,6 +89,8 @@ func TestConnectContract(t *testing.T) {
 	connecttest.Check(t, connecttest.App{
 		ID: "imvault", URL: h.server.URL, Member: h.client, Username: "alice", Password: testPassword,
 		ReadPath: "/api/v1/me", SignIn: "/login",
+		// What the command-line reset does, in whichever process it runs.
+		ChangePassword: func(t *testing.T) { resetFor(t, h, alice.ID) },
 	})
 	if n := keyCount(t, h, alice.ID); n != 0 {
 		t.Errorf("%d keys left behind", n)
@@ -133,6 +135,85 @@ func TestConnectionOnlyReads(t *testing.T) {
 	}
 	if resp, _ := h.apiJSON(http.MethodPost, "/api/v1/albums", access.Key, map[string]string{"title": "x"}); resp.StatusCode != http.StatusForbidden {
 		t.Errorf("the key made an album: %d", resp.StatusCode)
+	}
+}
+
+func resetFor(t *testing.T, h *harness, userID int64) {
+	t.Helper()
+	if err := h.store.ResetPasswordFor(t.Context(), userID, mustHashPassword(t, "brand-new-password")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Whatever revokes a member's keys also ends an approval waiting for one.
+func TestRevokingKeysEndsAWaitingApproval(t *testing.T) {
+	t.Parallel()
+	setDisabled := func(t *testing.T, h *harness, id int64, value string) {
+		t.Helper()
+		h.postForm("/admin/users/"+itoa64(id)+"/disabled", url.Values{"csrf_token": {h.csrf()}, "disabled": {value}})
+		if u, err := h.store.UserByID(t.Context(), id); err != nil || u.Disabled != (value == "1") {
+			t.Fatalf("disabled=%s was not saved: %v", value, err)
+		}
+	}
+	for name, tc := range map[string]struct {
+		revoke func(*testing.T, *harness, int64)
+		works  bool
+	}{
+		"nothing revoked": {func(*testing.T, *harness, int64) {}, true},
+		"command line":    {resetFor, false},
+		"same password again": {func(t *testing.T, h *harness, id int64) {
+			if err := h.store.ResetPasswordFor(t.Context(), id, mustHashPassword(t, testPassword)); err != nil {
+				t.Fatal(err)
+			}
+		}, false},
+		"reset link": {func(t *testing.T, h *harness, id int64) {
+			_, page := h.postForm("/admin/users/"+itoa64(id)+"/reset", url.Values{"csrf_token": {h.csrf()}})
+			resp, _ := h.newSession(t).post("/reset/"+extractResetLink(t, page), url.Values{"password": {"brand-new-password"}, "password_confirm": {"brand-new-password"}})
+			if resp.StatusCode != http.StatusSeeOther {
+				t.Fatalf("reset = %d", resp.StatusCode)
+			}
+		}, false},
+		"disabled and enabled again": {func(t *testing.T, h *harness, id int64) {
+			setDisabled(t, h, id, "1")
+			setDisabled(t, h, id, "0")
+		}, false},
+		"another member disabled": {func(t *testing.T, h *harness, _ int64) {
+			setDisabled(t, h, h.seedUser("other").ID, "1")
+		}, true},
+		"account deleted": {func(t *testing.T, h *harness, id int64) {
+			if _, err := h.store.DB().ExecContext(t.Context(), `DELETE FROM users WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+		}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newHarness(t)
+			alice := h.registerForm("alice")
+			s := h.sessionFor(t, alice.ID)
+			h.jar, _ = newJar()
+			h.client.Jar = h.jar
+			h.provisionAdmin("boss")
+			f := newConnectFlow(t, h)
+			approved, _ := f.decide(t, s, testPassword)
+			tc.revoke(t, h, alice.ID)
+			if _, err := f.exchange(t, approved); (err == nil) != tc.works {
+				t.Errorf("exchange: %v", err)
+			}
+			if n := keyCount(t, h, alice.ID); (n == 1) != tc.works {
+				t.Errorf("%d keys", n)
+			}
+		})
+	}
+}
+
+func TestStampNeverShowsThePasswordHash(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	alice := h.registerForm("alice")
+	stamp, err := h.srv.connectStamp(t.Context(), alice.ID)
+	if err != nil || stamp == "" || strings.Contains(stamp, alice.PasswordHash) {
+		t.Errorf("stamp %q, %v", stamp, err)
 	}
 }
 
@@ -270,6 +351,14 @@ func TestProviderAccountConfirmsBeforeConnecting(t *testing.T) {
 	approved, _ := f.decide(t, s, "")
 	if access, err := f.exchange(t, approved); err != nil || access.Username != "pat" {
 		t.Errorf("exchange = %q, %v", access.Username, err)
+	}
+
+	// A reset gives the account its first password, and ends an approval too.
+	f = newConnectFlow(t, h)
+	approved, _ = f.decide(t, s, "")
+	resetFor(t, h, h.pendingUser(t, "pat").ID)
+	if _, err := f.exchange(t, approved); err == nil {
+		t.Error("an approval outlived a provider account's reset")
 	}
 }
 

@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync/atomic"
 
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/connect"
+	"github.com/airencracken/comfylib/token"
 	"github.com/airencracken/comfylib/ui"
 
 	"imvault/internal/apikeys"
@@ -32,6 +34,7 @@ func (s *Server) setupConnect() error {
 		Prompt:    s.connectPrompt,
 		Confirm:   s.confirmConnect,
 		Mint:      s.mintConnectKey,
+		Stamp:     s.connectStamp,
 		End:       s.endConnectKey,
 		SignIn:    "/login",
 		Cookie:    "imvault",
@@ -162,6 +165,31 @@ func (s *Server) mintConnectKey(ctx context.Context, member int64, label string)
 	}
 	return user.Username, generated.Full, nil
 }
+
+// connectStamp changes whenever a member's keys are revoked, which ends an
+// approval still waiting for its key. Every reset, from the command line too,
+// stores a new password hash, even for an account that had no password of its
+// own. Disabling also revokes keys but leaves the hash alone, so it is counted:
+// only this process disables accounts, and it holds the waiting approvals.
+func (s *Server) connectStamp(ctx context.Context, member int64) (string, error) {
+	user, err := s.store.UserByID(ctx, member)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", nil // a deleted account matches no earlier stamp
+	}
+	if err != nil {
+		return "", err
+	}
+	return token.Hash(fmt.Sprint(user.PasswordHash, " ", user.Disabled, " ", s.disableCount(member).Load())), nil
+}
+
+func (s *Server) disableCount(member int64) *atomic.Int64 {
+	count, _ := s.disables.LoadOrStore(member, new(atomic.Int64))
+	return count.(*atomic.Int64)
+}
+
+// countDisable ends the member's waiting approval for good, so enabling the
+// account again does not revive it.
+func (s *Server) countDisable(member int64) { s.disableCount(member).Add(1) }
 
 // endConnectKey deletes the presented key. Its prefix only finds the row; the
 // whole key has to match before anything is deleted.

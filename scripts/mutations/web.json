@@ -1302,5 +1302,29 @@
     "after": "\"/recent\"",
     "package": "./internal/web",
     "run": "^TestProviderSignInReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "a reset ends a waiting connection approval",
+    "file": "internal/web/connect.go",
+    "before": "fmt.Sprint(user.PasswordHash, \" \",",
+    "after": "fmt.Sprint(",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "disabling an account ends a waiting connection approval",
+    "file": "internal/web/handlers_admin.go",
+    "before": "\t\ts.countDisable(userID)\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestRevokingKeysEndsAWaitingApproval$"
+  },
+  {
+    "name": "disabling one account leaves other approvals alone",
+    "file": "internal/web/connect.go",
+    "before": "s.disables.LoadOrStore(member,",
+    "after": "s.disables.LoadOrStore(int64(0),",
+    "package": "./internal/web",
+    "run": "^TestRevokingKeysEndsAWaitingApproval$"
   }
 ]

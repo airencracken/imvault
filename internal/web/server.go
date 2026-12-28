@@ -98,6 +98,9 @@ type Server struct {
 	joinPagesSecure *join.Pages
 	// connect serves Overlook's one-approval connections.
 	connect *connect.Provider
+	// disables counts, by member ID, how often each account was disabled since
+	// this server started, as an *atomic.Int64. See connectStamp.
+	disables sync.Map
 	// joinOffset moves the clock requests to join run on. Only tests set it.
 	joinOffset atomic.Int64
 	// mapCache holds fetched static maps so repeated views do not spend a
