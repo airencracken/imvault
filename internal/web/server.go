@@ -87,6 +87,7 @@ type Server struct {
 	formReadTimeout   time.Duration
 	uploadReadTimeout time.Duration
 	content           contentLocks
+	resends           savedUploads
 	// flashKey signs the messages carried across redirects.
 	flashKey []byte
 	// background tracks work a request started and did not wait for.

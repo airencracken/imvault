@@ -9,7 +9,7 @@
 | Images and animations | `IMVAULT_MAX_UPLOAD_BYTES`, default 32 MiB |
 | Clips | `IMVAULT_MAX_VIDEO_BYTES`, default 128 MiB |
 | Clip duration | `IMVAULT_MAX_VIDEO_DURATION`, default 60 seconds; checked only when ffprobe is available |
-| Pixel count | 24 megapixels |
+| Pixel count | 51 megapixels for photos in ordinary (baseline) JPEG, 25 megapixels for everything else |
 
 Thumbnails fit within `IMVAULT_THUMB_MAX` (default 480px) and previews within
 `IMVAULT_PREVIEW_MAX` (default 1600px), measured on the longest edge. Smaller

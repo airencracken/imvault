@@ -36,7 +36,6 @@
       <label>Year taken<select name="year"><option value="">All years</option>{{range .Years}}<option value="{{.}}" {{if eq $.Dates.Year .}}selected{{end}}>{{.}}</option>{{end}}<option value="unknown" {{if eq .Dates.Year "unknown"}}selected{{end}}>Unknown date</option></select></label>
       <label>Month taken<select name="month"><option value="">All months</option>{{range months}}<option value="{{.Value}}" {{if eq $.Dates.Month .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
     </div>
-    <p class="muted">Choose a year before a month.</p>
     <div class="actions"><button class="btn small" type="submit">Apply filters</button><a class="btn small" href="/gallery">Clear filters</a></div>
   </details>
 </form>

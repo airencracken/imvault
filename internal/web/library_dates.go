@@ -31,10 +31,14 @@ func applyLibraryDates(query url.Values, filter *store.FileQuery) (libraryDates,
 		filter.TakenPrefix = dates.Year + "-"
 	}
 	if dates.Month != "" {
-		if dates.Year == "" || !validLibraryNumber(dates.Month, 2, 12) {
-			return dates, fmt.Errorf("choose a year and a month from 01 to 12")
+		if !validLibraryNumber(dates.Month, 2, 12) {
+			return dates, fmt.Errorf("month must be from 01 to 12")
 		}
-		filter.TakenPrefix += dates.Month + "-"
+		if dates.Year == "" {
+			filter.TakenMonth = dates.Month
+		} else {
+			filter.TakenPrefix += dates.Month + "-"
+		}
 	}
 	return dates, nil
 }

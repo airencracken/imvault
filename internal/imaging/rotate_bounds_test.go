@@ -12,7 +12,7 @@ import (
 )
 
 func TestRotationRejectsOversizedHeadersBeforeDecode(t *testing.T) {
-	for _, size := range [][2]uint32{{6000, 4001}, {24000001, 1}, {1, 24000001}} {
+	for _, size := range [][2]uint32{{6000, 4200}, {25000001, 1}, {1, 25000001}} {
 		var header bytes.Buffer
 		header.Write([]byte{137, 80, 78, 71, 13, 10, 26, 10})
 		_ = binary.Write(&header, binary.BigEndian, uint32(13))

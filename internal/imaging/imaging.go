@@ -23,21 +23,60 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// MaxPixels guards against decompression bombs.
-const MaxPixels = 24_000_000 // 24 megapixels; one full-resolution decode at a time by default
+// The limits guard against decompression bombs. One full-resolution decode
+// runs at a time by default.
+const (
+	// MaxPixels holds for every format. It has room for the 5712x4284 photos
+	// that phones call 24 megapixels.
+	MaxPixels = 25_000_000
+	// MaxPhotoPixels holds for baseline JPEG, which cameras write and which
+	// decodes in as little as a third of the memory. It has room for the
+	// 8160x6144 photos that phones call 50 megapixels.
+	MaxPhotoPixels = 51_000_000
+)
 
 // CheckDimensions refuses an image before any of its pixels are allocated. It
-// is the one place the limit is enforced, so every decoder that can be handed
-// an upload has to go through it first.
+// or checkPhoto has to come before every decoder that can be handed an upload.
 func CheckDimensions(width, height int) error {
+	return checkPixels(width, height, MaxPixels)
+}
+
+func checkPixels(width, height, limit int) error {
 	if width <= 0 || height <= 0 {
 		return fmt.Errorf("image has invalid dimensions %dx%d", width, height)
 	}
 	// Each side is bounded first so the product cannot overflow.
-	if width > MaxPixels || height > MaxPixels || int64(width)*int64(height) > MaxPixels {
-		return fmt.Errorf("image is too large to process (%dx%d)", width, height)
+	if width > limit || height > limit || int64(width)*int64(height) > int64(limit) {
+		return fmt.Errorf("too large to process: %dx%d is over %d megapixels", width, height, limit/1_000_000)
 	}
 	return nil
+}
+
+// checkPhoto reads what is needed to decode a still image safely: its format,
+// and for a JPEG how the camera was held.
+func checkPhoto(rs io.ReadSeeker) (format string, held orientation, err error) {
+	if err := rewind(rs); err != nil {
+		return "", 0, err
+	}
+	config, format, err := image.DecodeConfig(bufio.NewReaderSize(rs, 64*1024))
+	if err != nil {
+		return "", 0, fmt.Errorf("unsupported or corrupt image: %w", err)
+	}
+	limit := MaxPixels
+	if format == "jpeg" {
+		if err := rewind(rs); err != nil {
+			return "", 0, err
+		}
+		header := readJPEGHeader(rs)
+		held = header.orientation
+		if header.baseline {
+			limit = MaxPhotoPixels
+		}
+	}
+	if err := checkPixels(config.Width, config.Height, limit); err != nil {
+		return "", 0, err
+	}
+	return format, held, rewind(rs)
 }
 
 // Rendition is an encoded derivative image.
@@ -83,14 +122,8 @@ func Process(r io.Reader, opts Options) (*Result, error) {
 	}
 
 	// Pass 1: header only, so we can reject bombs before allocating pixels.
-	if err := rewind(rs); err != nil {
-		return nil, err
-	}
-	cfg, format, err := image.DecodeConfig(bufio.NewReaderSize(rs, 64*1024))
+	format, held, err := checkPhoto(rs)
 	if err != nil {
-		return nil, fmt.Errorf("unsupported or corrupt image: %w", err)
-	}
-	if err := CheckDimensions(cfg.Width, cfg.Height); err != nil {
 		return nil, err
 	}
 
@@ -99,11 +132,9 @@ func Process(r io.Reader, opts Options) (*Result, error) {
 		return nil, err
 	}
 
-	// Pass 2: full decode from the beginning.
-	if err := rewind(rs); err != nil {
-		return nil, err
-	}
-	src, err := imaging.Decode(rs, imaging.AutoOrientation(true))
+	// Pass 2: full decode. Only the small copies are turned upright, since
+	// turning the full image would need four more bytes for every pixel.
+	src, _, err := image.Decode(rs)
 	if err != nil {
 		return nil, fmt.Errorf("decode image: %w", err)
 	}
@@ -111,12 +142,15 @@ func Process(r io.Reader, opts Options) (*Result, error) {
 	transparent := hasTransparency(src)
 	bounds := src.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
+	if held.sideways() {
+		width, height = height, width
+	}
 
-	thumb, err := render(src, opts.ThumbMax, opts.JPEGQuality, transparent)
+	thumb, err := render(src, opts.ThumbMax, opts.JPEGQuality, transparent, held)
 	if err != nil {
 		return nil, fmt.Errorf("render thumbnail: %w", err)
 	}
-	preview, err := render(src, opts.PreviewMax, opts.JPEGQuality, transparent)
+	preview, err := render(src, opts.PreviewMax, opts.JPEGQuality, transparent, held)
 	if err != nil {
 		return nil, fmt.Errorf("render preview: %w", err)
 	}
@@ -163,16 +197,16 @@ func rewind(rs io.ReadSeeker) error {
 // It is exported so the media pipeline can reuse it for frames extracted from
 // animations and clips.
 func Render(img image.Image, max, quality int) (Rendition, error) {
-	return render(img, max, quality, hasTransparency(img))
+	return render(img, max, quality, hasTransparency(img), 0)
 }
 
 // render scales img to fit within max on its longest edge. Images already
-// smaller than max are kept at their original size.
-func render(img image.Image, max, quality int, transparent bool) (Rendition, error) {
+// smaller than max are kept at their original size. The result is upright.
+func render(img image.Image, max, quality int, transparent bool, held orientation) (Rendition, error) {
 	if max <= 0 {
 		max = 480
 	}
-	scaled := imaging.Fit(img, max, max, imaging.Lanczos)
+	scaled := held.upright(imaging.Fit(img, max, max, imaging.Lanczos))
 
 	var buf bytes.Buffer
 	if transparent {

@@ -40,7 +40,11 @@ func (s *Server) uploadBatch(r *http.Request, parts []*multipart.FileHeader, use
 	var result uploadBatchResult
 	options := s.uploadOptions(r, user)
 	tags := strings.Split(r.FormValue("tags"), ",")
-	for _, header := range parts {
+	keys := r.PostForm["upload_key"]
+	for i, header := range parts {
+		if len(keys) == len(parts) {
+			options.Key = keys[i]
+		}
 		file, err := s.ingest(r.Context(), header, user, options)
 		var duplicate *duplicateUpload
 		switch {
@@ -120,6 +124,15 @@ func (s *Server) validUploadForm(w http.ResponseWriter, r *http.Request) bool {
 	values := r.PostForm["skip_duplicates"]
 	if len(values) > 1 || (len(values) == 1 && values[0] != "0" && values[0] != "1") {
 		const message = "Choose whether to skip identical files."
+		if isAPIPath(r) {
+			writeAPIError(w, http.StatusBadRequest, message)
+		} else {
+			s.uploadFailure(w, r, http.StatusBadRequest, message)
+		}
+		return false
+	}
+	if !validUploadKeys(r.PostForm["upload_key"], len(r.MultipartForm.File["files"])) {
+		const message = "The upload was not sent correctly. Reload the page and try again."
 		if isAPIPath(r) {
 			writeAPIError(w, http.StatusBadRequest, message)
 		} else {

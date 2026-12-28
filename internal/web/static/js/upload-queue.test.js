@@ -30,3 +30,13 @@ test("a large file goes through the normal server checks on its own", () => {
   assert.deepEqual(batchesFor([little, large, little], 20, 1024), [[little], [large], [little]]);
   assert.equal(batchesFor(Array(21).fill(little), 20, 1024).length, 2);
 });
+
+test("a chosen file keeps its key, and choosing it again makes a new one", () => {
+  const { uploadKeys } = require("./upload-queue.js");
+  const keysFor = uploadKeys(bytes => require("node:crypto").webcrypto.getRandomValues(bytes));
+  const files = [{name: "a"}, {name: "a"}];
+  const first = keysFor(files);
+  assert.deepEqual(keysFor([files[1], files[0]]), [first[1], first[0]]);
+  assert.equal(new Set([...first, ...keysFor([{name: "a"}])]).size, 3);
+  for (const key of first) assert.match(key, /^[0-9a-f]{32}$/);
+});

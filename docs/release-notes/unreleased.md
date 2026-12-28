@@ -15,3 +15,16 @@ connection in Overlook.
 Connecting needs HTTPS, or both apps on the same machine. `IMVAULT_HOME_HTTP=true`
 also allows plain HTTP at private IP addresses, unencrypted, and can list names
 and other ranges; it is off by default. See [plain HTTP on a home network](../suite.md#plain-http-on-a-home-network).
+
+Photos straight from current phones now upload. The limit was 24 megapixels,
+just under what an iPhone calls 24 megapixels. It is now 51 for ordinary JPEG
+photos, which covers 48 and 50 megapixel phones, and 25 for other formats.
+Rotated photos are processed with less memory than before.
+
+When the connection drops during an upload, sending the same files again no
+longer saves them twice, whether the browser resends them on its own or you
+press **Upload** again. The page now says that the connection dropped and what
+to do. This lasts until Imvault restarts.
+
+On a phone, galleries show two photos side by side instead of one. Choosing a
+month without a year now finds that month in every year.

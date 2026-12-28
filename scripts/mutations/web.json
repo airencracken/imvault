@@ -1334,5 +1334,85 @@
     "after": "PlainHTTP: connect.HomeNetwork,",
     "package": "./internal/web",
     "run": "^TestConnectOnAHomeNetwork$"
+  },
+  {
+    "name": "a resend is saved once",
+    "file": "internal/web/upload_resend.go",
+    "before": "ok && saved.sha == sha &&",
+    "after": "!ok && saved.sha == sha &&",
+    "package": "./internal/web",
+    "run": "^TestResentUploadIsNotSavedTwice$"
+  },
+  {
+    "name": "a reused key never hides other content",
+    "file": "internal/web/upload_resend.go",
+    "before": "ok && saved.sha == sha &&",
+    "after": "ok && saved.sha != \"\" &&",
+    "package": "./internal/web",
+    "run": "^TestResentUploadIsNotSavedTwice$"
+  },
+  {
+    "name": "an upload key belongs to one member",
+    "file": "internal/web/upload_resend.go",
+    "before": "saved, ok := u.saved[key]",
+    "after": "saved, ok := u.saved[resendKey{1, key.key}]",
+    "package": "./internal/web",
+    "run": "^TestSavedUploadsStayBoundedAndPersonal$"
+  },
+  {
+    "name": "malformed upload keys are refused",
+    "file": "internal/web/upload_resend.go",
+    "before": "if !uploadKeyPattern.MatchString(key) {",
+    "after": "if key == \"never\" {",
+    "package": "./internal/web",
+    "run": "^TestMalformedUploadKeysAreRefused$"
+  },
+  {
+    "name": "a deleted upload can be sent again",
+    "file": "internal/web/upload_resend.go",
+    "before": "return nil, nil // it was deleted since",
+    "after": "return nil, err",
+    "package": "./internal/web",
+    "run": "^TestResendAfterDeletingSavesAgain$"
+  },
+  {
+    "name": "phone photos fit the limit",
+    "file": "internal/imaging/imaging.go",
+    "before": "if header.baseline {",
+    "after": "if false {",
+    "package": "./internal/imaging",
+    "run": "^TestPhoneSizedPhotosFitTheLimit$"
+  },
+  {
+    "name": "only baseline files get the photo limit",
+    "file": "internal/imaging/imaging.go",
+    "before": "if header.baseline {",
+    "after": "if header.baseline || true {",
+    "package": "./internal/imaging",
+    "run": "^TestPhoneSizedPhotosFitTheLimit$"
+  },
+  {
+    "name": "sideways photos swap their sides",
+    "file": "internal/imaging/jpeg.go",
+    "before": "return o >= 5 && o <= 8",
+    "after": "return o > 8",
+    "package": "./internal/imaging",
+    "run": "^TestEveryOrientationEndsUpright$"
+  },
+  {
+    "name": "a correction composes with the camera",
+    "file": "internal/imaging/jpeg.go",
+    "before": "\tcase 6:\n\t\treturn 3",
+    "after": "\tcase 6:\n\t\treturn 8",
+    "package": "./internal/imaging",
+    "run": "^TestEveryOrientationEndsUpright$"
+  },
+  {
+    "name": "a month alone filters",
+    "file": "internal/store/files.go",
+    "before": "} else if q.TakenMonth != \"\" {",
+    "after": "} else if q.TakenMonth == \"never\" {",
+    "package": "./internal/web",
+    "run": "^TestGalleryCaptureDateFiltersAndAPIValidation$"
   }
 ]

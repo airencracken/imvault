@@ -31,7 +31,19 @@
     });
   }
 
-  if (typeof module !== "undefined") module.exports = { batchesFor, reviewRows };
+  // One random key for each chosen file, the same every time it is sent, so
+  // the server can tell a resend from a second copy.
+  function uploadKeys(random) {
+    const keys = new WeakMap();
+    return files => Array.from(files, file => {
+      if (!keys.has(file)) {
+        keys.set(file, Array.from(random(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""));
+      }
+      return keys.get(file);
+    });
+  }
+
+  if (typeof module !== "undefined") module.exports = { batchesFor, reviewRows, uploadKeys };
   if (typeof document === "undefined" || !window.htmx || typeof DataTransfer === "undefined") return;
 
   const form = document.querySelector("#upload-form[data-batch-files]");
@@ -41,6 +53,11 @@
   const status = document.getElementById("upload-batch-status");
   const maxFiles = Number(form.dataset.batchFiles);
   const maxBytes = Number(form.dataset.batchBytes);
+  const keysFor = uploadKeys(bytes => window.crypto.getRandomValues(bytes));
+  // A small selection goes through htmx.
+  form.addEventListener("htmx:configRequest", event => {
+    if (input.files.length) event.detail.parameters.upload_key = keysFor(input.files);
+  });
   let uploading = false;
   let paused = null;
   const reviewButton = document.getElementById("review-upload");
@@ -122,6 +139,11 @@
     upload(batches);
   }, true);
 
+  // fetch reports a lost connection as a TypeError in the browser's words.
+  function pauseReason(error) {
+    return error instanceof TypeError ? "The connection dropped. Press Upload to continue; nothing is saved twice." : error.message;
+  }
+
   async function upload(batches) {
     const data = new FormData(form);
     data.delete("files");
@@ -137,6 +159,8 @@
         status.textContent = `Uploading batch ${completed + 1} of ${batches.length}…`;
         data.delete("files");
         for (const file of batch) data.append("files", file);
+        data.delete("upload_key");
+        for (const key of keysFor(batch)) data.append("upload_key", key);
         const response = await fetch(form.action, {
           method: "POST", body: data, headers: { "HX-Request": "true" },
         });
@@ -157,7 +181,7 @@
       }
       status.textContent = `${saved} uploaded, ${skipped} already in your library, ${failed} failed.`;
     } catch (error) {
-      status.textContent = `Paused after ${completed} of ${batches.length} batches. ${saved} uploaded, ${skipped} skipped, ${failed} failed. ${error.message}`;
+      status.textContent = `Paused after ${completed} of ${batches.length} batches. ${saved} uploaded, ${skipped} skipped, ${failed} failed. ${pauseReason(error)}`;
     } finally {
       const pending = new DataTransfer();
       for (const batch of batches.slice(completed)) {

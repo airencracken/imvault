@@ -299,9 +299,12 @@ fieldset.choices p.muted { margin: .4rem 0 0; font-size: .8rem; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  /* Never fewer than two columns, so a phone shows more than one photo. */
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, calc(50% - .45rem)), 1fr));
   gap: .9rem;
 }
+/* New uploads carry their links, which need the width. */
+#results .grid { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
 
 .card {
   position: relative;

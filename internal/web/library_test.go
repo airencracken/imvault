@@ -271,7 +271,7 @@ func TestGalleryCaptureDateFiltersAndAPIValidation(t *testing.T) {
 	for _, tc := range []struct {
 		query string
 		want  []string
-	}{{"sort=taken", []string{newer, old, unknown}}, {"sort=taken&year=2024&month=01", []string{newer}}, {"year=unknown", []string{unknown}}, {"year=2019", []string{old}}} {
+	}{{"sort=taken", []string{newer, old, unknown}}, {"sort=taken&year=2024&month=01", []string{newer}}, {"year=unknown", []string{unknown}}, {"year=2019", []string{old}}, {"month=01", []string{newer}}, {"month=12", []string{old}}} {
 		resp, page := me.get("/gallery?" + tc.query)
 		if resp.StatusCode != 200 {
 			t.Fatal("gallery filters", tc.query, resp.StatusCode)
@@ -300,7 +300,7 @@ func TestGalleryCaptureDateFiltersAndAPIValidation(t *testing.T) {
 			t.Fatal("date API result", got, tc.want)
 		}
 	}
-	for _, query := range []string{"sort=random", "sort=taken%3BDROP+TABLE+files", "year=0000", "year=%2B123", "year=2024%27+OR+1=1--", "year=2024&month=13", "year=2024&month=1", "month=01", "year=unknown&month=01", "year=2024&month=%2B1"} {
+	for _, query := range []string{"sort=random", "sort=taken%3BDROP+TABLE+files", "year=0000", "year=%2B123", "year=2024%27+OR+1=1--", "year=2024&month=13", "year=2024&month=1", "month=1", "month=00", "month=01%27--", "year=unknown&month=01", "year=2024&month=%2B1"} {
 		if resp, _ := me.get("/gallery?" + query); resp.StatusCode != 400 {
 			t.Fatal("invalid date query", query, resp.StatusCode)
 		}

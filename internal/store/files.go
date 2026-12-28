@@ -144,7 +144,9 @@ type FileQuery struct {
 	// SortTaken orders known camera dates first, then undated uploads.
 	SortTaken bool
 	// TakenPrefix is YYYY or YYYY-MM. UnknownTaken selects missing dates.
-	TakenPrefix  string
+	TakenPrefix string
+	// TakenMonth is MM in any year, for when there is no TakenPrefix.
+	TakenMonth   string
 	UnknownTaken bool
 	// OwnerID restricts results to one account.
 	OwnerID *int64
@@ -267,6 +269,9 @@ func (q FileQuery) where() (string, []any) {
 		} else if q.TakenPrefix != "" {
 			clauses = append(clauses, `(SELECT taken_at FROM blobs WHERE sha256=f.sha256) LIKE ? ESCAPE '\'`)
 			args = append(args, escapeLike(q.TakenPrefix)+"%")
+		} else if q.TakenMonth != "" {
+			clauses = append(clauses, `(SELECT substr(taken_at, 6, 2) FROM blobs WHERE sha256=f.sha256) = ?`)
+			args = append(args, q.TakenMonth)
 		}
 	}
 

@@ -194,7 +194,7 @@ failed upload gives its bytes back, and deleting a file credits its owner.
 
 `IMVAULT_MAX_CONCURRENT_UPLOADS` caps how many uploads are processed at once
 across all users. It defaults to one whatever the CPU count. Images are limited
-to 24 megapixels before decoding; raise concurrency only if the host has memory
+to 51 megapixels for baseline JPEG and 25 for other formats before decoding; raise concurrency only if the host has memory
 for several decodes at once.
 
 Rate limits cap how many uploads each person starts. This setting caps the

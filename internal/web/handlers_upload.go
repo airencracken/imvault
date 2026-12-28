@@ -205,6 +205,19 @@ func (s *Server) ingest(ctx context.Context, header *multipart.FileHeader, user 
 	defer unlock()
 
 	owner := userIDPtr(user)
+	if earlier, err := s.resentUpload(ctx, owner, options.Key, sha); earlier != nil || err != nil {
+		return earlier, err
+	}
+	file, err := s.saveUpload(ctx, src, format, header, owner, options, sha, size)
+	if err == nil {
+		s.rememberUpload(owner, options.Key, sha, file)
+	}
+	return file, err
+}
+
+// saveUpload records one classified upload whose content lock is held.
+func (s *Server) saveUpload(ctx context.Context, src multipart.File, format media.Format, header *multipart.FileHeader,
+	owner *int64, options uploadOptions, sha string, size int64) (*models.File, error) {
 	if owner != nil && options.SkipDuplicates {
 		if err := s.checkUploadDuplicate(ctx, *owner, sha); err != nil {
 			return nil, err
@@ -220,7 +233,7 @@ func (s *Server) ingest(ctx context.Context, header *multipart.FileHeader, user 
 		return nil, errors.New("could not rewind the upload")
 	}
 	details := s.extractDetails(src)
-	expires := s.expiryFor(user)
+	expires := s.expiryFor(owner)
 	now := time.Now().UTC()
 	if existing, ok := s.reusableUpload(ctx, sha); ok {
 		return s.recordReused(ctx, existing, header, owner, options, details, expires, now)
@@ -565,8 +578,8 @@ func userIDPtr(user *models.User) *int64 {
 }
 
 // expiryFor gives anonymous uploads a retention deadline.
-func (s *Server) expiryFor(user *models.User) *time.Time {
-	if user != nil {
+func (s *Server) expiryFor(owner *int64) *time.Time {
+	if owner != nil {
 		return nil
 	}
 	// Read at upload time, so an administrator changing the window affects new
@@ -603,6 +616,8 @@ func (s *Server) extractDetails(src io.ReadSeeker) string {
 // both, and two parallel parameters of different types is how a caller ends up
 // passing one where the other belongs.
 type uploadOptions struct {
+	// Key recognizes the same file sent again; see upload_resend.go.
+	Key            string
 	SkipDuplicates bool
 	Visibility     models.Visibility
 	ShowCamera     bool
