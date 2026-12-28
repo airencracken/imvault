@@ -59,7 +59,7 @@ const Terms = 2
 // Scopes is Imvault's declared scope set, with the wording the keys page shows.
 var Scopes = apiscope.MustDeclare(
 	apiscope.Scope{Name: ScopeRead, Label: "Read",
-		Description: "See your account, photos, albums, tags and trash, and fetch their thumbnails and downloads. Search your photos, and the titles and descriptions of every album you can see, including ones other people share."},
+		Description: "See your account, photos, albums, tags and trash, and fetch their thumbnails and downloads. Search your photos, and the titles and descriptions of every album you can see, including ones other people share. See the photos and clips members share with everyone, with their descriptions and who added them."},
 	apiscope.Scope{Name: ScopeUpload, Label: "Upload",
 		Description: "Add new photos and clips, optionally into an album. Cannot change or delete anything."},
 	apiscope.Scope{Name: ScopeWrite, Label: "Change",

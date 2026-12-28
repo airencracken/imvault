@@ -304,6 +304,34 @@ albums page shows. Overlook uses it to search all your apps at once. `q` is 1 to
 - Imvault does not log or keep what you search for. A reverse proxy may write
   addresses, `q` included, to its access log; see that proxy's settings.
 
+## Shared in a stretch of time
+
+`GET /api/v1/shared` lists the photos and clips uploaded between two times that
+their owners share with members or everyone. Overlook's Sunday paper asks for
+one week. `from` and `until` are times with a UTC offset, such as
+`2026-12-20T08:00:00Z`, at most 8 days apart; `until` itself is not included.
+`limit` is 1 to 20, 20 without it. Anything else answers 400.
+
+```json
+{
+  "items": [
+    {"kind": "photo", "id": "ab12cd34ef56", "from": "sam", "text": "First swim",
+     "group": "Lake weekend", "album_id": "lake-weekend", "width": 1600, "height": 1067,
+     "thumb_url": "https://img.example.com/f/ab12cd34ef56/thumb?v=89a8fab7ce927c42",
+     "at": "2026-08-02T18:20:00Z"}
+  ],
+  "more": false
+}
+```
+
+- People take turns: everyone's newest comes first, then everyone's second
+  newest. One person's two hundred photos do not hide another's three.
+- `group` is the newest album shared with members or everyone that holds the
+  file. A private album is never named.
+- `width` and `height` are as shown, after any rotation. File names, private,
+  trashed and expired files, and files without an owner are left out.
+- An older key gets 403 with `"error": "approval_needed"`, as for search.
+
 ## Moments
 
 `GET /api/v1/moments` requires Read. It returns the key owner's suggested

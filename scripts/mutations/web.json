@@ -1434,8 +1434,8 @@
   {
     "name": "an older key cannot search",
     "file": "internal/web/api_search.go",
-    "before": "apiKeyTerms(r.Context()) < apikeys.Terms",
-    "after": "apiKeyTerms(r.Context()) < apikeys.Terms-1",
+    "before": "apiKeyTerms(r.Context()) >= apikeys.Terms",
+    "after": "apiKeyTerms(r.Context()) >= apikeys.Terms-1",
     "package": "./internal/web",
     "run": "^TestAPISearchDoesNotWidenOlderKeys$"
   },
@@ -1502,5 +1502,77 @@
     "after": "",
     "package": "./internal/web",
     "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the paper's window is at most a week or so",
+    "file": "internal/web/api_shared.go",
+    "before": " && until.Sub(from) <= sharedSpan",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window runs forward",
+    "file": "internal/web/api_shared.go",
+    "before": "until.After(from) &&",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window takes nothing else",
+    "file": "internal/web/api_shared.go",
+    "before": "len(values) == 0 && from.Year()",
+    "after": "from.Year()",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "shared photos need the new approval",
+    "file": "internal/web/api_shared.go",
+    "before": "\tif !approvedTerms(w, r) {\n\t\treturn\n\t}\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestAPISharedPrivacy$"
+  },
+  {
+    "name": "a turned photo is as tall as it looks",
+    "file": "internal/web/api_shared.go",
+    "before": "f.Rotation%180 != 0",
+    "after": "f.Rotation < 0",
+    "package": "./internal/web",
+    "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "a private photo is not shared",
+    "file": "internal/store/shared.go",
+    "before": "AND +f.visibility IN ('public', 'members') AND",
+    "after": "AND",
+    "package": "./internal/web",
+    "run": "^TestAPISharedPrivacy$"
+  },
+  {
+    "name": "a private album is not named",
+    "file": "internal/store/shared.go",
+    "before": "AND a.visibility IN ('public', 'members') ORDER",
+    "after": "ORDER",
+    "package": "./internal/web",
+    "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "people take turns",
+    "file": "internal/store/shared.go",
+    "before": "ORDER BY turn, added DESC",
+    "after": "ORDER BY added DESC",
+    "package": "./internal/web",
+    "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "a week of photos ends before the next",
+    "file": "internal/store/shared.go",
+    "before": "f.created_at < ?",
+    "after": "f.created_at <= ?",
+    "package": "./internal/web",
+    "run": "^TestAPISharedContract$"
   }
 ]

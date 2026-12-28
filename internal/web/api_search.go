@@ -79,11 +79,7 @@ func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	noStore(w)
-	if apiKeyTerms(r.Context()) < apikeys.Terms {
-		writeJSON(w, http.StatusForbidden, map[string]string{
-			"error":   "approval_needed",
-			"message": "This key was made before keys could search, which also finds albums other people share. Connect again, or create a new key, to allow it.",
-		})
+	if !approvedTerms(w, r) {
 		return
 	}
 	user := currentUser(r.Context())
@@ -166,4 +162,16 @@ func searchText(text string, limit int) string {
 		return line
 	}
 	return plaintext.Line(line, limit-1) + "…"
+}
+
+// approvedTerms refuses a key whose owner approved only their own library.
+func approvedTerms(w http.ResponseWriter, r *http.Request) bool {
+	if apiKeyTerms(r.Context()) >= apikeys.Terms {
+		return true
+	}
+	writeJSON(w, http.StatusForbidden, map[string]string{
+		"error":   "approval_needed",
+		"message": "This key was made when keys could read only your own photos and albums. Connect again, or create a new key, to allow searching and what other people share.",
+	})
+	return false
 }

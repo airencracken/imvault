@@ -17,8 +17,12 @@ photos and clips as your gallery search does, and albums by title or
 description, including ones other people share with you. Imvault keeps no record
 of what you search for. Programs use [`GET /api/v1/search`](../api.md#search).
 
-A key made earlier was approved for your own photos and albums only, so it
-cannot search and works as before otherwise. To allow searching, connect again
+Overlook's Sunday paper can show the photos and clips people shared during the
+week, with their descriptions. Programs use
+[`GET /api/v1/shared`](../api.md#shared-in-a-stretch-of-time).
+
+A key made earlier was approved for your own photos and albums only, so it can
+do neither and works as before otherwise. To allow both, connect again
 from Overlook or create a new key.
 
 This release upgrades the database, which now records what each API key was

@@ -457,6 +457,7 @@ func (s *Server) apiRoutes() *apiscope.Router {
 
 	api.HandleFunc("GET /api/v1/tags", read, s.apiListTags)
 	api.HandleFunc("GET /api/v1/search", read, s.apiSearch)
+	api.HandleFunc("GET /api/v1/shared", read, s.apiShared)
 	return api
 }
 
