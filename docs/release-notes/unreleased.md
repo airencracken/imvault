@@ -28,3 +28,5 @@ to do. This lasts until Imvault restarts.
 
 On a phone, galleries show two photos side by side instead of one. Choosing a
 month without a year now finds that month in every year.
+
+Account exports now say when each photo was taken, if the camera recorded it.

@@ -6,7 +6,10 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"imvault/internal/apikeys"
+	"imvault/internal/exifwrite"
 	"io"
 	"net/http"
 	"net/url"
@@ -276,4 +279,40 @@ func keysOf(m map[string][]byte) []string {
 		out = append(out, key)
 	}
 	return out
+}
+
+// A photo keeps the camera's own clock, and one that does not say when it was
+// taken says nothing rather than guess.
+func TestAccountExportSaysWhenPhotosWereTaken(t *testing.T) {
+	h := newHarness(t)
+	me, _ := accountUnderTest(t, h)
+	decoded, _, err := image.Decode(bytes.NewReader(pngFixture(t, 32, 24)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var photo bytes.Buffer
+	if err := jpeg.Encode(&photo, decoded, nil); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{
+		"camera.jpg":  exifwrite.Attach(photo.Bytes(), exifwrite.Tags{Taken: "2024:02:29 23:59:00"}),
+		"drawing.png": pngFixture(t, 20, 20),
+	} {
+		if resp, body := me.upload(map[string]string{"visibility": "private"}, []uploadFile{{name: name, data: data}}); resp.StatusCode != http.StatusOK {
+			t.Fatal(resp.StatusCode, body)
+		}
+	}
+	_, entries, _ := readExport(t, me)
+	var manifest struct {
+		Files []map[string]any `json:"files"`
+	}
+	if err := json.Unmarshal(entries["manifest.json"], &manifest); err != nil || len(manifest.Files) != 2 {
+		t.Fatal(err, len(manifest.Files))
+	}
+	for _, file := range manifest.Files {
+		taken, said := file["taken_at"]
+		if file["name"] == "camera.jpg" && taken != "2024-02-29T23:59:00" || file["name"] == "drawing.png" && said {
+			t.Errorf("%v says it was taken %v", file["name"], taken)
+		}
+	}
 }

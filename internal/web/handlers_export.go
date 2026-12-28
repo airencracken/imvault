@@ -67,15 +67,18 @@ type exportFile struct {
 	SHA256      string `json:"sha256"`
 	// Public is the older boolean, kept so a manifest written before levels
 	// existed still reads the same way. Visibility is the level itself.
-	Public     bool        `json:"public"`
-	Visibility string      `json:"visibility"`
-	CreatedAt  string      `json:"created_at"`
-	ExpiresAt  *string     `json:"expires_at"`
-	TrashedAt  *string     `json:"trashed_at,omitempty"`
-	Tags       []exportTag `json:"tags"`
-	Albums     []string    `json:"albums,omitempty"`
-	URL        string      `json:"url"`
-	RawURL     string      `json:"raw_url"`
+	Public     bool   `json:"public"`
+	Visibility string `json:"visibility"`
+	CreatedAt  string `json:"created_at"`
+	// TakenAt is when the camera says the photo was taken: wall time with no
+	// zone, or nothing when the original does not say.
+	TakenAt   string      `json:"taken_at,omitempty"`
+	ExpiresAt *string     `json:"expires_at"`
+	TrashedAt *string     `json:"trashed_at,omitempty"`
+	Tags      []exportTag `json:"tags"`
+	Albums    []string    `json:"albums,omitempty"`
+	URL       string      `json:"url"`
+	RawURL    string      `json:"raw_url"`
 
 	// ObjectKey is where the bytes live. It is not part of the manifest: it
 	// describes this server's storage layout, which is no use to somebody
@@ -249,6 +252,7 @@ func (s *Server) exportableFiles(r *http.Request, userID int64) ([]exportFile, e
 				Public:      file.Visibility.IsPublic(),
 				Visibility:  string(file.Visibility),
 				CreatedAt:   file.CreatedAt.UTC().Format(time.RFC3339),
+				TakenAt:     file.TakenAt,
 				ExpiresAt:   exportExpiry(file),
 				TrashedAt:   exportTrashedAt(file),
 				Tags:        exportTags(file.Tags),

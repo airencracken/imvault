@@ -1422,5 +1422,13 @@
     "after": "saved.sharing != uploadOptions{SkipDuplicates: true} &&",
     "package": "./internal/web",
     "run": "^TestResendFollowsAChangedAudience$"
+  },
+  {
+    "name": "the export says when photos were taken",
+    "file": "internal/web/handlers_export.go",
+    "before": "TakenAt:     file.TakenAt,",
+    "after": "TakenAt:     \"\",",
+    "package": "./internal/web",
+    "run": "^TestAccountExportSaysWhenPhotosWereTaken$"
   }
 ]
