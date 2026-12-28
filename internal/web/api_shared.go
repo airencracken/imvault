@@ -47,27 +47,28 @@ type apiSharedJSON struct {
 // taken, not when they were uploaded.
 func sharedWindow(raw string) (from, until time.Time, limit int, taken, ok bool) {
 	values, err := url.ParseQuery(raw)
-	if err != nil || len(values["from"]) != 1 || len(values["until"]) != 1 || len(values["limit"]) > 1 ||
+	if err != nil || len(values["from"]) != 1 || len(values["until"]) != 1 ||
 		values.Has("by") && !slices.Equal(values["by"], []string{"taken"}) {
 		return from, until, 0, false, false
 	}
 	from, fromErr := time.Parse(time.RFC3339, values.Get("from"))
 	until, untilErr := time.Parse(time.RFC3339, values.Get("until"))
-	limit = sharedMax
-	if values.Has("limit") {
-		limit, err = strconv.Atoi(values.Get("limit"))
-		if err != nil || limit < 1 || limit > sharedMax || strconv.Itoa(limit) != values.Get("limit") {
-			return from, until, 0, false, false
-		}
-	}
+	limit, limited := sharedLimit(values["limit"])
 	taken = values.Has("by")
-	values.Del("by")
-	values.Del("from")
-	values.Del("until")
-	values.Del("limit")
-	ok = errors.Join(fromErr, untilErr) == nil && len(values) == 0 && from.Year() >= 2000 && until.Year() < 10000 &&
+	for _, known := range []string{"by", "from", "until", "limit"} {
+		values.Del(known)
+	}
+	ok = limited && errors.Join(fromErr, untilErr) == nil && len(values) == 0 && from.Year() >= 2000 && until.Year() < 10000 &&
 		until.After(from) && until.Sub(from) <= sharedSpan
 	return from, until, limit, taken, ok
+}
+
+func sharedLimit(given []string) (int, bool) {
+	if len(given) == 0 {
+		return sharedMax, true
+	}
+	limit, err := strconv.Atoi(given[0])
+	return limit, err == nil && len(given) == 1 && limit >= 1 && limit <= sharedMax && strconv.Itoa(limit) == given[0]
 }
 
 // apiShared lists what members added and shared with everyone in a stretch of
