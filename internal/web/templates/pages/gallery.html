@@ -16,8 +16,8 @@
   {{range .OnThisDay}}
   <div class="on-this-day-year">
     <h3>{{.Label}} <span class="muted">· {{.Year}}</span></h3>
-    <ul class="on-this-day-strip">
-      {{range .Files}}<li><a href="/f/{{.ID}}"><img src="{{.ThumbURL}}" alt="{{.OriginalName}}" loading="lazy" decoding="async" width="160" height="120"></a></li>{{end}}
+    <ul class="on-this-day-strip" data-viewer="strip">
+      {{range .Files}}<li><a href="/f/{{.ID}}" {{template "viewer_item" (viewerItem . (print "/f/" .ID))}}><img src="{{.ThumbURL}}" alt="{{.OriginalName}}" loading="lazy" decoding="async" width="160" height="120"></a></li>{{end}}
     </ul>
   </div>
   {{end}}
@@ -79,10 +79,11 @@
 </details>
 {{end}}
 
-<div id="gallery-photos">
+<div {{template "viewer_list" .Pagination}} id="gallery-photos">
 {{if .Groups}}
 {{range .Groups}}<section class="gallery-group"><h2>{{.Title}}</h2>{{template "file_grid" .Grid}}</section>{{end}}
 {{else}}{{template "file_grid" .Grid}}{{end}}
 </div>
 {{template "pagination" .Pagination}}
+{{template "photo_viewer"}}
 {{end}}

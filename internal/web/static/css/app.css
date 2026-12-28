@@ -933,6 +933,96 @@ video.slideshow-media { inline-size: 100%; block-size: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .slideshow-progress { display: none; }
 }
+
+/* Full-screen photo viewer. The backdrop stays black in every theme, as in a
+   phone's own photo app, and the controls lie over the photo on a dark scrim.
+   A tap hides them. Dragging down thins the backdrop, so the page shows
+   through before the viewer closes. */
+[data-viewer-item] { scroll-margin-block: 7rem 1rem; }
+[data-viewer-offer][hidden] { display: none; }
+html:has(.viewer[open]) { overflow: hidden; }
+.preview-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .6rem 0 .2rem; }
+.viewer {
+  --viewer-shade: 1;
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
+  inline-size: 100%; max-inline-size: none; block-size: 100dvh; max-block-size: none; overflow: hidden;
+  background: color-mix(in srgb, var(--player-bg) calc(var(--viewer-shade) * 100%), transparent);
+  color: var(--overlay-text);
+  overscroll-behavior: contain; user-select: none; -webkit-user-select: none;
+}
+.viewer[open] { animation: viewer-open .16s ease-out; }
+@keyframes viewer-open { from { opacity: 0; } }
+.viewer::backdrop { background: transparent; }
+.viewer:focus { outline: none; }
+.viewer [hidden] { display: none; }
+.viewer-stage, .viewer-track, .viewer-slide, .viewer-zoomed { position: absolute; inset: 0; }
+.viewer-stage, .viewer-stage * { touch-action: none; }
+.viewer-slide { overflow: hidden; }
+.viewer-zoomed { display: grid; place-items: center; }
+.viewer-photo { grid-area: 1 / 1; inline-size: 100%; block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; -webkit-user-drag: none; }
+.viewer-video {
+  position: absolute; inset-inline: 0; inline-size: 100%;
+  inset-block-start: calc(4rem + env(safe-area-inset-top)); block-size: calc(100% - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.viewer-track.is-gliding, .viewer-stage.is-gliding, .viewer-zoomed.is-gliding { transition: transform .28s cubic-bezier(.2, .8, .25, 1); }
+.viewer-top, .viewer-caption, .viewer-step { transition: opacity .16s ease, visibility .16s; }
+.viewer.is-bare [data-viewer-controls], .viewer.is-leaving [data-viewer-controls] { opacity: 0; visibility: hidden; }
+
+.viewer-top {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: .5rem;
+  padding: calc(.6rem + env(safe-area-inset-top)) calc(.75rem + env(safe-area-inset-right)) 1.6rem calc(.75rem + env(safe-area-inset-left));
+  background: linear-gradient(var(--scrim), transparent); pointer-events: none;
+}
+.viewer-top > * { pointer-events: auto; }
+.viewer-place { flex: 1; min-width: 0; margin: 0 0 0 .35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.viewer-button {
+  display: inline-grid; place-items: center; flex: none; inline-size: 2.75rem; block-size: 2.75rem; padding: 0;
+  border: 1px solid var(--overlay-line); border-radius: 999px; background: var(--overlay); color: var(--overlay-text);
+  font: inherit; cursor: pointer;
+}
+.viewer-button svg { inline-size: 1.4rem; block-size: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.viewer-button:hover { background: var(--player-bg); text-decoration: none; }
+.viewer :is(button, a, video):focus-visible { outline: 3px solid var(--overlay-text); outline-offset: 2px; }
+.viewer .viewer-video:focus-visible { outline-offset: -3px; }
+.viewer-button[aria-disabled="true"] { opacity: .35; cursor: default; }
+.viewer-link { inline-size: auto; padding-inline: 1rem; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.viewer.is-zoomed .viewer-plus { display: none; }
+.viewer-step { position: absolute; inset-block-start: calc(50% - 1.5rem); inline-size: 3rem; block-size: 3rem; }
+.viewer-previous { inset-inline-start: calc(1rem + env(safe-area-inset-left)); }
+.viewer-next { inset-inline-end: calc(1rem + env(safe-area-inset-right)); }
+.viewer-play { position: absolute; inset: calc(50% - 2.25rem) auto auto calc(50% - 2.25rem); inline-size: 4.5rem; block-size: 4.5rem; }
+.viewer-play svg { inline-size: 2.2rem; block-size: 2.2rem; fill: currentColor; stroke: none; }
+.viewer-caption {
+  position: absolute; inset: auto 0 0; pointer-events: none; text-align: center;
+  padding: 2rem calc(1.25rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
+  background: linear-gradient(transparent, var(--scrim));
+}
+.viewer-caption p {
+  max-inline-size: 60ch; max-block-size: 4.7em; margin: 0 auto; overflow: auto; overflow-wrap: anywhere; white-space: pre-line;
+  pointer-events: auto;
+}
+.viewer-notice, .viewer-note {
+  position: absolute; inset-inline: 1rem; inline-size: fit-content; max-inline-size: calc(100% - 2rem); margin: 0 auto; padding: .6rem 1rem;
+  border: 1px solid var(--overlay-line); border-radius: var(--radius); background: var(--scrim); text-align: center;
+}
+.viewer-notice { inset-block-end: calc(6.5rem + env(safe-area-inset-bottom)); }
+.viewer-note { inset-block-start: 50%; translate: 0 -50%; }
+.viewer-note a { color: inherit; text-decoration: underline; }
+/* On a phone the steps sit either side of the caption, under the thumbs. */
+@media (max-width: 40rem) {
+  .viewer-step { inset-block: auto calc(.9rem + env(safe-area-inset-bottom)); z-index: 1; }
+  .viewer-previous { inset-inline-start: .75rem; }
+  .viewer-next { inset-inline-end: .75rem; }
+  .viewer-caption { display: grid; align-content: end; min-block-size: 6.4rem; padding-inline: 4.5rem; }
+  .viewer-caption p { min-block-size: 3rem; display: grid; align-content: safe center; font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer[open] { animation: none; }
+  .viewer *, .viewer { transition: none; }
+}
+.shared-open { margin: 0 0 1.25rem; text-align: center; }
+.shared-open img { max-inline-size: 100%; max-block-size: 80vh; border-radius: var(--radius); }
+.shared-open figcaption { margin-block-start: .4rem; }
 .album-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: 0 1rem; }
 .moment-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1rem; align-items: start; margin-block: 1.2rem; }
 .moment-list .panel { margin: 0; min-width: 0; }

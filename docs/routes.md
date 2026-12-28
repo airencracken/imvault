@@ -43,6 +43,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | --- | --- | --- |
 | `GET` | `/s/{code}` | The address a link is handed out as: `308` to `/s/{code}/`, keeping the query, or the neutral `404` page for a link that does not work |
 | `GET` | `/s/{code}/` | The shared album (`page`); its addresses are relative, so the page never repeats the code |
+| `GET` | `/s/{code}/view` | The shared album with the full-screen viewer (`page`); `open` names a file on that page to open. The album page's tiles lead here, because that page runs no script |
 | `GET` | `/s/{code}/summary` | The album as JSON: `title`, `description`, `url`, `file_count`, `tiles` (up to four absolute thumbnail URLs, newest first), `more` and `expires_at` (RFC 3339) |
 | `GET` | `/s/{code}/f/{id}/thumb`, `/s/{code}/f/{id}/preview`, `/s/{code}/f/{id}/raw` | A file in the shared album, without camera details or location |
 | `GET` | `/s/{code}/slideshow` | The shared album as a slideshow; `n` (slide, from 1), `every` (3, 5, 10 or 20 seconds) and `play=1` |

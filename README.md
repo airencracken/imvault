@@ -102,6 +102,8 @@ step and no external service to set up. See [architecture](docs/architecture.md)
 
 ### A short tour
 
+- Tap a photo to see it **full screen**, then swipe through the whole list, pinch
+  to zoom, and swipe down to go back.
 - **Favorite** a photo to keep it on your private **Favorites** page.
 - **Rotate left** or **Rotate right** to fix a sideways photo. The original stays
   intact.

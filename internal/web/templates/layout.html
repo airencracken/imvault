@@ -83,7 +83,8 @@
   guest_layout frames the pages a share link's guest sees. It loads no script
   of its own and carries no navigation, account menu or CSRF token: the
   guest has no account, and the share link policy allows no script on the
-  album page. Only the slideshow adds its own script, under its own policy.
+  album page. Only the slideshow and the full-screen viewer add their own
+  script, each under its own policy.
 */}}
 {{define "guest_layout"}}<!doctype html>
 <html lang="en" data-comfy-app="imvault" {{.PaletteAttrs}}>

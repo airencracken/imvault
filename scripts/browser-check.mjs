@@ -26,6 +26,7 @@ import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkUploadQueue }
 import { checkAlbumLayout, checkSharedAlbumCard } from "./browser-albums.mjs";
 import { checkAlbumSlideshow } from "./browser-slideshow.mjs";
 import { checkShareLinks } from "./browser-sharelinks.mjs";
+import { checkViewer } from "./browser-viewer.mjs";
 import { checkVersionDisplay } from "./browser-version.mjs";
 import { checkAvatars } from "./browser-avatars.mjs";
 import { checkProfiles } from "./browser-profiles.mjs";
@@ -754,6 +755,14 @@ async function main() {
 
     await checkShareLinks(page, base, "browser-shared");
     record("a share link is made, copied, opened and played without an account, and revoked; the owner turns links off and on; a member revokes all their links from Your share links", true);
+
+    await seed(base, "viola", "viola@example.com");
+    await signOut(page);
+    await signIn(page, base, "viola", "/gallery");
+    await checkViewer(page, base);
+    record("the full-screen viewer swipes, zooms, pages past the grid, closes to the same tile and plays clips by touch and keyboard, for members and share link guests", true);
+    await signOut(page);
+    await signIn(page, base, "boss");
 
     await page.goto(`${base}/albums`);
     record("a shared album is badged as shared", await page.evaluate(`

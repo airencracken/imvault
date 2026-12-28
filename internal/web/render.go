@@ -180,6 +180,7 @@ func templateFuncs() template.FuncMap {
 		"sub":         func(a, b int) int { return a - b },
 		"div":         func(a, b int64) int64 { return a / b },
 		"hasTag":      hasTag,
+		"viewerItem":  newViewerItem,
 		"join":        strings.Join,
 		"lower":       strings.ToLower,
 		"card": func(view fileCardsView, f *models.File) fileCard {

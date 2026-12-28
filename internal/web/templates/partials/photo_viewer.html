@@ -1,0 +1,38 @@
+{{/*
+  viewer_list marks the element around a listing's tiles, so the viewer knows
+  where the page sits in the whole listing and where the next one is.
+*/}}
+{{define "viewer_list"}}data-viewer="list" data-viewer-first="{{.First}}" data-viewer-total="{{.Total}}"{{if .HasPrev}} data-viewer-prev="{{.PageURL (sub .Page 1)}}"{{end}}{{if .HasNext}} data-viewer-next="{{.PageURL (add .Page 1)}}"{{end}}{{end}}
+
+{{/* viewer_item describes one file to the viewer; see viewerItem. */}}
+{{define "viewer_item"}}data-viewer-item="{{.ID}}" data-viewer-kind="{{.Kind}}" data-viewer-label="{{.Label}}" data-viewer-src="{{.Src}}" data-viewer-thumb="{{.Thumb}}" data-viewer-width="{{.Width}}" data-viewer-height="{{.Height}}"{{if .Clip}} data-viewer-clip="{{.Clip}}"{{end}}{{if .Full}} data-viewer-full="{{.Full}}"{{end}}{{if .Page}} data-viewer-page="{{.Page}}"{{end}}{{if .Download}} data-viewer-download="{{.Download}}"{{end}}{{end}}
+
+{{/*
+  photo_viewer is the full-screen viewer, filled in and opened by viewer.js.
+  Without JavaScript it stays closed and the tiles are ordinary links.
+*/}}
+{{define "photo_viewer"}}
+<dialog class="viewer" data-viewer-dialog aria-label="Photo viewer" tabindex="-1">
+  <div class="viewer-stage" data-viewer-stage><div class="viewer-track" data-viewer-track></div></div>
+  <div class="viewer-top" data-viewer-controls>
+    <button class="viewer-button" type="button" data-viewer-close aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p class="viewer-place" data-viewer-place></p>
+    <button class="viewer-button" type="button" data-viewer-zoom aria-label="Zoom in" title="Zoom in">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.8 10.5h5.4"/><path class="viewer-plus" d="M10.5 7.8v5.4"/></svg>
+    </button>
+    <a class="viewer-button viewer-link" data-viewer-link href="#"></a>
+  </div>
+  <button class="viewer-button viewer-step viewer-previous" type="button" data-viewer-controls data-viewer-step="-1" aria-label="Previous" title="Previous" aria-keyshortcuts="ArrowLeft">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <button class="viewer-button viewer-step viewer-next" type="button" data-viewer-controls data-viewer-step="1" aria-label="Next" title="Next" aria-keyshortcuts="ArrowRight">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <div class="viewer-caption" data-viewer-controls><p data-viewer-caption></p></div>
+  <p class="viewer-notice" data-viewer-notice role="alert" hidden></p>
+  <p class="sr-only" data-viewer-status role="status"></p>
+</dialog>
+<script src="/static/js/viewer.js" defer></script>
+{{end}}

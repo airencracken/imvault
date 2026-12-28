@@ -1,0 +1,186 @@
+[
+  {
+    "name": "the viewer never zooms into an original held another way",
+    "file": "internal/web/viewer.go",
+    "before": "case f.Rotation == 0 && f.PreviewKey",
+    "after": "case f.PreviewKey",
+    "package": "./internal/web",
+    "run": "^TestViewerItemUsesRenditionsAndTheRightOriginal$"
+  },
+  {
+    "name": "the viewer zooms only into formats a browser shows",
+    "file": "internal/web/viewer.go",
+    "before": " && zoomable[f.Mime]:",
+    "after": ":",
+    "package": "./internal/web",
+    "run": "^TestViewerItemUsesRenditionsAndTheRightOriginal$"
+  },
+  {
+    "name": "the viewer shows the resized preview",
+    "file": "internal/web/viewer.go",
+    "before": "Src: f.PreviewURL()",
+    "after": "Src: \"/f/\" + f.ID + \"/raw\"",
+    "package": "./internal/web",
+    "run": "^TestViewerItemUsesRenditionsAndTheRightOriginal$"
+  },
+  {
+    "name": "a rotated photo keeps its shown size",
+    "file": "internal/web/viewer.go",
+    "before": "f.Rotation == 90 || f.Rotation == 270",
+    "after": "f.Rotation == 45",
+    "package": "./internal/web",
+    "run": "^TestViewerItemUsesRenditionsAndTheRightOriginal$"
+  },
+  {
+    "name": "guests stay on the share link's own routes",
+    "file": "internal/web/viewer.go",
+    "before": "*address = guestURL(*address)",
+    "after": "*address = *address + \"\"",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPolicyAndPrivacy$"
+  },
+  {
+    "name": "guests are not given file names",
+    "file": "internal/web/viewer.go",
+    "before": "\titem.Label = label\n",
+    "after": "\t_ = label\n",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPolicyAndPrivacy$"
+  },
+  {
+    "name": "guests get no member page",
+    "file": "internal/web/viewer.go",
+    "before": "item := newViewerItem(f, \"\")",
+    "after": "item := newViewerItem(f, \"/f/\"+f.ID)",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPolicyAndPrivacy$"
+  },
+  {
+    "name": "the open photo is not carried to other pages",
+    "file": "internal/web/viewer.go",
+    "before": "\tquery.Del(\"open\")\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPagesDoNotCarryTheOpenPhoto$"
+  },
+  {
+    "name": "the viewer knows where a page starts",
+    "file": "internal/web/viewer.go",
+    "before": "(p.Page-1)*defaultPageSize + 1",
+    "after": "p.Page",
+    "package": "./internal/web",
+    "run": "^TestViewerReachesExactlyWhatEachPersonMaySee$"
+  },
+  {
+    "name": "a share link opens only what its page shows",
+    "file": "internal/web/share_guest.go",
+    "before": "if view.Files[i].Item.ID == open {",
+    "after": "if open != \"\" {",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerOpensOnlyWhatItShows$"
+  },
+  {
+    "name": "the guest album page runs no script",
+    "file": "internal/web/share_guest.go",
+    "before": "\tif viewer {\n\t\tpolicy = guestViewerPolicy",
+    "after": "\tif true {\n\t\tpolicy = guestViewerPolicy",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPolicyAndPrivacy$"
+  },
+  {
+    "name": "the guest viewer allows only its own origin's script",
+    "file": "internal/web/share_guest.go",
+    "before": "guestViewerPolicy = guestPolicy.MustWith(\"script-src\", \"'self'\")",
+    "after": "guestViewerPolicy = guestPolicy.MustWith(\"script-src\", \"'self'\", \"https://cdn.example\")",
+    "package": "./internal/web",
+    "run": "^TestSharedViewerPolicyAndPrivacy$"
+  },
+  {
+    "name": "a share link lists only what its creator may share",
+    "file": "internal/web/share_guest.go",
+    "before": "return store.FileQuery{AlbumID: &link.AlbumID, SharedBy: &link.Member}",
+    "after": "return store.FileQuery{AlbumID: &link.AlbumID}",
+    "package": "./internal/web",
+    "run": "^TestViewerReachesExactlyWhatEachPersonMaySee$"
+  },
+  {
+    "name": "an album's viewer lists only visible files",
+    "file": "internal/web/gallery_navigation.go",
+    "before": "\t\tfilter.VisibleTo = &user.ID\n\t}\n\treturn filter",
+    "after": "\t\t_ = user\n\t}\n\treturn filter",
+    "package": "./internal/web",
+    "run": "^TestViewerReachesExactlyWhatEachPersonMaySee$"
+  },
+  {
+    "name": "the viewer follows the listing to its next page",
+    "file": "internal/web/templates/partials/photo_viewer.html",
+    "before": "{{if .HasNext}} data-viewer-next",
+    "after": "{{if .HasPrev}} data-viewer-next",
+    "package": "./internal/web",
+    "run": "^TestViewerReachesExactlyWhatEachPersonMaySee$"
+  },
+  {
+    "name": "the album picker is not a photo listing",
+    "file": "internal/web/templates/pages/album.html",
+    "before": "<div class=\"album-picks\">",
+    "after": "<div class=\"album-picks\" data-viewer=\"list\">",
+    "package": "./internal/web",
+    "run": "^TestListingsCarryTheViewer$"
+  },
+  {
+    "name": "a duplicate review is not a listing to browse",
+    "file": "internal/web/templates/pages/file.html",
+    "before": "{{else if not .DuplicateReview}}{{.Back}}",
+    "after": "{{else}}{{.Back}}",
+    "package": "./internal/web",
+    "run": "^TestPhotoPageNamesItsListing$"
+  },
+  {
+    "name": "the viewer follows no address on another site",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "url.origin === new URL(base).origin && ",
+    "after": "",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "an original on its side does not replace the preview",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "off.every(function (difference) { return off[0] <= difference; })",
+    "after": "true",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "a photo is listed once",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "if (seen.has(item.id)) return false;",
+    "after": "",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "a zoomed photo stays over the stage",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "x: Math.min(x, Math.max(-x, view.x))",
+    "after": "x: view.x",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "flicking back cancels a swipe",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "dx * velocity > 0 ? (dx < 0 ? 1 : -1) : 0",
+    "after": "(velocity < 0 ? 1 : -1)",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "pushing back up keeps the viewer open",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "dy <= 0 || velocity < -0.2",
+    "after": "dy <= 0",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
+  }
+]

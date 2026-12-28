@@ -5,7 +5,7 @@
   {{with .Next}}<a class="btn small" rel="next" aria-keyshortcuts="ArrowRight" href="{{.}}">Next photo</a>{{end}}
 </nav>{{end}}{{else if .Back}}<p><a class="btn small" href="{{.Back}}">{{.BackLabel}}</a></p>{{end}}
 <article class="detail">
-  <div class="preview">
+  <div class="preview" data-viewer="photo" data-viewer-source="{{if .Gallery.Back}}{{.Gallery.Back}}{{else if not .DuplicateReview}}{{.Back}}{{end}}">
     {{if .File.IsVideo}}
       <video class="player" controls autoplay muted loop playsinline preload="metadata"
              poster="{{.File.ThumbURL}}">
@@ -13,10 +13,14 @@
         Your browser cannot play this clip. <a href="/f/{{.File.ID}}/raw">Download it</a>.
       </video>
     {{else}}
-      <a href="/f/{{.File.ID}}/raw" title="Open the original">
+      <a href="/f/{{.File.ID}}/raw" title="Open the photo" data-viewer-open>
         <img src="{{.File.PreviewURL}}" alt="{{.File.OriginalName}}">
       </a>
     {{end}}
+    <p class="preview-actions">
+      <button class="btn small" type="button" data-viewer-offer hidden {{template "viewer_item" (viewerItem .File "")}}>View full screen</button>
+      {{if not .File.IsVideo}}<a class="btn small" href="/f/{{.File.ID}}/raw">Open the original</a>{{end}}
+    </p>
   </div>
 
   <aside class="side">
@@ -174,4 +178,5 @@
     {{end}}
   </aside>
 </article>
+{{template "photo_viewer"}}
 {{end}}

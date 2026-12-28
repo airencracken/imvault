@@ -9,16 +9,22 @@
       <li>This link works until {{date .Link.Expires}}</li>
     </ul>
   </header>
+  {{with .Open}}<noscript>
+    <figure class="shared-open">
+      <a href="{{.Preview}}" rel="noreferrer"><img src="{{.Preview}}" alt="{{.Label}}"></a>
+      <figcaption>{{.Label}} · <a href="{{.Original}}" rel="noreferrer" download>Download</a></figcaption>
+    </figure>
+  </noscript>{{end}}
   <section aria-label="Album files">
     {{if .Files}}
     <p class="album-actions-row">
       <a class="btn small primary" href="slideshow?play=1">Play slideshow</a>
       {{if .Link.AllowDownload}}<a class="btn small" href="download" rel="noreferrer">Download all as zip</a>{{end}}
     </p>
-    <ul class="shared-grid">
+    <ul class="shared-grid" {{template "viewer_list" .Pagination}}{{with .Open}} data-viewer-start="{{.Item.ID}}"{{end}}>
       {{range .Files}}
-      <li>
-        <a href="{{.Preview}}" rel="noreferrer">
+      <li id="file-{{.Item.ID}}">
+        <a href="view?{{if $.Pagination.HasPrev}}page={{$.Pagination.Page}}&amp;{{end}}open={{.Item.ID}}" rel="noreferrer" {{template "viewer_item" .Item}}>
           <img src="{{.Thumb}}" alt="{{.Label}}" loading="lazy" decoding="async" width="240" height="180">
           {{if .IsVideo}}<span class="shared-kind">Clip</span>{{end}}
         </a>
@@ -32,4 +38,5 @@
     {{template "pagination" .Pagination}}
   </section>
 </article>
+{{if .Viewer}}{{template "photo_viewer"}}{{end}}
 {{end}}

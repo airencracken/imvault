@@ -35,7 +35,7 @@ DIST_FILES := cmd internal docs go.mod go.sum Makefile README.md LICENSE \
 MUTATE := GOWORK=off python3 scripts/comfy.py mutate
 
 test-web-mutations: ## Check the web regression tests against deliberate security regressions
-	$(MUTATE) scripts/mutations/web.json
+	$(MUTATE) scripts/mutations/web.json scripts/mutations/viewer.json
 
 test-library-mutations: ## Check trash, bulk organization and capture-date regression tests
 	$(MUTATE) scripts/mutations/library.json
@@ -111,7 +111,7 @@ tidy: ## Tidy go.mod and go.sum
 
 check-js: ## Check the JavaScript syntax (needs node)
 	@if command -v node >/dev/null 2>&1; then \
-		for f in internal/web/static/js/app.js internal/web/static/js/upload-queue.js internal/web/static/js/slideshow.js internal/web/static/js/*.test.js scripts/*.mjs; do \
+		for f in internal/web/static/js/app.js internal/web/static/js/upload-queue.js internal/web/static/js/slideshow.js internal/web/static/js/viewer.js internal/web/static/js/*.test.js scripts/*.mjs; do \
 			node --check "$$f" || exit $$?; \
 			echo "  $$f: OK"; \
 		done; \

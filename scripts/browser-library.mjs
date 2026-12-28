@@ -229,7 +229,7 @@ export async function checkLibrary(page, base, photoID) {
       assert.equal(await page.evaluate(`return new URL(location.href).searchParams.get('year');`), 'unknown');
       await page.goto(base + albumPath);
       assert.ok(await page.evaluate(`return !!document.getElementById('file-${photoID}');`));
-      await page.evaluate(`document.querySelector('#file-${photoID} a[href*="return_to"]').click();`);
+      await page.evaluate(`document.querySelector('#file-${photoID} a.name[href*="return_to"]').click();`);
       await page.waitFor(`document.querySelector('a[href="${albumPath}#file-${photoID}"]')`);
       await page.evaluate(`document.querySelector('a[href="${albumPath}#file-${photoID}"]').click();`);
       await page.waitFor(`location.hash === '#file-${photoID}' && !!document.querySelector(':target')`);

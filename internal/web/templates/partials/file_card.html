@@ -6,7 +6,7 @@
   </label>
   {{end}}
 
-  <a class="thumb" href="{{.URL}}">
+  <a class="thumb" href="{{.URL}}" {{template "viewer_item" (viewerItem .File .URL)}}>
     {{if .File.IsVideo}}<span class="play" aria-hidden="true">▶</span>{{end}}
     <img src="{{.File.ThumbURL}}" alt="{{.File.OriginalName}}" loading="lazy"
          {{if .File.IsAnimatedGIF}}data-anim="{{.File.PreviewURL}}" data-still="{{.File.ThumbURL}}"{{end}}>

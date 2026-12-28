@@ -313,6 +313,7 @@ func (s *Server) routes() *http.ServeMux {
 	// Share links: an album for somebody without an account, until it expires.
 	mux.HandleFunc("GET /s/{code}", s.handleSharedAlbumAddress)
 	mux.HandleFunc("GET /s/{code}/{$}", s.handleSharedAlbum)
+	mux.HandleFunc("GET /s/{code}/view", s.handleSharedViewer)
 	mux.HandleFunc("GET /s/{code}/summary", s.handleSharedSummary)
 	mux.HandleFunc("GET /s/{code}/f/{id}/thumb", s.handleSharedThumb)
 	mux.HandleFunc("GET /s/{code}/f/{id}/preview", s.handleSharedPreview)

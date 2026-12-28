@@ -41,7 +41,8 @@
       {{if .User}}<a class="btn small" href="/a/{{.Album.Slug}}/download" hx-boost="false">Download all as zip</a>{{end}}
       <a href="?view=contact-sheet{{if .Pagination.HasPrev}}&amp;page={{.Pagination.Page}}{{end}}">Contact sheet</a>
     </p>{{end}}
-    {{template "file_grid" .Grid}}
+    <div {{template "viewer_list" .Pagination}}>{{template "file_grid" .Grid}}</div>
+    {{template "photo_viewer"}}
     {{template "pagination" .Pagination}}
   </section>
 

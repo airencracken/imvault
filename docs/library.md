@@ -58,7 +58,7 @@ and a month if you like, or **Unknown date** to find undated files. Search works
 with these controls. **Date uploaded** is the default.
 
 Date-taken results are grouped by month, with an **Unknown date taken**
-section for the rest. Open a photo from **Your gallery** to browse with
+section for the rest. Select a filename in **Your gallery** to browse with
 **Previous photo** and **Next photo**. **Back to gallery** returns to the
 same page and filters.
 
@@ -77,6 +77,31 @@ To choose the photo that leads an album's cover, open the album and choose
 owner and administrators can pin a cover. A pinned photo that somebody may not
 open is left off their cover, and the pin clears itself if the photo leaves the
 album or is deleted.
+
+## View photos full screen
+
+Select a photo in your gallery, **Shared**, an album, a tag, your favorites or
+search results to see it full screen. Its filename still opens the photo's own
+page, where **View full screen** does the same. Clips play there too.
+
+- **Move** with a swipe, the arrow keys, or the previous and next buttons. The
+  viewer goes on through every page of the list, not only the one on screen.
+- **Zoom** with a pinch, a double tap or the zoom button. The full-size photo
+  loads when the preview has no more detail to give, except for photos over 26
+  megapixels, photos you have rotated, and formats browsers can't show.
+- **Hide the controls** and the caption with a tap, and bring them back with
+  another.
+- **Close** with a swipe down, Escape, Back or the close button. You return to
+  the last photo you looked at in the list.
+
+On a keyboard, `+`, `-` and `0` zoom, the arrow keys move around a zoomed photo,
+Page Up and Page Down always change photos, and H hides the controls. With
+reduced motion, photos change without sliding and animations wait for you to
+play them.
+
+Guests with an album link get the same viewer for that album, with **Download**
+in place of the photo's page. Without JavaScript a photo opens its own page, or
+is shown at the top of the album for a guest.
 
 ## Play a slideshow
 

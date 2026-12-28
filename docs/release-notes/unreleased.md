@@ -28,3 +28,11 @@ to do. This lasts until Imvault restarts.
 
 On a phone, galleries show two photos side by side instead of one. Choosing a
 month without a year now finds that month in every year.
+
+Photos now open full screen. Tap one in your gallery, **Shared**, an album, a
+tag, your favorites or search results, then swipe or use the arrow keys to go
+through the whole list. Pinch or double-tap to zoom, tap to hide the controls,
+and swipe down, press Escape or go Back to return to your place. Clips play
+there too. A photo's filename still opens its own page. Guests with an album
+link get the same viewer for that album. See [View photos full
+screen](../library.md#view-photos-full-screen).

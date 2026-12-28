@@ -938,8 +938,8 @@
   {
     "name": "guest pages never repeat the token",
     "file": "internal/web/share_guest.go",
-    "before": "Original: \"f/\" + f.ID + \"/raw\", Label: label, IsVideo: f.IsVideo(),",
-    "after": "Original: \"/s/\" + link.Code + \"/f/\" + f.ID + \"/raw\", Label: label, IsVideo: f.IsVideo(),",
+    "before": "view.Files = append(view.Files, newSharedFileView(f, pager.First()+i))",
+    "after": "view.Files = append(view.Files, newSharedFileView(f, pager.First()+i))\n\t\tview.Files[i].Original = \"/s/\" + link.Code + \"/f/\" + f.ID + \"/raw\"",
     "package": "./internal/web",
     "run": "^TestShareLinkPublicContract$"
   },

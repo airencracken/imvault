@@ -57,6 +57,9 @@ var (
 	// Nothing outside this origin, and still no inline script.
 	guestSlideshowPolicy = guestPolicy.MustWith("script-src", "'self'").
 				MustWith("connect-src", "'self'").MustWith("form-action", "'self'")
+	// guestViewerPolicy lets the full-screen viewer run its own script and
+	// fetch further pages of the same album.
+	guestViewerPolicy = guestPolicy.MustWith("script-src", "'self'").MustWith("connect-src", "'self'")
 )
 
 func mustSharePolicy(allow ...sharelink.Allowance) csp.Policy {
@@ -164,6 +167,7 @@ type sharedFileView struct {
 	Thumb, Preview, Original string
 	Label                    string
 	IsVideo                  bool
+	Item                     viewerItem
 }
 
 type sharedAlbumView struct {
@@ -172,6 +176,10 @@ type sharedAlbumView struct {
 	Link       *guestLink
 	Files      []sharedFileView
 	Pagination paginationView
+	// Viewer is set on the page that carries the full-screen viewer, and Open
+	// is the file it was asked to open there.
+	Viewer bool
+	Open   *sharedFileView
 }
 
 // sharedFiles is what a link shows of its album: the creator's own files and
@@ -182,6 +190,10 @@ func sharedFiles(link *guestLink) store.FileQuery {
 
 // handleSharedAlbum shows a share link's album to somebody without an account.
 func (s *Server) handleSharedAlbum(w http.ResponseWriter, r *http.Request) {
+	s.showSharedAlbum(w, r, false)
+}
+
+func (s *Server) showSharedAlbum(w http.ResponseWriter, r *http.Request, viewer bool) {
 	link, album, r, ok := s.resolveShareLink(w, r)
 	if !ok {
 		return
@@ -191,6 +203,7 @@ func (s *Server) handleSharedAlbum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Add("Vary", "Accept")
+	r, open := withoutOpen(r)
 	filter := sharedFiles(link)
 	total, err := s.store.CountFiles(r.Context(), filter)
 	if err != nil {
@@ -206,22 +219,38 @@ func (s *Server) handleSharedAlbum(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
-	view := sharedAlbumView{base: s.base(r, album.Title), Album: album, Link: link, Pagination: pager}
+	view := sharedAlbumView{base: s.base(r, album.Title), Album: album, Link: link, Pagination: pager, Viewer: viewer}
 	for i, f := range files {
-		label := f.Description
-		if label == "" {
-			kind := "Photo"
-			if f.IsVideo() {
-				kind = "Clip"
-			}
-			label = fmt.Sprintf("%s %d", kind, (page-1)*defaultPageSize+i+1)
-		}
-		view.Files = append(view.Files, sharedFileView{
-			Thumb: guestURL(f.ThumbURL()), Preview: guestURL(f.PreviewURL()),
-			Original: "f/" + f.ID + "/raw", Label: label, IsVideo: f.IsVideo(),
-		})
+		view.Files = append(view.Files, newSharedFileView(f, pager.First()+i))
 	}
-	s.renderGuestPage(w, r, http.StatusOK, guestPolicy, "shared_album", view)
+	policy := guestPolicy
+	if viewer {
+		policy = guestViewerPolicy
+		for i := range view.Files {
+			if view.Files[i].Item.ID == open {
+				view.Open = &view.Files[i]
+			}
+		}
+	}
+	s.renderGuestPage(w, r, http.StatusOK, policy, "shared_album", view)
+}
+
+// newSharedFileView describes a file by its description, or else by its place
+// in the album: its name is the uploader's and stays with them.
+func newSharedFileView(f *models.File, position int) sharedFileView {
+	label := f.Description
+	if label == "" {
+		kind := "Photo"
+		if f.IsVideo() {
+			kind = "Clip"
+		}
+		label = fmt.Sprintf("%s %d", kind, position)
+	}
+	return sharedFileView{
+		Thumb: guestURL(f.ThumbURL()), Preview: guestURL(f.PreviewURL()),
+		Original: "f/" + f.ID + "/raw", Label: label, IsVideo: f.IsVideo(),
+		Item: newGuestViewerItem(f, label),
+	}
 }
 
 // sharedFile resolves the link and a file it may show.

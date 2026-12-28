@@ -12,6 +12,7 @@
   </form>
 </header>
 
-{{template "file_grid" .Grid}}
+<div {{template "viewer_list" .Pagination}}>{{template "file_grid" .Grid}}</div>
 {{template "pagination" .Pagination}}
+{{template "photo_viewer"}}
 {{end}}

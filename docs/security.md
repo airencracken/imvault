@@ -175,8 +175,9 @@ Comfylib's share link Content Security Policy, which starts from
 `default-src 'none'` and allows this origin's stylesheets, images and media.
 The album page runs no script and carries no navigation, account menu or form
 token, and its addresses are relative to `/s/<code>/`, so the page itself never
-repeats the code. The guest slideshow alone adds `script-src 'self'`,
-`connect-src 'self'` and `form-action 'self'` for its own script. A link grants
+repeats the code. Two other guest pages run one script each: the slideshow adds
+`script-src 'self'`, `connect-src 'self'` and `form-action 'self'`, and the
+full-screen viewer at `/s/<code>/view` adds the first two. A link grants
 nothing outside `/s/`: the signed-in album and file pages still need an
 account.
 
@@ -184,6 +185,17 @@ A link lets its guests download the whole album as a zip only if whoever made
 it ticked the option, which is off by default and for every link made before it
 existed. The slideshow and the zip go through the same rules as the link's
 pages: the same files, the copies without metadata, the same headers.
+
+### Full-screen viewer
+
+The viewer has no data of its own. It opens the photos a page already lists and,
+to go further, fetches that listing's next page as the pager would, so each page
+is authorized and filtered again: private, expired and trashed files stay out,
+and a share link that stops working stops the viewer. It uses the resized
+previews. Zooming in can fetch the original from the same address as **Open the
+original**, or **Download** for a guest, under the same camera details and
+location rules. It keeps no record of what was viewed; the browser's own history
+entry names the open photo so that Back works.
 
 ### Album slideshows and downloads
 
