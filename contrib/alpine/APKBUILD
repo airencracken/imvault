@@ -18,7 +18,7 @@
 # "go.mod requires go >= 1.26.11".
 
 pkgname=imvault
-pkgver=0.37.0
+pkgver=0.38.1
 pkgrel=0
 pkgdesc="Self-hosted image and clip hosting for friends and family"
 url="https://github.com/airencracken/imvault"
@@ -70,5 +70,5 @@ package() {
 }
 
 sha512sums="
-b13b309e02d16f85543a81f69abe342f661a61f701ecf924601e6b8c7c4376b3cf50d623f85d950c658e7fb91905db1bc48962e0417990038920a2f8c708968a  imvault-0.37.0.tar.gz
+93e10d229c9ed41233707b18a2e6bd581062ed75022809af9bc2dd868b1405a8e4a2ca54173240c0d9d5d6c9beed00dbe27eb5c14cc069e3e0ed9787e35667d7  imvault-0.38.1.tar.gz
 "
