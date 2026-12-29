@@ -95,8 +95,11 @@ test: ## Run the Go test suite
 test-scale: ## Seed a 50,000-file library and check page query plans and timings (slow)
 	go test $(GOFLAGS) -tags scale -run TestScaleLibraryPages -count=1 -timeout 30m -v ./internal/web
 
+# RACE_SHARD=I/N runs every Nth race test, starting at test I; CI spreads
+# shards 0 to N-1 over parallel jobs.
+RACE_SHARD ?= 0/1
 test-race: ## Run the Go test suite under the race detector
-	go test $(GOFLAGS) -race ./...
+	GOWORK=off python3 scripts/comfy.py race --shard "$(RACE_SHARD)"
 
 test-browser: ## Drive a real browser against a throwaway instance (needs node + chromium)
 	@if command -v node >/dev/null 2>&1; then \

@@ -4,35 +4,48 @@ package scripts
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
-func TestReleaseRaceTimeout(t *testing.T) {
+// The race jobs together run every test. The shared runner gives each process
+// at least twenty minutes and covers every package.
+func TestReleaseRunsEveryRacePart(t *testing.T) {
 	raw, err := os.ReadFile("../.github/workflows/release.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	command := regexp.MustCompile(`(?m)^\s+(go test [^\n]*-race[^\n]*) \|\| exit 1$`).FindStringSubmatch(string(raw))
-	if len(command) != 2 {
-		t.Fatal("release must run the race suite with an explicit test budget")
+	matrix := regexp.MustCompile(`(?m)^\s+part: \[([0-9, ]+)\]\n\s+parts: \[([0-9]+)\]$`).FindStringSubmatch(string(raw))
+	if matrix == nil {
+		t.Fatal("release.yml has no race matrix")
 	}
-	flags := strings.Fields(command[1])
-	var timeout time.Duration
-	race, allPackages := false, false
-	for _, flag := range flags {
-		if strings.HasPrefix(flag, "-timeout=") {
-			timeout, err = time.ParseDuration(strings.TrimPrefix(flag, "-timeout="))
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		race = race || flag == "-race"
-		allPackages = allPackages || flag == "./..."
+	count, err := strconv.Atoi(matrix[2])
+	if err != nil {
+		t.Fatal(err)
 	}
-	if timeout < 20*time.Minute || !race || !allPackages {
-		t.Fatalf("release must run every race test with at least 20 minutes: %s", command[1])
+	var want []string
+	for part := range count {
+		want = append(want, strconv.Itoa(part))
+	}
+	if matrix[1] != strings.Join(want, ", ") {
+		t.Fatalf("release.yml runs race parts %s of %d", matrix[1], count)
+	}
+	if !strings.Contains(string(raw), `make test-race RACE_SHARD="${{ matrix.part }}/${{ matrix.parts }}" || exit 1`) {
+		t.Fatal("the race jobs do not run their part")
+	}
+	// A new machine has no modules, and the race tool comes from one of them.
+	_, job, _ := strings.Cut(string(raw), "\n  race:\n")
+	steps, _, _ := strings.Cut(job, "make test-race")
+	if !strings.Contains(steps, "run: go mod download || exit 1") {
+		t.Fatal("the race jobs do not download the modules first")
+	}
+	makefile, err := os.ReadFile("../Makefile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(makefile), "\n\tGOWORK=off python3 scripts/comfy.py race --shard \"$(RACE_SHARD)\"\n") {
+		t.Fatal("make test-race does not run every package with the shared time limit")
 	}
 }
 
