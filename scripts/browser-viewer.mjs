@@ -409,6 +409,25 @@ async function checkClip(page, base, id) {
   await page.waitFor(closed);
 }
 
+// One press can ask to close twice, as a cancel and as a close, and a held
+// Escape asks more often. The viewer goes back once and stays on the page.
+async function checkClosesOnce(page, base) {
+  await size(page, desktop);
+  await page.goto(base + '/upload');
+  await page.goto(base + '/gallery');
+  for (const ask of [
+    `const d = document.querySelector('[data-viewer-dialog]'); d.dispatchEvent(new Event('cancel', {cancelable: true})); d.dispatchEvent(new Event('close'));`,
+    `const b = document.querySelector('[data-viewer-close]'); b.click(); b.click(); b.click();`,
+  ]) {
+    await page.evaluate(`document.querySelector(${JSON.stringify(nth(2))}).click();`);
+    await until(page, at(2));
+    await page.evaluate(ask);
+    await page.waitFor(closed);
+    await sleep(500);
+    assert.equal(await page.evaluate(`return location.pathname;`), '/gallery', 'Closing the viewer should stay on the page');
+  }
+}
+
 async function checkMotion(page, base) {
   await size(page, phone);
   const glides = async () => {
@@ -513,6 +532,7 @@ export async function checkViewer(page, base) {
     await checkKeyboard(page, base);
     await checkPhotoPage(page, base);
     if (video) await checkClip(page, base, video);
+    await checkClosesOnce(page, base);
     await checkMotion(page, base);
     await checkFailure(page, base);
 

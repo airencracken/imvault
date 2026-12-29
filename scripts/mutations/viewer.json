@@ -182,5 +182,13 @@
     "after": "dy <= 0",
     "package": "./scripts",
     "run": "^TestViewerDecisions$"
+  },
+  {
+    "name": "asking twice to close the viewer goes back twice",
+    "file": "internal/web/static/js/viewer.js",
+    "before": "if (leaving) return \"wait\";",
+    "after": "",
+    "package": "./scripts",
+    "run": "^TestViewerDecisions$"
   }
 ]

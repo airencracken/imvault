@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { settle, dismisses, fit, clampPan, zoomAt, newItems, address, sameWayUp, turned } = require("./viewer.js");
+const { settle, dismisses, wayOut, fit, clampPan, zoomAt, newItems, address, sameWayUp, turned } = require("./viewer.js");
 
 // random is a small repeatable generator, so a failure can be run again.
 function random(seed) {
@@ -74,6 +74,14 @@ test("a photo pushed onto the next page is not listed twice", () => {
   assert.deepEqual(newItems([], items("a", "a")), items("a"));
   assert.deepEqual(newItems(items("a"), []), []);
   assert.deepEqual(newItems([], items("__proto__", "constructor")), items("__proto__", "constructor"));
+});
+
+test("asking twice to close goes back only once", () => {
+  assert.equal(wayOut(false, true), "back");
+  assert.equal(wayOut(undefined, true), "back", "a viewer that was just opened");
+  assert.equal(wayOut(true, true), "wait");
+  assert.equal(wayOut(true, false), "wait");
+  assert.equal(wayOut(false, false), "shut");
 });
 
 test("addresses stay on this site", () => {

@@ -30,6 +30,15 @@
     return dy > height / 5 || (velocity > 0.5 && dy > 30);
   }
 
+  // wayOut is how a request to close the viewer is met. Going back over its
+  // history entry takes a moment, and one press can ask twice: as the dialog's
+  // cancel and again as its close, or as a held Escape. A second step back
+  // would leave the page, so it waits.
+  function wayOut(leaving, hasEntry) {
+    if (leaving) return "wait";
+    return hasEntry ? "back" : "shut";
+  }
+
   // fit is the size a photo takes on the stage at no zoom. A small one grows
   // to at most twice its own size, so it does not turn to mush.
   function fit(stage, photo) {
@@ -106,7 +115,7 @@
   }
 
   if (typeof module !== "undefined") {
-    module.exports = { settle, dismisses, fit, clampPan, zoomAt, newItems, address, sameWayUp, turned };
+    module.exports = { settle, dismisses, wayOut, fit, clampPan, zoomAt, newItems, address, sameWayUp, turned };
   }
   if (typeof document === "undefined") return;
 
@@ -809,11 +818,16 @@
     return true;
   }
 
-  // leave closes the viewer by going back over its history entry.
+  // leave closes the viewer by going back over its history entry. If the
+  // browser drops that step, asking again a second later works.
   function leave() {
     if (!open) return;
-    if (remembered(history.state)) history.back();
-    else shut();
+    var mine = open, way = wayOut(mine.leaving, !!remembered(history.state));
+    if (way === "shut") shut();
+    if (way !== "back") return;
+    mine.leaving = true;
+    setTimeout(function () { mine.leaving = false; }, 1000);
+    history.back();
   }
 
   function shut() {
