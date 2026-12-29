@@ -31,8 +31,31 @@ defaults:
     shell: bash --noprofile --norc {0}
 
 jobs:
+  # A release tag points at a commit whose tests normally just passed on
+  # master. When GitHub confirms that, the jobs below skip those tests and only
+  # build, check and publish the packages. Without a clear yes, all of them run.
+  passed:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      before: ${{ steps.look.outputs.before }}
+    steps:
+      - name: Look for this commit's pass on master
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          before=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            before=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?head_sha=$GITHUB_SHA&branch=master&event=push&status=success" --jq '[.workflow_runs[] | select(.head_sha == env.GITHUB_SHA and .head_branch == "master" and .event == "push" and .conclusion == "success")] | length > 0') || before=false
+          fi
+          [ "$before" = true ] || before=false
+          echo "before=$before" >> "$GITHUB_OUTPUT" || exit 1
+
   build:
     runs-on: ubuntu-24.04
+    needs: passed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -78,6 +101,7 @@ jobs:
       # The race, sandbox, proxy and mutation checks run at the same time
       # in the race and mutations jobs; containers and publish wait for them.
       - name: Repository checks
+        if: needs.passed.outputs.before != 'true'
         run: make check || exit 1
       - name: Preflight immutable release source and shared workflows
         run: make release-preflight || exit 1
@@ -113,6 +137,7 @@ jobs:
 
   race:
     runs-on: ubuntu-24.04
+    needs: passed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -123,13 +148,16 @@ jobs:
           check-latest: true
       # The shared release contract keeps the apt mirror to build and packages.
       - name: Install test tools
+        if: needs.passed.outputs.before != 'true'
         run: |
           sudo apt-get update || exit 1
           sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
           sudo apt-get install -y bubblewrap zstd logrotate ffmpeg caddy nginx apache2 || exit 1
       - name: Allow test namespaces on the disposable runner
+        if: needs.passed.outputs.before != 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
       - name: Sandbox, race and proxy tests
+        if: needs.passed.outputs.before != 'true'
         run: |
           make test-sandbox || exit 1
           # The full race suite includes hundreds of database migrations.
@@ -138,14 +166,13 @@ jobs:
 
   mutations:
     runs-on: ubuntu-24.04
+    needs: passed
     strategy:
       fail-fast: false
       matrix:
-        # Together these run every table make test-mutations runs.
-        targets:
-          - test-web-mutations
-          - test-library-mutations
-          - test-settings-mutations test-invitation-mutations test-sandbox-mutations test-setup-mutations
+        # Shards 0 to N-1 together test every entry make test-mutations tests.
+        shard: [0, 1, 2, 3, 4]
+        shards: [5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -156,20 +183,20 @@ jobs:
           check-latest: true
       # The shared release contract keeps the apt mirror to build and packages.
       - name: Install test tools
+        if: needs.passed.outputs.before != 'true'
         run: |
           sudo apt-get update || exit 1
           sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
           sudo apt-get install -y bubblewrap zstd logrotate ffmpeg caddy nginx apache2 || exit 1
       - name: Allow test namespaces on the disposable runner
+        if: needs.passed.outputs.before != 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
       - name: Download pinned modules
+        if: needs.passed.outputs.before != 'true'
         run: go mod download || exit 1
-      - name: Mutations
-        env:
-          TARGETS: ${{ matrix.targets }}
-        run: |
-          read -ra targets <<< "$TARGETS" || exit 1
-          make "${targets[@]}" || exit 1
+      - name: Mutations, shard ${{ matrix.shard }} of ${{ matrix.shards }}
+        if: needs.passed.outputs.before != 'true'
+        run: make test-mutation-shard MUTATION_SHARD="${{ matrix.shard }}/${{ matrix.shards }}" || exit 1
 
   packages:
     needs: build
@@ -203,6 +230,8 @@ jobs:
         env:
           PACKAGE_ARCH: ${{ matrix.arch }}
         run: |
+          # Registries refuse pulls when a shared runner address asks too often.
+          docker pull -q public.ecr.aws/docker/library/debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f || { sleep 30; docker pull -q public.ecr.aws/docker/library/debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f; } || { sleep 180; docker pull -q public.ecr.aws/docker/library/debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f; } || exit 1
           docker run --rm -v "$PWD:/work:ro" -w /work \
             -e RELEASE_PACKAGE_TEST=1 -e PACKAGE_ARCH \
             public.ecr.aws/docker/library/debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f sh -c '

@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -164,7 +163,8 @@ func checkEntry(t *testing.T, schema mutationSchema, where string, entry map[str
 	}
 }
 
-// Every table is wired to a make target, so none is silently left out of CI.
+// Every table is wired to a make target. TestMutationShardsCoverEveryTable
+// checks that CI runs those targets' tables.
 func TestEveryMutationTableHasAMakeTarget(t *testing.T) {
 	makefile, err := os.ReadFile("../Makefile")
 	if err != nil {
@@ -177,15 +177,6 @@ func TestEveryMutationTableHasAMakeTarget(t *testing.T) {
 	for _, table := range tables {
 		if !bytes.Contains(makefile, []byte("scripts/"+table)) {
 			t.Errorf("no make target runs scripts/%s", table)
-		}
-	}
-	workflow, err := os.ReadFile("../.github/workflows/release.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, target := range []string{"test-sandbox-mutations", "test-invitation-mutations", "test-web-mutations", "test-settings-mutations"} {
-		if !slices.Contains(strings.Fields(string(workflow)), target) {
-			t.Errorf("CI does not run make %s", target)
 		}
 	}
 }

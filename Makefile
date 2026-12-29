@@ -34,6 +34,14 @@ DIST_FILES := cmd internal docs go.mod go.sum Makefile README.md LICENSE \
 # Resolve the mutation engine from the pinned Comfylib module.
 MUTATE := GOWORK=off python3 scripts/comfy.py mutate
 
+# Every table test-mutations covers, for CI to spread over parallel jobs.
+MUTATION_TABLES := $(addprefix scripts/mutations/,web.json viewer.json library.json settings.json audit.json invitation.json sandbox.json setup.json)
+MUTATION_SHARD ?= 0/1
+
+.PHONY: test-mutation-shard
+test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the entries test-mutations runs
+	$(MUTATE) --shard "$(MUTATION_SHARD)" $(MUTATION_TABLES)
+
 test-web-mutations: ## Check the web regression tests against deliberate security regressions
 	$(MUTATE) scripts/mutations/web.json scripts/mutations/viewer.json
 
