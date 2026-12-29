@@ -6,13 +6,43 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
+
+	"github.com/airencracken/comfylib/autobackup"
 
 	"imvault/internal/storage"
 )
 
+// errOverBudget means that the copy ran past its limit partway, which only
+// happens when previews, whose sizes are not recorded, make the difference.
+var errOverBudget = errors.New("the copy ran past its limit")
+
+// checkOriginals refuses a collection that cannot fit before any photo is
+// copied. used is what the database and key already take.
+func checkOriginals(entries []Object, limit, remaining int64) error {
+	used := limit - remaining
+	need := used
+	for _, entry := range entries {
+		if entry.Size <= 0 {
+			continue
+		}
+		if entry.Size > math.MaxInt64-need {
+			need = math.MaxInt64
+			break
+		}
+		need += entry.Size
+	}
+	if need > limit {
+		return &autobackup.LimitError{Limit: limit, Need: need}
+	}
+	return nil
+}
+
 func remainingCopyBudget(stage string, limit int64) (*int64, error) {
+	whole := limit
+	var used int64
 	if limit == 0 {
 		return nil, nil
 	}
@@ -21,8 +51,9 @@ func remainingCopyBudget(stage string, limit int64) (*int64, error) {
 		if err != nil {
 			return nil, err
 		}
+		used += info.Size()
 		if info.Size() > limit {
-			return nil, errors.New("backup exceeds copy cap")
+			return nil, &autobackup.LimitError{Limit: whole, Need: used}
 		}
 		limit -= info.Size()
 	}
@@ -48,7 +79,7 @@ func (r *copyBudgetReader) Read(p []byte) (int, error) {
 		var probe [1]byte
 		n, err := r.r.Read(probe[:])
 		if n > 0 {
-			return 0, errors.New("backup exceeds copy cap")
+			return 0, errOverBudget
 		}
 		return 0, err
 	}

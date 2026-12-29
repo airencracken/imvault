@@ -3,6 +3,7 @@
   <h1>Your gallery</h1>
   {{if .Grid.Files}}<button class="btn small" id="bulk-toggle" type="button" aria-expanded="false" aria-controls="bulk-selection gallery-photos" hidden>Select photos</button>{{end}}
 </header>
+{{backupNotice .OwnerBackup "/admin/settings#backup-heading"}}
 {{if .OnThisDay}}
 <section class="panel on-this-day" aria-labelledby="on-this-day">
   <div class="on-this-day-head">

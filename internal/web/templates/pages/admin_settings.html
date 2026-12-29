@@ -15,7 +15,7 @@
 <p>Private destination: <code>{{.Backups.Directory}}</code>.</p>
 {{if .Backups.Running}}<p role="status" class="comfy-notice">A backup is running.</p>{{end}}
 {{if .Backups.LastSuccess.IsZero}}<p>No automatic backup has succeeded yet. The first attempt starts one minute after service startup.</p>{{else}}<p>Last successful backup: <time datetime="{{datetime .Backups.LastSuccess}}">{{date .Backups.LastSuccess}}</time>.</p>{{end}}
-{{with .Backups.Summary}}<p role="alert" class="comfy-notice comfy-notice-error">{{.}}</p>{{end}}
+{{backupDetails .Backups}}
 {{if not .Backups.NextAttempt.IsZero}}<p>Next attempt: <time datetime="{{datetime .Backups.NextAttempt}}">{{date .Backups.NextAttempt}}</time>.</p>{{end}}
 {{else}}<p>Automatic backups are disabled or no service worker is attached.</p>{{end}}
 <p>Copy completed backups to another machine. Local copies cannot recover from a lost disk. Schedule and caps are configured in the service environment and take effect after a restart.</p></section>

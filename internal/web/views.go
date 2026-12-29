@@ -4,6 +4,7 @@ package web
 
 import (
 	"github.com/airencracken/comfylib/apiscope"
+	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
@@ -28,6 +29,7 @@ type base struct {
 	User            *models.User
 	CSRFToken       string
 	AnonUploads     bool
+	OwnerBackup     autobackup.Status // empty unless the user is an administrator
 	// SignupOpen means anybody may register; AskToJoin means anybody may
 	// ask; InvitationsWork means an invitation still admits.
 	SignupOpen      bool

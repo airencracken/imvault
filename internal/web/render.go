@@ -46,6 +46,8 @@ func newRenderer() (*renderer, error) {
 		funcs[k] = v
 	}
 	funcs["adminSummary"] = admin.Render
+	funcs["backupNotice"] = admin.BackupNotice
+	funcs["backupDetails"] = admin.BackupDetails
 	funcs["joinBadge"] = join.Badge
 	for key, value := range suiteFuncs {
 		funcs[key] = value

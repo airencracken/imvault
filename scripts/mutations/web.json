@@ -522,8 +522,8 @@
   {
     "name": "automatic complete snapshot copy cap",
     "file": "internal/maintenance/backup.go",
-    "before": "return backupWithLimit(ctx, cfg, st, source, output, limit, out)",
-    "after": "return backupWithLimit(ctx, cfg, st, source, output, 0, out)",
+    "before": "err := backupWithLimit(ctx, cfg, st, source, output, limit, out)",
+    "after": "err := backupWithLimit(ctx, cfg, st, source, output, 0, out)",
     "package": "./internal/maintenance",
     "run": "^TestAutomaticBackupCopiesVerifiedMediaAndBoundsStaging$"
   },

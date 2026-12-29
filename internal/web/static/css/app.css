@@ -796,6 +796,7 @@ code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: .88em;
   color: var(--accent);
+  overflow-wrap: anywhere;
 }
 
 .plain-prose { white-space: pre-wrap; }

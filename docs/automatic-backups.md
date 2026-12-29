@@ -3,7 +3,7 @@
 The running server makes a verified, compressed backup every 24 hours. You do
 not need cron or a timer. The first attempt runs one minute after startup; later
 ones count from the last successful backup, across restarts. A failed attempt
-retries after 15 minutes.
+retries after 15 minutes, except as described under [warnings](#warnings).
 
 Backups go to `backups/` inside the data directory. Each snapshot directory holds
 `manifest.json` and `snapshot.tar.zst` if `zstd` is on the service's `PATH`,
@@ -40,6 +40,18 @@ Owners see status, destination, limits, the last success, the last error and
 the next attempt on the instance settings page. Errors also go to the service
 log. Backups are never served over the web. Service configuration and external
 credentials are not included.
+
+## Warnings
+
+If backups stop, owners see a warning on **Recent**, the gallery and the admin page, with the reason
+and the setting to change on the instance settings page. A single failure
+that passes on the next try does not cause one. A full disk or a size limit
+does so at once, and is tried again at the next scheduled backup or a minute
+after a restart. Setting the interval to `0` turns off backups and the warning.
+
+A collection whose photos and clips cannot fit under
+`IMVAULT_BACKUP_COPY_MAX_BYTES` is refused before anything is copied. The warning
+then says how much space it needs.
 
 ## Recovery
 

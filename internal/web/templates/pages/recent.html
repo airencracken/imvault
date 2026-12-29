@@ -5,6 +5,7 @@
     <p class="muted">What everybody here has shared, newest first.</p>
   </div>
 </header>
+{{backupNotice .OwnerBackup "/admin/settings#backup-heading"}}
 
 <div {{template "viewer_list" .Pagination}}>{{template "file_grid" .Grid}}</div>
 {{template "pagination" .Pagination}}

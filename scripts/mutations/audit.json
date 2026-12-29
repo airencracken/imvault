@@ -6,5 +6,61 @@
     "after": "",
     "package": "./scripts",
     "run": "^TestSystemdInstallPreservesConfigurationSymlinks$"
+  },
+  {
+    "name": "members never see that backups stopped",
+    "file": "internal/web/helpers.go",
+    "before": "\tif user.IsAdmin() {\n\t\tb.OwnerBackup",
+    "after": "\tif true {\n\t\tb.OwnerBackup",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "the front page warns the owner",
+    "file": "internal/web/templates/pages/recent.html",
+    "before": "{{backupNotice .OwnerBackup \"/admin/settings#backup-heading\"}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "settings explain stopped backups",
+    "file": "internal/web/templates/pages/admin_settings.html",
+    "before": "{{backupDetails .Backups}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "a collection that cannot fit is not copied",
+    "file": "internal/maintenance/backup.go",
+    "before": "checkOriginals(entries, limit, *remaining); err != nil",
+    "after": "checkOriginals(nil, limit, *remaining); err != nil",
+    "package": "./internal/maintenance",
+    "run": "^TestACollectionThatCannotFitIsNotCopied$"
+  },
+  {
+    "name": "running over partway is reported as a limit",
+    "file": "internal/maintenance/backup.go",
+    "before": "if errors.Is(err, errOverBudget) {",
+    "after": "if false {",
+    "package": "./internal/maintenance",
+    "run": "^TestRunningOverTheLimitPartwayIsALimit$"
+  },
+  {
+    "name": "unrecorded sizes are not counted",
+    "file": "internal/maintenance/copy_budget.go",
+    "before": "if entry.Size <= 0 {",
+    "after": "if false {",
+    "package": "./internal/maintenance",
+    "run": "^TestCheckOriginals$"
+  },
+  {
+    "name": "the total cannot overflow",
+    "file": "internal/maintenance/copy_budget.go",
+    "before": "if entry.Size > math.MaxInt64-need {",
+    "after": "if false {",
+    "package": "./internal/maintenance",
+    "run": "^TestCheckOriginals$"
   }
 ]

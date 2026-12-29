@@ -203,6 +203,9 @@ func (s *Server) base(r *http.Request, title string) base {
 		PaletteAttrs:      ui.PaletteAttrs(ui.SiteDefault(branding.Palette, ui.Slate)),
 		OIDCName:          s.oidc.Name(),
 	}
+	if user.IsAdmin() {
+		b.OwnerBackup = s.Backups.Status()
+	}
 
 	// The report badge is only counted for the people who can act on it, so an
 	// ordinary page render does not pay for a query nobody will look at.
