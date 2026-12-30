@@ -857,7 +857,7 @@ main:focus { outline: none; }
 .look-photos figcaption p { margin: 0 0 .3rem; overflow-wrap: anywhere; }
 .look-name { font-weight: 600; }
 .look-marks { display: flex; flex-wrap: wrap; gap: .35rem; }
-.look-marks .badge { font-size: .82rem; color: var(--fg); }
+.look-marks .badge { font-size: .82rem; color: var(--text); }
 .look-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .5rem; }
 @media (max-width: 480px) { .look-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } }
 
