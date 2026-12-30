@@ -49,6 +49,65 @@ export async function checkDuplicates(page, base, fileID) {
   assert.equal(await page.evaluate(`return !!document.querySelector('.empty')?.textContent.includes('No duplicate uploads');`), true);
 }
 
+// checkPhotoLooks uploads a photo, a smaller copy and a blurry one, answers on
+// both lists, takes the answer back and clears one out.
+export async function checkPhotoLooks(page, base, shot = async () => {}) {
+  await page.goto(base + '/gallery');
+  const ids = await page.evaluate(`
+    const draw = (seed, width, height, blur) => {
+      const canvas = Object.assign(document.createElement('canvas'), {width, height});
+      const paint = canvas.getContext('2d');
+      const next = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+      if (blur) paint.filter = 'blur(' + blur + 'px)';
+      paint.scale(width / 1600, height / 1200);
+      paint.fillStyle = '#8aa0a8'; paint.fillRect(0, 0, 1600, 1200);
+      for (let i = 0; i < 40; i++) {
+        paint.fillStyle = 'rgb(' + [next(), next(), next()].map(v => Math.floor(v * 256)) + ')';
+        paint.fillRect(next() * 1600, next() * 1200, 60 + next() * 400, 60 + next() * 300);
+      }
+      return new Promise(done => canvas.toBlob(done, 'image/jpeg', .9));
+    };
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const ids = {};
+    for (const [name, ...options] of [['harbor', 7, 1600, 1200, 0], ['harbor-small', 7, 800, 600, 0], ['shaky', 11, 1600, 1200, 8]]) {
+      const form = new FormData();
+      form.append('csrf_token', csrf); form.append('visibility', 'private');
+      form.append('files', await draw(...options), name + '.jpg');
+      const uploaded = await fetch('/upload', { method: 'POST', body: form, headers: { 'HX-Request': 'true' } });
+      ids[name] = (await uploaded.text()).match(/id="file-([A-Za-z0-9]+)"/)?.[1];
+    }
+    return ids;
+  `);
+  assert.ok(ids.harbor && ids['harbor-small'] && ids.shaky, 'The test uploaded its photos');
+  await page.goto(base + '/duplicates');
+  const listed = id => `!!document.getElementById('file-${id}')`;
+  await page.waitFor(`${listed(ids.harbor)} && ${listed(ids['harbor-small'])} && ${listed(ids.shaky)}`, 15000, 'both lists on the Duplicates page');
+  assert.equal(await page.evaluate(`return document.querySelector('#file-${ids.harbor} .look-marks').textContent;`), 'Largest', 'The larger copy is marked in words');
+  await shot('duplicates');
+  for (const width of [375, 320]) {
+    await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
+    assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'The lists fit ' + width + ' pixels');
+    if (width === 375) await shot('duplicates-phone');
+  }
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  const press = (scope, words) => page.evaluate(`
+    [...document.querySelectorAll('${scope} button')].find(b => b.textContent.trim().startsWith('${words}')).click();`);
+  const settled = words => page.waitFor(`document.querySelector('.flash.ok')?.textContent.includes('${words}')`, 15000, words);
+  await page.goto(base + '/duplicates/lookalikes');
+  await press('.look-set', 'These are different');
+  await settled('show those as copies again');
+  assert.equal(await page.evaluate(`return ${listed(ids.harbor)};`), false, 'Photos marked different are no longer listed');
+  await press('main', 'Show them again');
+  await settled('listed again');
+  await press('#file-' + ids['harbor-small'], 'Move to Trash');
+  await settled('Moved to Trash');
+  assert.equal(await page.evaluate(`return location.pathname + ${listed(ids.harbor)};`), '/duplicates/lookalikesfalse', 'A photo without a copy left is no longer listed');
+  await page.goto(base + '/duplicates/blurry');
+  await press('#file-' + ids.shaky, 'This one is fine');
+  await settled('list that photo as blurry again');
+  assert.equal(await page.evaluate(`return ${listed(ids.shaky)};`), false, 'A photo marked fine is no longer listed');
+}
+
 export async function checkAlbumNavigation(page, base, photos) {
   const albumPath = await page.evaluate(`
     const csrf = document.querySelector('meta[name="csrf-token"]').content;

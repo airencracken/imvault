@@ -846,6 +846,21 @@ main:focus { outline: none; }
 .stack-photos label { margin-inline-end: .8rem; }
 .stack-photos figcaption { overflow-wrap: anywhere; }
 
+/* Photos that look alike, side by side, and blurry ones. */
+.look-section { margin-block-start: 2.5rem; }
+.look-set { margin-block: 1rem; padding: 1rem; }
+.look-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .9rem; margin-block-end: .75rem; }
+.look-photos .card { margin: 0; min-width: 0; }
+.look-photo { display: block; aspect-ratio: 4 / 3; background: var(--bg-media); }
+.look-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.look-photos figcaption { padding: .6rem .7rem .7rem; }
+.look-photos figcaption p { margin: 0 0 .3rem; overflow-wrap: anywhere; }
+.look-name { font-weight: 600; }
+.look-marks { display: flex; flex-wrap: wrap; gap: .35rem; }
+.look-marks .badge { font-size: .82rem; color: var(--fg); }
+.look-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-start: .5rem; }
+@media (max-width: 480px) { .look-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } }
+
 /* An album card's cover is Comfylib's shared collage (components.css), run
  * edge to edge across the top of the card. */
 .album-card .comfy-collage {

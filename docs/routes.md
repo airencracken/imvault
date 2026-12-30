@@ -56,6 +56,13 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `GET` | `/gallery` | Your uploads (`q`, `page`, `sort`, `year`, `month`) |
 | `POST` | `/gallery/tags` | Add tags to selected files |
 | `POST` | `/gallery/album`, `/gallery/visibility` | Add selected files to an album, or change their visibility |
+| `GET` | `/duplicates` | Your identical uploads (`page`), and the start of the two lists below |
+| `GET` | `/duplicates/{id}` | The identical copies of one file (`page`) |
+| `GET` | `/duplicates/lookalikes` | Your photos that look alike, in sets (`page`) |
+| `GET` | `/duplicates/blurry` | Your blurry photos (`page`) |
+| `POST` | `/duplicates/different` | Remember that photo `file` is not a copy of any `with` (1 to 11 photos) |
+| `POST` | `/duplicates/fine` | Remember not to list photo `file` as blurry |
+| `POST` | `/duplicates/forget-different`, `/duplicates/forget-fine` | Take back all such answers |
 | `GET` | `/trash` | Your Trash |
 | `GET` | `/trash/{id}/thumb` | Thumbnail of a trashed file |
 | `POST` | `/trash/{id}/restore`, `/trash/{id}/purge` | Restore within 30 days, or delete permanently |

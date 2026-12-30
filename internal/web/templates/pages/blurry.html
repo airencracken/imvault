@@ -1,0 +1,10 @@
+{{define "content"}}
+<p><a href="/duplicates">All duplicates</a></p>
+<header class="page-head"><h1>Blurry photos</h1></header>
+<p>Photos without a sharp part, from a shaken camera or missed focus. Some are meant to be soft, so have a look before you clear any out. Imvault never removes any by itself.</p>
+{{if .Waiting}}{{template "looks_waiting"}}{{end}}
+{{if .Blurry}}{{template "blurry_photos" .}}{{else}}<p class="empty">No blurry photos.</p>{{end}}
+{{template "pagination" .Pagination}}
+{{if .Answered}}<form method="post" action="/duplicates/forget-fine"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="next" value="/duplicates/blurry">
+  <p class="muted">Photos you marked as fine are left out. <button class="btn small">Show them again</button></p></form>{{end}}
+{{end}}

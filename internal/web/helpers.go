@@ -224,11 +224,16 @@ func (s *Server) base(r *http.Request, title string) base {
 
 // pagination derives page state from the request and a total row count.
 func pagination(r *http.Request, total int) (int, paginationView) {
+	return paginate(r, total, defaultPageSize)
+}
+
+// paginate is pagination with size entries on a page.
+func paginate(r *http.Request, total, size int) (int, paginationView) {
 	page := queryInt(r, "page", 1)
 	if page < 1 {
 		page = 1
 	}
-	totalPages := (total + defaultPageSize - 1) / defaultPageSize
+	totalPages := (total + size - 1) / size
 	if totalPages < 1 {
 		totalPages = 1
 	}

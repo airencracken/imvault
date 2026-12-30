@@ -30,7 +30,7 @@ import (
 
 // scaleTables are the tables that grow with the library. Reading one of them
 // end to end on a page view is what the scale test exists to catch.
-var scaleTables = []string{"f", "files", "b", "blobs", "af", "album_files", "ft", "file_tags",
+var scaleTables = []string{"f", "files", "b", "blobs", "photo_looks", "af", "album_files", "ft", "file_tags",
 	"favorites", "l", "album_links", "requested_files"}
 
 // scaleBudget is the slowest a page may be, as a median. It is generous so a
@@ -120,6 +120,8 @@ func TestScaleLibraryPages(t *testing.T) {
 		{"favorites", "/favorites", "heavy"},
 		{"tag page", tag, "heavy"},
 		{"duplicates", "/duplicates", "heavy"},
+		{"photos that look alike", "/duplicates/lookalikes", "heavy"},
+		{"blurry photos", "/duplicates/blurry", "heavy"},
 		{"duplicate copies", "/duplicates/" + fixture.DuplicateFile, "heavy"},
 		{"tags index", "/tags", "heavy"},
 		{"tags index, guest", "/tags", ""},

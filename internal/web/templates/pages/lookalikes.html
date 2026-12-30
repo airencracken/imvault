@@ -1,0 +1,11 @@
+{{define "content"}}
+<p><a href="/duplicates">All duplicates</a></p>
+<header class="page-head"><h1>Photos that look alike</h1></header>
+<p>Copies that were resized or saved again, and shots taken moments apart. Open a photo to see it in full. Imvault never removes any by itself.</p>
+{{if .Waiting}}{{template "looks_waiting"}}{{end}}
+{{$view := .}}
+{{range .Sets}}{{template "lookalike_set" (lookalikeSet $view .)}}{{else}}<p class="empty">No photos look alike.</p>{{end}}
+{{template "pagination" .Pagination}}
+{{if .Answered}}<form method="post" action="/duplicates/forget-different"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="next" value="/duplicates/lookalikes">
+  <p class="muted">Photos you marked as different are left out. <button class="btn small">Show them again</button></p></form>{{end}}
+{{end}}

@@ -16,6 +16,9 @@ type duplicateReviewView struct {
 	Detail     bool
 	Grid       fileCardsView
 	Pagination paginationView
+	// The start of the other two lists, on the first page.
+	Lookalikes, Blurry photoLooksView
+	Waiting            bool
 }
 
 func (s *Server) handleDuplicateReview(w http.ResponseWriter, r *http.Request) {
@@ -50,6 +53,9 @@ func (s *Server) handleDuplicateReview(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		view.Groups, err = s.store.DuplicateGroups(r.Context(), owner, defaultPageSize, offset)
+		if err == nil && page == 1 {
+			err = s.addPhotoLooks(r.Context(), owner, &view)
+		}
 	}
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, "Duplicate uploads couldn't be loaded.")

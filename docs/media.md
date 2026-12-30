@@ -13,7 +13,8 @@
 
 Thumbnails fit within `IMVAULT_THUMB_MAX` (default 480px) and previews within
 `IMVAULT_PREVIEW_MAX` (default 1600px), measured on the longest edge. Smaller
-images keep their size.
+images keep their size. Finding [blurry photos](library.md#blurry-photos) needs
+previews of at least 640px.
 
 ## Uploading a larger selection
 

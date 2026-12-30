@@ -11,6 +11,36 @@ tags, album memberships and sharing before using **Move to Trash**. Imvault
 already shares stored originals between identical uploads, so removing one
 copy may leave disk usage unchanged.
 
+### Photos that look alike
+
+Below them, **Photos that look alike** shows copies that were resized or saved
+again, and shots taken moments apart, side by side. Imvault marks the largest
+or the sharpest one when there is a clear difference. Move the ones you don't
+want to Trash, or choose **These are different** to keep them from being
+listed together again. Photos in the same photo stack are left out, since you
+already chose to keep them together.
+
+A photo that was cropped by more than a little, turned or mirrored is not
+found. Neither are blank pictures.
+
+### Blurry photos
+
+**Blurry photos** lists photos without a sharp part, from a shaken camera or
+missed focus. A soft background is fine as long as something is sharp, and fog
+or dusk doesn't count as blur. Some photos are meant to be soft: choose **This
+one is fine** and it stays off the list. Photos under 640 pixels, and pictures
+with transparency, aren't judged.
+
+Only you see these lists and your answers. **Show them again** takes your
+answers back. Imvault never removes a photo by itself.
+
+On 1,491 holiday photos, Imvault found 99% of the copies that were halved,
+quartered or saved again at low quality, and put no two different scenes
+together. It found 98% of the photos blurred on purpose for the test and 97%
+of the ones shaken by 1% of their width, but only about half of those shaken
+by half that. Between 1% and 5% of the untouched photos were listed as blurry,
+and most of those really were soft.
+
 ## Moments
 
 Choose **Moments** in your gallery to find groups of two or more of your

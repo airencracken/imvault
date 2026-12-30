@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"imvault/internal/photolook"
 	"imvault/internal/store"
 )
 
@@ -111,10 +112,45 @@ func (s *seeder) exec(query string, args ...any) (sql.Result, error) {
 }
 
 func (s *seeder) run() error {
-	steps := []func() error{s.members, s.files, s.tags, s.albums, s.links, s.favorites}
+	steps := []func() error{s.members, s.files, s.looks, s.tags, s.albums, s.links, s.favorites}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// looks gives every photo a look of its own, except that one in fifty is near
+// the one before it, and one in fifty is blurry.
+func (s *seeder) looks() error {
+	insert, err := s.tx.PrepareContext(s.ctx, `INSERT INTO photo_looks (sha256, preview_key, version, hash, grid, sharp)
+		SELECT sha256, preview_key, ?, ?, ?, ? FROM blobs WHERE rowid = ?`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = insert.Close() }()
+	var blobs int
+	if err := s.tx.QueryRowContext(s.ctx, "SELECT max(rowid) FROM blobs").Scan(&blobs); err != nil {
+		return err
+	}
+	grid := make([]byte, photolook.GridSize)
+	hash := s.rng.Uint64()
+	for row := 1; row <= blobs; row++ {
+		if s.rng.IntN(50) == 0 {
+			hash ^= 1 << s.rng.IntN(64)
+		} else {
+			hash = s.rng.Uint64()
+			for i := range grid {
+				grid[i] = uint8(s.rng.IntN(256))
+			}
+		}
+		sharp := 0.5 + s.rng.Float64()/2
+		if s.rng.IntN(50) == 0 {
+			sharp = 0.3
+		}
+		if _, err := insert.ExecContext(s.ctx, photolook.Version, int64(hash), grid, sharp, row); err != nil {
+			return fmt.Errorf("seed look: %w", err)
 		}
 	}
 	return nil

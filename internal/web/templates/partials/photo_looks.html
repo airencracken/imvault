@@ -1,0 +1,41 @@
+{{/* One set of photos that look like copies, side by side. */}}
+{{define "lookalike_set"}}{{$view := .View}}{{$set := .Set}}
+<section class="panel look-set" aria-label="{{len $set}} photos that look alike">
+  <div class="look-photos">
+    {{range $photo := $set}}<figure class="card" id="file-{{.ID}}">
+      <a class="look-photo" href="{{$view.Link .ID}}"><img src="{{.PreviewURL}}" alt="{{.OriginalName}}" loading="lazy"></a>
+      <figcaption>
+        <p class="look-name">{{.OriginalName}}</p>
+        <p class="muted">{{.Dimensions}} · {{humanSize .Size}}</p>
+        {{if or .Largest .LargestFile .Sharpest}}<p class="look-marks">{{if .Largest}}<span class="badge">Largest</span>{{end}}{{if .LargestFile}}<span class="badge">Largest file</span>{{end}}{{if .Sharpest}}<span class="badge">Sharpest</span>{{end}}</p>{{end}}
+        <div class="look-actions">
+          <form method="post" action="/f/{{.ID}}/delete"><input type="hidden" name="csrf_token" value="{{$view.CSRFToken}}"><input type="hidden" name="next" value="{{$view.Path}}">
+            <button class="btn small danger">Move to Trash <span class="sr-only">{{.OriginalName}}</span></button></form>
+          {{if gt (len $set) 2}}<form method="post" action="/duplicates/different"><input type="hidden" name="csrf_token" value="{{$view.CSRFToken}}"><input type="hidden" name="next" value="{{$view.Path}}"><input type="hidden" name="file" value="{{.ID}}">{{range $set}}{{if ne .ID $photo.ID}}<input type="hidden" name="with" value="{{.ID}}">{{end}}{{end}}
+            <button class="btn small">This one is different <span class="sr-only">{{.OriginalName}}</span></button></form>{{end}}
+        </div>
+      </figcaption>
+    </figure>{{end}}
+  </div>
+  {{if eq (len $set) 2}}<form method="post" action="/duplicates/different"><input type="hidden" name="csrf_token" value="{{$view.CSRFToken}}"><input type="hidden" name="next" value="{{$view.Path}}"><input type="hidden" name="file" value="{{(index $set 0).ID}}"><input type="hidden" name="with" value="{{(index $set 1).ID}}">
+    <button class="btn small">These are different</button></form>{{end}}
+</section>
+{{end}}
+
+{{define "blurry_photos"}}{{$view := .}}
+<div class="grid">
+  {{range .Blurry}}<article class="card" id="file-{{.ID}}">
+    <a class="thumb" href="{{$view.Link .ID}}" tabindex="-1" aria-hidden="true"><img src="{{.ThumbURL}}" alt="" loading="lazy"></a>
+    <div class="caption"><h3 class="name"><a href="{{$view.Link .ID}}">{{.OriginalName}}</a></h3>
+      <div class="look-actions">
+        <form method="post" action="/f/{{.ID}}/delete"><input type="hidden" name="csrf_token" value="{{$view.CSRFToken}}"><input type="hidden" name="next" value="{{$view.Path}}">
+          <button class="btn small danger">Move to Trash <span class="sr-only">{{.OriginalName}}</span></button></form>
+        <form method="post" action="/duplicates/fine"><input type="hidden" name="csrf_token" value="{{$view.CSRFToken}}"><input type="hidden" name="next" value="{{$view.Path}}"><input type="hidden" name="file" value="{{.ID}}">
+          <button class="btn small">This one is fine <span class="sr-only">{{.OriginalName}}</span></button></form>
+      </div>
+    </div>
+  </article>{{end}}
+</div>
+{{end}}
+
+{{define "looks_waiting"}}<p class="muted">Imvault is still looking through your photos, so more may show up here later.</p>{{end}}

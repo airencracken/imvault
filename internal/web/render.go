@@ -22,6 +22,7 @@ import (
 
 	"imvault/internal/ids"
 	"imvault/internal/models"
+	"imvault/internal/store"
 )
 
 // renderer holds two template sets:
@@ -183,8 +184,11 @@ func templateFuncs() template.FuncMap {
 		"div":         func(a, b int64) int64 { return a / b },
 		"hasTag":      hasTag,
 		"viewerItem":  newViewerItem,
-		"join":        strings.Join,
-		"lower":       strings.ToLower,
+		"lookalikeSet": func(view photoLooksView, set []*store.Lookalike) lookalikeSetView {
+			return lookalikeSetView{view, set}
+		},
+		"join":  strings.Join,
+		"lower": strings.ToLower,
 		"card": func(view fileCardsView, f *models.File) fileCard {
 			// A tile is removable if the whole grid is, or if this particular
 			// file belongs to the account being allowed to take its own back.

@@ -758,5 +758,261 @@
     "after": "WHERE f.user_id>=? AND",
     "package": "./internal/web",
     "run": "^TestMomentsRoutesAndAlbum$"
+  },
+  {
+    "name": "lookalikes need the hash to agree",
+    "file": "internal/photolook/photolook.go",
+    "before": "maxHashDistance = 10",
+    "after": "maxHashDistance = 13",
+    "package": "./internal/photolook",
+    "run": "^TestSameNeedsHashAndGrid$"
+  },
+  {
+    "name": "lookalikes need the grid to agree",
+    "file": "internal/photolook/photolook.go",
+    "before": "return Near(a.Hash, b.Hash) && match(a.Grid, b.Grid) >= minGridMatch",
+    "after": "return Near(a.Hash, b.Hash)",
+    "package": "./internal/photolook",
+    "run": "^TestSameNeedsHashAndGrid$"
+  },
+  {
+    "name": "blank pictures match nothing",
+    "file": "internal/photolook/photolook.go",
+    "before": "if !a.Comparable || !b.Comparable || !(shapeA",
+    "after": "if !(shapeA",
+    "package": "./internal/photolook",
+    "run": "^TestSameNeedsHashAndGrid$"
+  },
+  {
+    "name": "lookalikes have the same shape",
+    "file": "internal/photolook/photolook.go",
+    "before": "max(shapeA/shapeB, shapeB/shapeA) > maxShapeChange",
+    "after": "max(shapeA/shapeB, shapeB/shapeA) > 9",
+    "package": "./internal/photolook",
+    "run": "^TestCopiesLookTheSameAndOtherPhotosDoNot$"
+  },
+  {
+    "name": "low contrast does not count as blur",
+    "file": "internal/photolook/photolook.go",
+    "before": "*steepness/across)]++",
+    "after": "*steepness/120)]++",
+    "package": "./internal/photolook",
+    "run": "^TestBlurryFindsBlurAndShakeButNotLowContrast$"
+  },
+  {
+    "name": "shake in one direction counts as blur",
+    "file": "internal/photolook/photolook.go",
+    "before": "softest = min(softest, found[len(found)*9/10])",
+    "after": "softest = found[len(found)*9/10]",
+    "package": "./internal/photolook",
+    "run": "^TestBlurryFindsBlurAndShakeButNotLowContrast$"
+  },
+  {
+    "name": "a soft background does not make a photo blurry",
+    "file": "internal/photolook/photolook.go",
+    "before": "found[len(found)*9/10])",
+    "after": "found[len(found)/10])",
+    "package": "./internal/photolook",
+    "run": "^TestBlurryFindsBlurAndShakeButNotLowContrast$"
+  },
+  {
+    "name": "small pictures are not called blurry",
+    "file": "internal/photolook/photolook.go",
+    "before": "max(w, h) >= minSharpSide && ",
+    "after": "",
+    "package": "./internal/photolook",
+    "run": "^TestSharpnessIsNotJudgedWhereItMeansNothing$"
+  },
+  {
+    "name": "see-through pictures are not called blurry",
+    "file": "internal/photolook/photolook.go",
+    "before": "look.Comparable && !clear && ",
+    "after": "look.Comparable && ",
+    "package": "./internal/photolook",
+    "run": "^TestSharpnessIsNotJudgedWhereItMeansNothing$"
+  },
+  {
+    "name": "blank pictures are not compared",
+    "file": "internal/photolook/photolook.go",
+    "before": "Comparable: spread(tiny) >= flatSpread",
+    "after": "Comparable: spread(tiny) >= 0",
+    "package": "./internal/photolook",
+    "run": "^TestSharpnessIsNotJudgedWhereItMeansNothing$"
+  },
+  {
+    "name": "see-through parts show white",
+    "file": "internal/photolook/photolook.go",
+    "before": "\t\timg = onWhite(img)\n",
+    "after": "",
+    "package": "./internal/photolook",
+    "run": "^TestTransparencyShowsWhite$"
+  },
+  {
+    "name": "huge previews are refused before decoding",
+    "file": "internal/photolook/photolook.go",
+    "before": "size.Width > maxPreview || ",
+    "after": "",
+    "package": "./internal/photolook",
+    "run": "^TestMeasureRefusesWhatIsNotAPicture$"
+  },
+  {
+    "name": "no near photo is missed",
+    "file": "internal/photolook/nearby.go",
+    "before": "\t\tfor b := range a {\n",
+    "after": "\t\tfor b := range min(a, 1) {\n",
+    "package": "./internal/photolook",
+    "run": "^TestNearbyFindsEveryPair$"
+  },
+  {
+    "name": "no near photo is listed twice",
+    "file": "internal/photolook/nearby.go",
+    "before": " && !earlierBand(h^hashes[j], band)",
+    "after": "",
+    "package": "./internal/photolook",
+    "run": "^TestNearbyFindsEveryPair$"
+  },
+  {
+    "name": "the list of near photos is bounded",
+    "file": "internal/photolook/nearby.go",
+    "before": "MaxNearby = 64",
+    "after": "MaxNearby = 1 << 20",
+    "package": "./internal/photolook",
+    "run": "^TestNearbyBoundsWhatItKeeps$"
+  },
+  {
+    "name": "lookalike photos belong to the member",
+    "file": "internal/store/photo_looks.go",
+    "before": " WHERE f.user_id=? AND `+expiryClause+` AND f.sha256 IN",
+    "after": " WHERE f.user_id>=min(1,?) AND `+expiryClause+` AND f.sha256 IN",
+    "package": "./internal/store",
+    "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
+  },
+  {
+    "name": "photos marked different stay apart",
+    "file": "internal/store/photo_looks.go",
+    "before": "different[newContentPair(other.SHA256, photo.SHA256)] || photo.stack",
+    "after": "photo.stack",
+    "package": "./internal/store",
+    "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
+  },
+  {
+    "name": "stacked photos are not listed as copies",
+    "file": "internal/store/photo_looks.go",
+    "before": " || photo.stack != 0 && photo.stack == other.stack",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
+  },
+  {
+    "name": "a photo is in one set only",
+    "file": "internal/store/photo_looks.go",
+    "before": "\t\t\t\ttaken[j] = true\n",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestLookalikeSetsNeverShareAPhoto$"
+  },
+  {
+    "name": "sets of lookalikes stay small",
+    "file": "internal/store/photo_looks.go",
+    "before": "len(set) < MaxLookalikes && ",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestManyCopiesFormSetsOfAtMostTwelve$"
+  },
+  {
+    "name": "a smaller copy is not called the sharpest",
+    "file": "internal/store/photo_looks.go",
+    "before": "!photo.Look.Judged || !sameScale(photo, set[0])",
+    "after": "!photo.Look.Judged",
+    "package": "./internal/store",
+    "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
+  },
+  {
+    "name": "blurry photos are the member’s own",
+    "file": "internal/store/photo_looks.go",
+    "before": "l.sharp<? AND f.user_id=? AND ",
+    "after": "l.sharp<? AND f.user_id>=min(1,?) AND ",
+    "package": "./internal/store",
+    "run": "^TestBlurryListsOnlyTheMembersUnansweredPhotos$"
+  },
+  {
+    "name": "photos marked fine stay off the list",
+    "file": "internal/store/photo_looks.go",
+    "before": "WHERE ok.user_id=? AND ok.sha256=f.sha256",
+    "after": "WHERE ok.user_id=? AND 1=0",
+    "package": "./internal/store",
+    "run": "^TestBlurryListsOnlyTheMembersUnansweredPhotos$"
+  },
+  {
+    "name": "answers are only about the member’s own photos",
+    "file": "internal/store/photo_looks.go",
+    "before": "WHERE f.id=? AND f.user_id=? AND f.kind",
+    "after": "WHERE f.id=? AND f.user_id>=min(1,?) AND f.kind",
+    "package": "./internal/store",
+    "run": "^TestAnswersNeedOwnPhotosAndAreAllOrNothing$"
+  },
+  {
+    "name": "a photo cannot differ from itself",
+    "file": "internal/store/photo_looks.go",
+    "before": "\t\t\tif content == sha {\n\t\t\t\treturn ErrConflict\n\t\t\t}\n",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestAnswersNeedOwnPhotosAndAreAllOrNothing$"
+  },
+  {
+    "name": "taking answers back is for the member only",
+    "file": "internal/store/photo_looks.go",
+    "before": "DELETE FROM photos_different WHERE user_id=?",
+    "after": "DELETE FROM photos_different WHERE user_id>=min(1,?)",
+    "package": "./internal/store",
+    "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
+  },
+  {
+    "name": "a remade preview is measured again",
+    "file": "internal/store/photo_looks.go",
+    "before": " AND l.preview_key=b.preview_key AND l.version=?",
+    "after": " AND l.version=?",
+    "package": "./internal/store",
+    "run": "^TestPreviewsWaitUntilMeasuredAndAgainWhenRemade$"
+  },
+  {
+    "name": "a result for an old preview is dropped",
+    "file": "internal/store/photo_looks.go",
+    "before": "FROM blobs WHERE sha256=? AND preview_key=?\n",
+    "after": "FROM blobs WHERE sha256=? AND preview_key>=min('',?)\n",
+    "package": "./internal/store",
+    "run": "^TestPreviewsWaitUntilMeasuredAndAgainWhenRemade$"
+  },
+  {
+    "name": "uploads are measured as they arrive",
+    "file": "internal/web/handlers_upload.go",
+    "before": "\tif result.Preview != nil {\n\t\tif err := s.measurePhoto(",
+    "after": "\tif false {\n\t\tif err := s.measurePhoto(",
+    "package": "./internal/web",
+    "run": "^TestUploadsAreComparedAndAnswersAreRemembered$"
+  },
+  {
+    "name": "measuring gives up when the storage is away",
+    "file": "internal/web/photo_looks.go",
+    "before": "failed == maxMeasureFailures",
+    "after": "failed == 1<<30",
+    "package": "./internal/web",
+    "run": "^TestStoredPhotosAreMeasuredInTheBackground$"
+  },
+  {
+    "name": "measuring stops when asked",
+    "file": "internal/web/photo_looks.go",
+    "before": "if !rest(time.Since(start)) {",
+    "after": "if rest(time.Since(start)); false {",
+    "package": "./internal/web",
+    "run": "^TestStoredPhotosAreMeasuredInTheBackground$"
+  },
+  {
+    "name": "answers never lead to another site",
+    "file": "internal/web/photo_looks.go",
+    "before": "next := safeNext(r.PostForm.Get(\"next\"))",
+    "after": "next := r.PostForm.Get(\"next\")",
+    "package": "./internal/web",
+    "run": "^TestUploadsAreComparedAndAnswersAreRemembered$"
   }
 ]

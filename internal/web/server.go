@@ -212,6 +212,7 @@ func (s *Server) StartCleanup(ctx context.Context) {
 func (s *Server) StartWorkers(ctx context.Context) {
 	go s.StartCleanup(ctx)
 	go s.StartMailRetry(ctx)
+	go s.measureLoop(ctx)
 }
 
 // routes builds the ServeMux. Patterns use Go 1.22 method-and-wildcard syntax.
@@ -266,6 +267,9 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /photo-stacks", s.requireUser(s.changePhotoStack))
 	mux.HandleFunc("POST /photo-stacks/{stack}", s.requireUser(s.changePhotoStack))
 	mux.HandleFunc("GET /duplicates/{id}", s.requireUser(s.handleDuplicateReview))
+	mux.HandleFunc("GET /duplicates/lookalikes", s.requireUser(s.showLookalikes))
+	mux.HandleFunc("GET /duplicates/blurry", s.requireUser(s.showBlurry))
+	mux.HandleFunc("POST /duplicates/{answer}", s.requireUser(s.answerPhotoLooks))
 	mux.HandleFunc("GET /trash/{id}/thumb", s.requireUser(s.handleTrashThumb))
 	mux.HandleFunc("POST /trash/{id}/restore", s.requireUser(s.handleTrashRestore))
 	mux.HandleFunc("POST /trash/{id}/purge", s.requireUser(s.handleTrashPurge))

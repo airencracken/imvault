@@ -22,4 +22,18 @@
 {{else}}<p class="empty">No duplicate uploads in your library.</p>{{end}}
 {{end}}
 {{template "pagination" .Pagination}}
+{{if and (not .Detail) (eq .Pagination.Page 1)}}
+<section class="look-section"><h2>Photos that look alike</h2>
+  <p>Copies that were resized or saved again, and shots taken moments apart.</p>
+  {{if .Waiting}}{{template "looks_waiting"}}{{end}}
+  {{$view := .Lookalikes}}
+  {{range $view.Sets}}{{template "lookalike_set" (lookalikeSet $view .)}}{{else}}<p class="empty">No photos look alike.</p>{{end}}
+  {{if $view.Total}}<p><a href="/duplicates/lookalikes">{{if eq $view.Total 1}}Open this set on its own page{{else}}See all {{$view.Total}} sets{{end}}</a></p>{{end}}
+</section>
+<section class="look-section"><h2>Blurry photos</h2>
+  <p>Photos without a sharp part. Some are meant to be soft.</p>
+  {{if .Blurry.Blurry}}{{template "blurry_photos" .Blurry}}{{else}}<p class="empty">No blurry photos.</p>{{end}}
+  {{if .Blurry.Total}}<p><a href="/duplicates/blurry">{{if eq .Blurry.Total 1}}Open the blurry photo list{{else}}See all {{.Blurry.Total}} blurry photos{{end}}</a></p>{{end}}
+</section>
+{{end}}
 {{end}}
