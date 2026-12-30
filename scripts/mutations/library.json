@@ -922,8 +922,8 @@
   {
     "name": "a smaller copy is not called the sharpest",
     "file": "internal/store/photo_looks.go",
-    "before": "!photo.Look.Judged || !sameScale(photo, set[0])",
-    "after": "!photo.Look.Judged",
+    "before": "photo.Look.Judged && sameScale(photo, set[0])",
+    "after": "photo.Look.Judged",
     "package": "./internal/store",
     "run": "^TestLookalikesGroupsAPhotoWithItsCopies$"
   },

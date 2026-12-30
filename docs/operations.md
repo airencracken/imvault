@@ -128,8 +128,8 @@ At the same interval, a second one measures photos for the lists of
 [lookalikes and blurry photos](library.md#photos-that-look-alike). New uploads
 are measured as they arrive, so this is for photos stored before 0.39.0 and
 for rebuilt previews. It reads previews, never originals, works one photo at a
-time and rests three quarters of the time, so after the upgrade allow roughly
-twenty minutes for every 10,000 photos on a fast server. It picks up where it
+time and rests three quarters of the time, so after the upgrade allow about
+half an hour for every 10,000 photos on a fast server. It picks up where it
 stopped after a restart.
 
 After downtime, the first pass catches up. Failed object deletions are retried

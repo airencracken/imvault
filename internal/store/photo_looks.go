@@ -266,14 +266,17 @@ func mark(set []*Lookalike) {
 		slices.SortStableFunc(bySize, func(a, b *Lookalike) int { return cmp.Compare(b.Size, a.Size) })
 		bySize[0].LargestFile = float64(bySize[0].Size) > 1.1*float64(bySize[1].Size)
 	}
-	bySharp := slices.Clone(set)
-	slices.SortStableFunc(bySharp, func(a, b *Lookalike) int { return cmp.Compare(b.Look.Sharp, a.Look.Sharp) })
+	// Smaller copies are left out: they always measure sharper.
+	var bySharp []*Lookalike
 	for _, photo := range set {
-		if !photo.Look.Judged || !sameScale(photo, set[0]) {
-			return
+		if photo.Look.Judged && sameScale(photo, set[0]) {
+			bySharp = append(bySharp, photo)
 		}
 	}
-	bySharp[0].Sharpest = bySharp[0].Look.Sharp >= bySharp[1].Look.Sharp+0.05
+	slices.SortStableFunc(bySharp, func(a, b *Lookalike) int { return cmp.Compare(b.Look.Sharp, a.Look.Sharp) })
+	if len(bySharp) > 1 {
+		bySharp[0].Sharpest = bySharp[0].Look.Sharp >= bySharp[1].Look.Sharp+0.05
+	}
 }
 
 // sameScale reports whether two photos were measured at about the same size.

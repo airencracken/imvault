@@ -175,6 +175,25 @@ func TestLargestFileIsMarkedAmongEqualSizes(t *testing.T) {
 	}
 }
 
+func TestASmallerCopyDoesNotHideTheSharpest(t *testing.T) {
+	s, ctx := newTestStore(t)
+	owner := mustUser(t, s, ctx, "olive").ID
+	sharp := aLook(1)
+	soft, small := near(sharp, .3), near(sharp, .95)
+	addPhoto(t, s, ctx, owner, testPhoto{id: "soft", content: "c1", width: 4000, height: 3000, size: 100, look: &soft})
+	addPhoto(t, s, ctx, owner, testPhoto{id: "sharp", content: "c2", width: 4000, height: 3000, size: 900, look: &sharp})
+	addPhoto(t, s, ctx, owner, testPhoto{id: "small", content: "c3", width: 800, height: 600, size: 90, look: &small})
+	sets, err := s.Lookalikes(ctx, owner)
+	if err != nil || len(sets) != 1 || len(sets[0]) != 3 {
+		t.Fatal(sets, err)
+	}
+	for _, photo := range sets[0] {
+		if photo.Sharpest != (photo.ID == "sharp") {
+			t.Errorf("%s: sharpest %v", photo.ID, photo.Sharpest)
+		}
+	}
+}
+
 func TestManyCopiesFormSetsOfAtMostTwelve(t *testing.T) {
 	s, ctx := newTestStore(t)
 	owner := mustUser(t, s, ctx, "olive").ID
