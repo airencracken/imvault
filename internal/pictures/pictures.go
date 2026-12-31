@@ -61,10 +61,10 @@ type eyes struct {
 	faces    *picturenet.Faces
 }
 
-// ears are the net that reads words, and what the plain words mean to it.
+// ears are the net that reads words, and what common words mean to it.
 type ears struct {
-	words *picturenet.Words
-	plain picturenet.Meaning
+	words  *picturenet.Words
+	common Common
 }
 
 // NewReader returns a reader that has loaded nothing yet.
@@ -93,9 +93,21 @@ func loadEars() (e ears, err error) {
 			return e, err
 		}
 	}
-	e.plain, err = picturenet.Average(plain)
-	return e, err
+	if e.common.Plain, err = picturenet.Average(plain); err != nil {
+		return e, err
+	}
+	e.common.words = map[string]picturenet.Meaning{}
+	for _, word := range commonWords() {
+		if e.common.words[word], err = e.words.Read(caption + word); err != nil {
+			return e, err
+		}
+	}
+	return e, nil
 }
+
+// caption goes before the words of a search. The net learned from captions,
+// and with one it finds something for a few more words.
+const caption = "a photo of "
 
 // Words returns which photos a search is for.
 func (r *Reader) Words(text string) (Wanted, error) {
@@ -104,13 +116,11 @@ func (r *Reader) Words(text string) (Wanted, error) {
 		return Wanted{}, err
 	}
 	defer done()
-	// The net learned from captions, and with one it finds something for a
-	// few more words.
-	words, err := net.words.Read("a photo of " + text)
+	words, err := net.words.Read(caption + text)
 	if err != nil {
 		return Wanted{}, err
 	}
-	return LikeWords(text, net.words.Knows(text), words, net.plain), nil
+	return LikeWords(text, net.words.Knows(text), words, net.common), nil
 }
 
 // Look opens a stored preview and looks at it. An error that wraps

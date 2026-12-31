@@ -257,7 +257,7 @@ func TestAnEmptyMeaningIsNeverFound(t *testing.T) {
 	if _, err := s.db.ExecContext(ctx, "UPDATE photo_sights SET meaning=zeroblob(512)"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.PhotosLike(ctx, FileQuery{OwnerID: &olive}, pictures.LikeWords("dog", true, toward(0, 0), toward(5, 0)), 10)
+	got, err := s.PhotosLike(ctx, FileQuery{OwnerID: &olive}, pictures.LikeWords("dog", true, toward(0, 0), pictures.Common{Plain: toward(5, 0)}), 10)
 	if err != nil || len(got.Contents) != 0 {
 		t.Fatal(got, err)
 	}
@@ -343,6 +343,9 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 			if wanted.Plain != nil {
 				f.like -= picturenet.Likeness(wanted.Plain, meanings[f.content]) - 0.342
 			}
+			if wanted.FaceHelp > 0 && found[f.content] >= wanted.Faces {
+				f.like += wanted.FaceHelp // in the order too
+			}
 			if !f.gone && sees(f) && (f.faces || !onlyFaces) {
 				match = append(match, f)
 			}
@@ -355,7 +358,7 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 		for _, f := range match {
 			if _, met := place[f.content]; !met {
 				place[f.content] = len(place)
-				fits := f.like >= wanted.Sure || wanted.FaceHelp > 0 && found[f.content] >= wanted.Faces && f.like >= wanted.Sure-wanted.FaceHelp
+				fits := f.like >= wanted.Sure
 				if len(contents) < most && (fits || place[f.content] < wanted.Few && f.like >= wanted.Near) {
 					contents = append(contents, f.content)
 					if fits {

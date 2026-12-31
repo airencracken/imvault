@@ -193,7 +193,7 @@ func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want pictures.Wante
 			continue
 		}
 		// Memory stays small however many match.
-		if score := want.Score(meaning); want.Fits(score, faces) {
+		if score := want.Score(meaning, faces); want.Fits(score) {
 			if fitting = append(fitting, scored{sha, score, true}); len(fitting) >= 4*most {
 				fitting = best(fitting, most)
 			}

@@ -614,7 +614,7 @@ func TestTheStandInIsFair(t *testing.T) {
 	if err != nil || len(sight.Faces) != 1 {
 		t.Fatal(err, sight.Faces)
 	}
-	if like := red.Score(sight.Meaning); math.Abs(like-1) > 0.05 {
+	if like := red.Score(sight.Meaning, 0); math.Abs(like-1) > 0.05 {
 		t.Error(like)
 	}
 }

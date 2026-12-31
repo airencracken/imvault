@@ -1090,24 +1090,160 @@
   {
     "name": "a photo is judged by what is usual for it",
     "file": "internal/pictures/wanted.go",
-    "before": "like -= picturenet.Likeness(w.Plain, photo) - plainUsual",
-    "after": "",
+    "before": "score -= picturenet.Likeness(w.Plain, photo) - plainUsual",
+    "after": "_ = plainUsual",
     "package": "./internal/pictures",
     "run": "^TestThePlainWordsAreAllowedFor$"
   },
   {
+    "name": "words for anybody count only when alone",
+    "file": "internal/pictures/wanted.go",
+    "before": "if about(anybody) == len(telling) {",
+    "after": "if about(anybody) > 0 {",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "one face says little about a group",
+    "file": "internal/pictures/wanted.go",
+    "before": "if w.Faces = 1; about(several) > 0 {",
+    "after": "if w.Faces = 1; about(several) > 9 {",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "broad words count only when alone",
+    "file": "internal/pictures/wanted.go",
+    "before": "about(broad) == len(telling)",
+    "after": "about(broad) > 0",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "phrases about people are not held against things",
+    "file": "internal/pictures/wanted.go",
+    "before": "\tcase len(telling):\n",
+    "after": "\tcase len(telling), 1:\n",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "words for people are held against things",
+    "file": "internal/pictures/wanted.go",
+    "before": "w.Things, w.Others = common.all(things)",
+    "after": "w.Things, w.Others = nil",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "nobody is held against somebody asked for",
+    "file": "internal/pictures/wanted.go",
+    "before": "\t\tif alike[word] != who {\n\t\t\treturn nil",
+    "after": "\t\tif alike[word] != who {\n\t\t\tbreak",
+    "package": "./internal/pictures",
+    "run": "^TestEachKindOfWordsHasItsLimit$"
+  },
+  {
+    "name": "a face raises the score",
+    "file": "internal/pictures/wanted.go",
+    "before": "\t\tscore += w.FaceHelp\n",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
+  },
+  {
+    "name": "enough faces are needed",
+    "file": "internal/pictures/wanted.go",
+    "before": "if w.FaceHelp > 0 && faces >= w.Faces {",
+    "after": "if w.FaceHelp > 0 && faces > 0 {",
+    "package": "./internal/pictures",
+    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
+  },
+  {
+    "name": "a photo of a thing scores less",
+    "file": "internal/pictures/wanted.go",
+    "before": " - short(like, w.Things, photo)",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestAPhotoOfSomethingElseScoresLess$"
+  },
+  {
+    "name": "a photo of other people scores less",
+    "file": "internal/pictures/wanted.go",
+    "before": " - short(like-otherPerson, w.Others, photo)",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestAPhotoOfSomethingElseScoresLess$"
+  },
+  {
+    "name": "other people must be clearly less alike",
+    "file": "internal/pictures/wanted.go",
+    "before": "short(like-otherPerson, w.Others, photo)",
+    "after": "short(like, w.Others, photo)",
+    "package": "./internal/pictures",
+    "run": "^TestAPhotoOfSomethingElseScoresLess$"
+  },
+  {
+    "name": "only the likest thing counts",
+    "file": "internal/pictures/wanted.go",
+    "before": "most = max(most, picturenet.Likeness(this, photo)-like)",
+    "after": "most += max(0, picturenet.Likeness(this, photo)-like)",
+    "package": "./internal/pictures",
+    "run": "^TestAPhotoOfSomethingElseScoresLess$"
+  },
+  {
+    "name": "a photo gains nothing from being unlike things",
+    "file": "internal/pictures/wanted.go",
+    "before": "most = max(most, picturenet.Likeness(this, photo)-like)",
+    "after": "most = picturenet.Likeness(this, photo) - like",
+    "package": "./internal/pictures",
+    "run": "^TestAPhotoOfSomethingElseScoresLess$"
+  },
+  {
+    "name": "photos below the limit do not fit",
+    "file": "internal/pictures/wanted.go",
+    "before": "return score >= w.Sure",
+    "after": "return score > w.Sure-0.01",
+    "package": "./internal/pictures",
+    "run": "^TestWhatIsShown$"
+  },
+  {
+    "name": "nothing is close to a photo",
+    "file": "internal/pictures/wanted.go",
+    "before": "w.Few > 0 && score >= w.Near",
+    "after": "score >= w.Near",
+    "package": "./internal/pictures",
+    "run": "^TestWhatIsShown$"
+  },
+  {
+    "name": "a man is held against what words mean to the net",
+    "file": "internal/pictures/pictures.go",
+    "before": "e.words.Read(caption + word)",
+    "after": "e.words.Read(caption + \"a\")",
+    "package": "./internal/pictures",
+    "run": "^TestPeopleComeBeforeThings$"
+  },
+  {
+    "name": "a face counts in the order of photos",
+    "file": "internal/store/photo_sights.go",
+    "before": "want.Score(meaning, faces)",
+    "after": "want.Score(meaning, 0)",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
     "name": "words the net does not know keep a strict limit",
     "file": "internal/pictures/wanted.go",
-    "before": "case !known || telling == 0:",
-    "after": "case telling == 0:",
+    "before": "if !known || len(telling) == 0 {",
+    "after": "if len(telling) == 0 {",
     "package": "./internal/pictures",
     "run": "^TestEachKindOfWordsHasItsLimit$"
   },
   {
     "name": "words that say nothing keep a strict limit",
     "file": "internal/pictures/wanted.go",
-    "before": "case !known || telling == 0:",
-    "after": "case !known:",
+    "before": "if !known || len(telling) == 0 {",
+    "after": "if !known || len(telling) > 99 {",
     "package": "./internal/pictures",
     "run": "^TestEachKindOfWordsHasItsLimit$"
   },
@@ -1126,70 +1262,6 @@
     "after": "usual+strangeBeyond",
     "package": "./internal/pictures",
     "run": "^TestEachKindOfWordsHasItsLimit$"
-  },
-  {
-    "name": "words for anybody count only when alone",
-    "file": "internal/pictures/wanted.go",
-    "before": "case all[\"anybody\"] == telling:",
-    "after": "case all[\"anybody\"] > 0:",
-    "package": "./internal/pictures",
-    "run": "^TestEachKindOfWordsHasItsLimit$"
-  },
-  {
-    "name": "one face says little about a group",
-    "file": "internal/pictures/wanted.go",
-    "before": "\t\t\tw.Faces = 2\n",
-    "after": "",
-    "package": "./internal/pictures",
-    "run": "^TestEachKindOfWordsHasItsLimit$"
-  },
-  {
-    "name": "broad words count only when alone",
-    "file": "internal/pictures/wanted.go",
-    "before": "case all[\"broad\"] == telling:",
-    "after": "case all[\"broad\"] > 0:",
-    "package": "./internal/pictures",
-    "run": "^TestEachKindOfWordsHasItsLimit$"
-  },
-  {
-    "name": "phrases about people get help from faces",
-    "file": "internal/pictures/wanted.go",
-    "before": "case people > 0:",
-    "after": "case people > telling:",
-    "package": "./internal/pictures",
-    "run": "^TestEachKindOfWordsHasItsLimit$"
-  },
-  {
-    "name": "a face lowers what is needed",
-    "file": "internal/pictures/wanted.go",
-    "before": "score >= w.Sure-w.FaceHelp",
-    "after": "score >= w.Sure",
-    "package": "./internal/pictures",
-    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
-  },
-  {
-    "name": "a face lowers it only so far",
-    "file": "internal/pictures/wanted.go",
-    "before": " && score >= w.Sure-w.FaceHelp",
-    "after": "",
-    "package": "./internal/pictures",
-    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
-  },
-  {
-    "name": "a face helps only words about people",
-    "file": "internal/pictures/wanted.go",
-    "before": "w.FaceHelp > 0 && faces >= w.Faces && score >= w.Sure-w.FaceHelp",
-    "after": "score >= w.Near",
-    "package": "./internal/pictures",
-    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
-  },
-  {
-    "name": "enough faces are needed",
-    "file": "internal/pictures/wanted.go",
-    "before": "faces >= w.Faces && ",
-    "after": "",
-    "package": "./internal/pictures",
-    "run": "^TestAFaceHelpsOnlyWordsAboutPeople$"
   },
   {
     "name": "similar photos keep their lowest likeness",

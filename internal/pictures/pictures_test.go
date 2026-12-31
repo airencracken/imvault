@@ -69,8 +69,8 @@ func TestWordsFindPicturesTheyDescribe(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, sight := range seen {
-			like := words.Score(sight.Meaning)
-			if (name == want) != (like >= words.Score(seen[want].Meaning)) {
+			like := words.Score(sight.Meaning, 0)
+			if (name == want) != (like >= words.Score(seen[want].Meaning, 0)) {
 				t.Errorf("%q is as near %s (%.3f) as %s", text, name, like, want)
 			}
 		}

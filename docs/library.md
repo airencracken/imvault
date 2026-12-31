@@ -69,21 +69,25 @@ that say roughly what it shows, and where faces are, but nothing that tells one
 face from another. Deleting a photo for good deletes this too. An
 administrator can [turn all of it off](operations.md#photo-search).
 
-The net puts your photos in order, and a few plain rules decide where to stop.
-Common words need less than words Imvault doesn't know, which mostly find
-nothing. For words about people, such as “man” or “family”, a photo a face was
-found in needs less, but one without a face can still show up. Man or woman is
-a guess from the picture, made anew for each search and never stored. When no
+The net scores every photo, and a few plain rules decide the order and where to
+stop. Common words need less than words Imvault doesn't know, which mostly find
+nothing. For words about people, such as “man” or “family”, a found face raises
+a photo's score, and a photo that looks more like a dog, a car, food or a toy
+loses some. A search for “man” also puts photos that look more like a woman
+further back. Someone turned away can still come up near the top. Man or woman
+is a guess from the picture, made anew for each search and never stored. When no
 photo clearly fits, you see up to four that come closest, and the page says so.
 What you see never depends on photos you can't open.
 
-We wrote down 50 things people look for in family photos and tried them on
-2,000 photos with checked labels that were not used to set the rules. About 85%
-of the photos found were right, among those with a label to check by, and
-Imvault found about 69% of the right ones. Broad words such as “tree”, “table”
-and “toy” find fewer, and “boy” is often wrong. It found a face in 85% of the photos with one, and in 5% of the
-photos without a person. For photos of one place or thing, the closest photo
-was of the same one 89% of the time.
+We wrote down 50 things people look for in family photos, and looked ourselves
+at the first 12 photos found for each among 380 that were not used to set the
+rules. About 6 in 10 were right. Many of the wrong ones were for things with
+only a few photos there. “Man”, “people”, “dog”, “car” and “flower” had 12 right
+of 12; “family”, “girl”, “pizza” and “toy” were mostly wrong. Among 2,000 photos
+with checked labels, Imvault found about 69% of the right ones. It found a face
+in 85% of the photos with one, and in 5% of the photos without a person. For
+photos of one place or thing, the closest photo was of the same one 89% of the
+time.
 
 ## Moments
 

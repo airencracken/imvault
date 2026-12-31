@@ -13,8 +13,12 @@ import (
 // score depends on the word. "Man" scores no photo as high as "guitar" scores
 // a guitar, and "xyzzy" is a little like everything. So the net ranks, and
 // plain rules decide where to stop: whether the net knows the words at all,
-// whether they name something found in many photos, and, for people, whether
-// a face was found.
+// and whether they name something found in many photos.
+//
+// Words about people need more help. To the net a glove or a dog is a little
+// like a man, and a woman more so. So a found face raises the score, and a
+// photo loses what it is more like something else: an animal, a thing, or, for
+// words such as "man", the other people it could be.
 //
 // None of it is worked out from other photos in the library, so a search is as
 // good among five photos, and says nothing about photos a member cannot see.
@@ -30,11 +34,15 @@ const (
 	// Photos that score this much are shown, by the kind of words.
 	knownSure  = 0.35
 	broadSure  = 0.33
-	peopleSure = 0.34
-	// A found face lowers that for words about people: by more for words that
-	// fit anybody than for a baby or a portrait.
-	peopleFace = 0.03
-	personFace = 0.02
+	peopleSure = 0.31 // people, whoever they are
+	personSure = 0.34 // a man, a child or a family
+	// A found face adds this for words about people: less for a phrase, which
+	// asks for something else as well.
+	personFace = 0.03
+	phraseFace = 0.02
+	// A photo must be this much more like a man than like a woman, or loses
+	// the rest, when the search is for a man.
+	otherPerson = 0.03
 	// The best few are shown even below it, this far beyond what is usual.
 	knownNear = 0.05
 	few       = 4
@@ -65,16 +73,32 @@ func setOf(words string) map[string]bool {
 }
 
 var (
-	// anybody are words that fit most people.
-	anybody = setOf(`people person persons human humans man men woman women guy guys lady ladies gentleman adult
-		adults girl girls`)
-	// somebody are narrower words for one person or a face, and several are
-	// for more than one, where one face says little.
-	somebody = setOf(`child kid boy baby toddler teenager mother father mom mum dad grandma grandpa grandmother
+	// people are words for one person or a face, and several are for more
+	// than one, where one face says little.
+	people = setOf(`people person persons human humans adult adults man men woman women guy guys lady ladies gentleman
+		girl girls child kid boy baby toddler teenager mother father mom mum dad grandma grandpa grandmother
 		grandfather son daughter brother sister aunt uncle husband wife bride groom face faces portrait portraits
 		selfie selfies smile smiling`)
 	several = setOf(`children kids boys babies toddlers teenagers family families couple couples crowd crowds group
 		groups friends team parents grandparents siblings`)
+	// anybody are the words that fit everybody.
+	anybody = setOf(`people person persons human humans adult adults`)
+	// things are what photos without people are most often of.
+	things = []string{"dog", "animal", "car", "food", "toy"}
+	// others are who else a photo may show, for words about some people only.
+	others = map[string][]string{
+		"man": {"woman", "girl"}, "woman": {"man", "boy"},
+		"boy": {"man", "woman", "girl"}, "girl": {"man", "boy", "woman"},
+		"child": {"man", "woman"},
+	}
+	// alike says which of those a word is judged as.
+	alike = map[string]string{
+		"man": "man", "men": "man", "guy": "man", "guys": "man", "gentleman": "man",
+		"woman": "woman", "women": "woman", "lady": "woman", "ladies": "woman",
+		"boy": "boy", "boys": "boy", "girl": "girl", "girls": "girl",
+		"child": "child", "children": "child", "kid": "child", "kids": "child",
+		"baby": "child", "babies": "child", "toddler": "child", "toddlers": "child",
+	}
 	// broad words name what is in many photos without being what they are of.
 	// Each was kept because a lower limit found mostly right photos for it.
 	broad = setOf(`animal animals building buildings architecture plant plants tree trees leaf leaves sky water food
@@ -88,56 +112,105 @@ var (
 
 var plainWord = regexp.MustCompile(`\p{L}+|\p{N}+`)
 
+// Common is what the words mean that every search is held against.
+type Common struct {
+	// Plain is what words mean that describe nothing.
+	Plain picturenet.Meaning
+	words map[string]picturenet.Meaning
+}
+
+// commonWords are the words LikeWords looks up in Common.
+func commonWords() []string { return append([]string{"man", "woman", "boy", "girl"}, things...) }
+
 // Wanted says which photos to show.
 type Wanted struct {
 	Meaning picturenet.Meaning
-	// Plain is what words mean that describe nothing. It is not set when
-	// photos are compared with a photo.
+	// Plain is not set when photos are compared with a photo.
 	Plain picturenet.Meaning
 	// Every photo that scores at least Sure is shown, and the best Few photos
 	// if they score at least Near.
 	Sure, Near float64
 	Few        int
-	// FaceHelp is how much less than Sure is enough for a photo that at least
-	// Faces faces were found in. Without any, a photo is judged as others are:
-	// people who turn away have no face to find.
+	// FaceHelp is added to the score of a photo that at least Faces faces were
+	// found in. Without any, a photo is judged as others are: people who turn
+	// away have no face to find.
 	FaceHelp float64
 	Faces    int
+	// Things are what a photo should be less like than what is wanted, and
+	// Others are the other people it should clearly be less like.
+	Things, Others []picturenet.Meaning
 }
 
 // LikeWords is for photos that show what text says. Known reports whether the
 // net knows its words.
-func LikeWords(text string, known bool, words, plain picturenet.Meaning) Wanted {
-	usual := usualSlope*picturenet.Likeness(words, plain) + usualStart
-	w := Wanted{Meaning: words, Plain: plain, Few: few, Near: usual + knownNear}
-	telling, all := 0, map[string]int{}
-	for _, word := range plainWord.FindAllString(strings.ToLower(text), -1) {
-		if joining[word] || vague[word] {
-			continue
-		}
-		telling++
-		for name, set := range map[string]map[string]bool{"anybody": anybody, "somebody": somebody, "several": several, "broad": broad} {
-			if set[word] {
-				all[name]++
+func LikeWords(text string, known bool, words picturenet.Meaning, common Common) Wanted {
+	usual := usualSlope*picturenet.Likeness(words, common.Plain) + usualStart
+	w := Wanted{Meaning: words, Plain: common.Plain, Few: few, Near: usual + knownNear}
+	telling := tellingWords(text)
+	about := func(sets ...map[string]bool) (n int) {
+		for _, word := range telling {
+			for _, set := range sets {
+				if set[word] {
+					n++
+				}
 			}
 		}
+		return n
 	}
-	switch people := all["anybody"] + all["somebody"] + all["several"]; {
-	case !known || telling == 0:
+	if !known || len(telling) == 0 {
 		w.Sure, w.Near = max(strangeSure, usual+strangeBeyond), usual+strangeNear
-	case all["anybody"] == telling:
-		w.Sure, w.FaceHelp, w.Faces = peopleSure, peopleFace, 1
-	case people > 0:
-		w.Sure, w.FaceHelp, w.Faces = knownSure, personFace, 1
-		if all["several"] > 0 {
-			w.Faces = 2
+		return w
+	}
+	switch about(people, several) {
+	case 0:
+		if w.Sure = knownSure; about(broad) == len(telling) {
+			w.Sure = broadSure
 		}
-	case all["broad"] == telling:
-		w.Sure = broadSure
+		return w
+	case len(telling):
+		w.Sure, w.FaceHelp = personSure, personFace
+		if about(anybody) == len(telling) {
+			w.Sure = peopleSure
+		}
+		w.Things, w.Others = common.all(things), common.all(othersThan(telling))
 	default:
-		w.Sure = knownSure
+		w.Sure, w.FaceHelp = knownSure, phraseFace
+	}
+	if w.Faces = 1; about(several) > 0 {
+		w.Faces = 2
 	}
 	return w
+}
+
+// tellingWords are the words of a search that say what is in a photo.
+func tellingWords(text string) []string {
+	var telling []string
+	for _, word := range plainWord.FindAllString(strings.ToLower(text), -1) {
+		if !joining[word] && !vague[word] {
+			telling = append(telling, word)
+		}
+	}
+	return telling
+}
+
+// othersThan are who else could be in a photo of these people, if the words
+// are all for the same ones.
+func othersThan(telling []string) []string {
+	who := alike[telling[0]]
+	for _, word := range telling {
+		if alike[word] != who {
+			return nil
+		}
+	}
+	return others[who]
+}
+
+func (c Common) all(words []string) []picturenet.Meaning {
+	meanings := make([]picturenet.Meaning, len(words))
+	for i, word := range words {
+		meanings[i] = c.words[word]
+	}
+	return meanings
 }
 
 // LikePhoto is for photos similar to one.
@@ -145,20 +218,35 @@ func LikePhoto(photo picturenet.Meaning) Wanted {
 	return Wanted{Meaning: photo, Sure: fitsPhoto, Near: fitsPhoto}
 }
 
-// Score is how well a photo fits. Only scores for the same Wanted compare.
-func (w Wanted) Score(photo picturenet.Meaning) float64 {
+// Score is how well a photo fits that this many faces were found in. Only
+// scores for the same Wanted compare.
+func (w Wanted) Score(photo picturenet.Meaning, faces int) float64 {
 	like := picturenet.Likeness(w.Meaning, photo)
+	score := like
 	if w.Plain != nil {
-		like -= picturenet.Likeness(w.Plain, photo) - plainUsual
+		score -= picturenet.Likeness(w.Plain, photo) - plainUsual
 	}
-	return like
+	if w.FaceHelp > 0 && faces >= w.Faces {
+		score += w.FaceHelp
+	}
+	if score < min(w.Sure, w.Near) {
+		return score // it is not shown, and what follows only takes away
+	}
+	return score - short(like, w.Things, photo) - short(like-otherPerson, w.Others, photo)
 }
 
-// Fits reports whether a photo with this score and this many faces is shown
-// however many others are.
-func (w Wanted) Fits(score float64, faces int) bool {
-	return score >= w.Sure || w.FaceHelp > 0 && faces >= w.Faces && score >= w.Sure-w.FaceHelp
+// short is how much less than the likest of these a photo is like what is
+// wanted.
+func short(like float64, these []picturenet.Meaning, photo picturenet.Meaning) (most float64) {
+	for _, this := range these {
+		most = max(most, picturenet.Likeness(this, photo)-like)
+	}
+	return most
 }
+
+// Fits reports whether a photo with this score is shown however many others
+// are.
+func (w Wanted) Fits(score float64) bool { return score >= w.Sure }
 
 // Close reports whether a photo with this score is shown if it is among the
 // best few.
