@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/airencracken/comfylib/smallnet"
 )
 
 const (
@@ -24,7 +26,7 @@ type Words struct {
 	ids        map[string]int
 	ranks      map[[2]string]int
 	letters    [256]string
-	table      packedTable
+	table      smallnet.Table
 	places     []float32
 	blocks     [wordDepth]block
 	after      layerNorm
@@ -36,13 +38,13 @@ type Words struct {
 func NewWords(weights []byte, merges string) (*Words, error) {
 	r := newReader(weights)
 	w := &Words{}
-	w.table = r.packed(tokens, width)
-	w.places = r.table(mostTokens, width)
+	w.table = r.Table(tokens, width)
+	w.places = r.values(mostTokens, width)
 	for i := range w.blocks {
 		w.blocks[i] = readBlock(r)
 	}
 	w.after = r.norm()
-	w.projection = linear{weights: r.table(Size, width), in: width, out: Size}
+	w.projection = linear{weights: r.values(Size, width), in: width, out: Size}
 	if err := r.finish("word"); err != nil {
 		return nil, err
 	}
@@ -57,7 +59,7 @@ func (w *Words) Read(text string) (Meaning, error) {
 	}
 	x := make([]float32, len(ids)*width)
 	for i, id := range ids {
-		w.table.row(id, x[i*width:][:width])
+		w.table.Row(id, x[i*width:][:width])
 	}
 	add(x, w.places[:len(x)])
 	memory := newWorking(len(ids))

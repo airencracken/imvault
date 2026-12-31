@@ -8,10 +8,10 @@ package weights
 
 import (
 	"bytes"
-	"compress/gzip"
 	_ "embed"
 	"fmt"
-	"io"
+
+	"github.com/airencracken/comfylib/smallnet"
 
 	"imvault/internal/picturenet"
 )
@@ -33,11 +33,7 @@ func Pictures() (*picturenet.Pictures, error) { return picturenet.NewPictures(pi
 
 // Words loads the word half of TinyCLIP.
 func Words() (*picturenet.Words, error) {
-	unpacked, err := gzip.NewReader(bytes.NewReader(merges))
-	if err != nil {
-		return nil, fmt.Errorf("open the list of merges: %w", err)
-	}
-	list, err := io.ReadAll(unpacked)
+	list, err := smallnet.Inflate(bytes.NewReader(merges), 1<<20)
 	if err != nil {
 		return nil, fmt.Errorf("read the list of merges: %w", err)
 	}

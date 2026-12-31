@@ -1730,8 +1730,8 @@
   {
     "name": "damaged weights are refused",
     "file": "internal/picturenet/format.go",
-    "before": "if r.err == nil && len(r.data) != 0 {",
-    "after": "if false {",
+    "before": "if err := r.Finish(); err != nil {",
+    "after": "if err := r.Err(); err != nil {",
     "package": "./internal/picturenet",
     "run": "^TestDamagedWeightsAreRefused$"
   },

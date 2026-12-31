@@ -114,7 +114,7 @@ type block struct {
 	query, key, value, mix, up, down linear
 }
 
-func readBlock(r *reader) block {
+func readBlock(r reader) block {
 	var b block
 	b.norm1 = r.norm()
 	for _, l := range []*linear{&b.query, &b.key, &b.value, &b.mix} {
