@@ -14,6 +14,8 @@ import (
 	"testing"
 	"testing/quick"
 	"unicode/utf8"
+
+	"github.com/airencracken/comfylib/smallnet"
 )
 
 // shape names the tables of the picture half in order, so these tests can make
@@ -51,7 +53,7 @@ func pictureWeights(value func() float32) []byte {
 		}
 		return v
 	}
-	shape(func(rows, columns int) { out = Pack(out, row(rows*columns), columns) }, func(n int) { out = PackPlain(out, row(n)) })
+	shape(func(rows, columns int) { out = smallnet.AppendTable(out, row(rows*columns), columns) }, func(n int) { out = smallnet.AppendFloats(out, row(n)) })
 	return out
 }
 
@@ -69,7 +71,7 @@ func faceTestWeights(value func() float32) []byte {
 	for i := range v {
 		v[i] = value()
 	}
-	return PackPlain(Header(), v)
+	return smallnet.AppendFloats(Header(), v)
 }
 
 func TestDamagedWeightsAreRefused(t *testing.T) {
@@ -102,38 +104,6 @@ func TestDamagedWeightsAreRefused(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-}
-
-// Storing a table loses at most half a step of each row.
-func TestPackingLosesLittle(t *testing.T) {
-	check := func(seed uint64, wide uint8) bool {
-		columns := int(wide)%20 + 1
-		rng := rand.New(rand.NewPCG(seed, 2))
-		values := make([]float32, 3*columns)
-		for i := range values {
-			values[i] = float32(rng.NormFloat64() * math.Exp(4*rng.NormFloat64()))
-		}
-		clear(values[:columns]) // a row of zeros stays one
-		r := &reader{data: Pack(nil, values, columns)}
-		got := r.table(3, columns)
-		for i, v := range values {
-			row := values[i/columns*columns:][:columns]
-			most := max(slices.Max(row), -slices.Min(row))
-			if math.Abs(float64(got[i]-v)) > float64(most)/254*1.001 {
-				return false
-			}
-		}
-		return r.finish("test") == nil
-	}
-	if err := quick.Check(check, nil); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if recover() == nil {
-			t.Error("an uneven table was packed")
-		}
-	}()
-	Pack(nil, make([]float32, 5), 2)
 }
 
 func TestAverageCountsEachMeaningTheSame(t *testing.T) {

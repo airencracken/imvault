@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/airencracken/comfylib/smallnet"
+
 	"imvault/internal/picturenet"
 )
 
@@ -124,7 +126,7 @@ func faceWeights(model []byte) ([]byte, error) {
 		if len(w) != weights || len(b) != bias {
 			return fmt.Errorf("layer %d has %d and %d values, not %d and %d", convolution, len(w), len(b), weights, bias)
 		}
-		out = picturenet.PackPlain(picturenet.PackPlain(out, w), b)
+		out = smallnet.AppendFloats(smallnet.AppendFloats(out, w), b)
 		return nil
 	}
 	if err := add(0, 16*3*9, 16); err != nil {

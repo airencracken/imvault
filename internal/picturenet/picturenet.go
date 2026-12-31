@@ -131,15 +131,15 @@ type Pictures struct {
 func NewPictures(weights []byte) (*Pictures, error) {
 	r := newReader(weights)
 	p := &Pictures{}
-	p.patch = linear{weights: r.table(width, patchSize), in: patchSize, out: width}
-	p.start = r.plain(width)
-	p.places = r.table(patches+1, width)
+	p.patch = linear{weights: r.values(width, patchSize), in: patchSize, out: width}
+	p.start = r.Floats(width)
+	p.places = r.values(patches+1, width)
 	p.before = r.norm()
 	for i := range p.blocks {
 		p.blocks[i] = readBlock(r)
 	}
 	p.after = r.norm()
-	p.projection = linear{weights: r.table(Size, width), in: width, out: Size}
+	p.projection = linear{weights: r.values(Size, width), in: width, out: Size}
 	return p, r.finish("picture")
 }
 

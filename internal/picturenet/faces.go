@@ -67,12 +67,12 @@ func FaceLayers() [][2]int {
 // NewFaces reads the weights of the face finder.
 func NewFaces(weights []byte) (*Faces, error) {
 	r := newReader(weights)
-	f := &Faces{first: convolution{r.plain(16 * 3 * 9), r.plain(16), 16}}
+	f := &Faces{first: convolution{r.Floats(16 * 3 * 9), r.Floats(16), 16}}
 	layers := FaceLayers()
 	next := func(cut bool) unit {
 		in, out := layers[0][0], layers[0][1]
 		layers = layers[1:]
-		return unit{r.plain(out * in), r.plain(out), r.plain(out * 9), r.plain(out), in, out, cut}
+		return unit{r.Floats(out * in), r.Floats(out), r.Floats(out * 9), r.Floats(out), in, out, cut}
 	}
 	for i, units := range []int{1, 2, 2, 2, 2, 2} {
 		for range units {

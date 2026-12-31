@@ -24,6 +24,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/comfylib/smallnet"
+
 	"imvault/internal/picturenet"
 )
 
@@ -140,9 +142,9 @@ func (p *packer) add(names ...string) {
 			continue
 		}
 		if len(t.shape) < 2 {
-			p.out = picturenet.PackPlain(p.out, t.values)
+			p.out = smallnet.AppendFloats(p.out, t.values)
 		} else {
-			p.out = picturenet.Pack(p.out, t.values, len(t.values)/t.shape[0])
+			p.out = smallnet.AppendTable(p.out, t.values, len(t.values)/t.shape[0])
 		}
 	}
 }
