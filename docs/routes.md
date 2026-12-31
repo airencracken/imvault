@@ -53,7 +53,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/gallery` | Your uploads (`q`, `page`, `sort`, `year`, `month`; `in=photo` searches what photos show, `faces=1` keeps photos with a face) |
+| `GET` | `/gallery` | Your uploads (`q`, `page`, `sort`, `year`, `month`; `q` looks in names and in what photos show, `in=photo` only in the latter, `faces=1` keeps photos with a face) |
 | `GET` | `/f/{id}/similar` | The photos you can see that are most like this one; `404` when photo search is off |
 | `POST` | `/gallery/tags` | Add tags to selected files |
 | `POST` | `/gallery/album`, `/gallery/visibility` | Add selected files to an album, or change their visibility |
