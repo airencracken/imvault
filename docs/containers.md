@@ -50,8 +50,10 @@ database migration you did not choose.
 
 Automatic backups land in `/data/backups`; see
 [automatic backups](automatic-backups.md) and copy them off the Docker host. A
-full-volume backup also keeps keys, uploads and scheduling state. Stop the
-server first:
+full-volume backup also keeps keys, uploads and scheduling state. Before an
+upgrade changes the database, Imvault
+[backs up the database](automatic-backups.md#before-an-upgrade) on the same
+volume; a full backup elsewhere also covers a lost disk. Stop the server first:
 
 ```sh
 umask 077

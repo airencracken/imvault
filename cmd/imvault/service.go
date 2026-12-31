@@ -31,6 +31,7 @@ var serviceUserCommands = map[string]bool{
 	"migrate-storage":    true,
 	"rebuild-thumbnails": true,
 	"refresh-metadata":   true,
+	"upgrade-database":   true,
 }
 
 // reexecProvisioningAsService makes `sudo imvault create-admin`, and the

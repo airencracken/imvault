@@ -41,6 +41,72 @@ the next attempt on the instance settings page. Errors also go to the service
 log. Backups are never served over the web. Service configuration and external
 credentials are not included.
 
+## Before an upgrade
+
+When a new version of Imvault has to change the database, it first makes a
+verified backup of the database as it was. This happens even when automatic
+backups are off. Nothing is changed until that backup is complete. New instances,
+and versions that do not change the database, make none.
+
+It holds the database only. An upgrade does not change photos, clips or
+`secret.key`, so they are not copied, and a large library does not need room for
+a second one.
+
+The backup is in the `backups` directory, under a name such as
+`imvault-before-0.40.0-from-0.39.0-20270110T090000.000000000Z-123`. The first one
+says `from-schema-046` instead, because older versions did not write down which
+one ran. Imvault keeps the newest two. When an upgrade fails and is tried again,
+it also keeps the first backup from before that upgrade began. Daily backups never
+push these out, and the limits above do not apply to them.
+
+Large databases take a while. Imvault does not answer until the backup and the
+upgrade are done, and its log says what it is doing.
+
+If the backup cannot be made, Imvault leaves the database alone, stops and says
+why. Most often the disk is full: the backup needs room for an uncompressed copy
+of the database, then for its archive as well. Free some space and start Imvault
+again. To upgrade without a backup, stop the service and run this once:
+
+```sh
+sudo imvault upgrade-database --without-backup
+```
+
+With Docker Compose:
+
+```sh
+docker compose stop imvault
+docker compose run --rm imvault upgrade-database --without-backup
+docker compose up -d
+```
+
+It applies to that one run. The next upgrade makes a backup again.
+
+This backup is on the same disk as the database. It helps when an upgrade goes
+wrong, but not when the disk fails, so keep copies of your backups on another
+machine too.
+
+### Go back to the version before
+
+`imvault restore` needs a backup with photos and refuses this one. Put the
+database back by hand:
+
+1. Stop the service and install the older version, without starting it.
+2. Move `imvault.db`, `imvault.db-wal` and `imvault.db-shm` out of the data
+   directory. The last two may not be there. Keep them until you have checked the
+   result.
+3. Unpack `imvault.db` from the backup into the data directory, as the service
+   account. For a `.zst` archive this needs `zstd`:
+
+   ```sh
+   sudo -u imvault tar -xf /var/lib/imvault/backups/imvault-before-VERSION/snapshot.tar.zst -C /var/lib/imvault
+   ```
+
+4. Start the older version.
+
+If you set `IMVAULT_DB`, put the file there instead. Anything uploaded since the
+upgrade will not be listed, and photos deleted since then will be listed without
+their files.
+
 ## Warnings
 
 If backups stop, owners see a warning on **Recent**, the gallery and the admin page, with the reason

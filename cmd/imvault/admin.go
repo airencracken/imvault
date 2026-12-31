@@ -17,7 +17,6 @@ import (
 	"imvault/contrib"
 	"imvault/internal/accounts"
 	"imvault/internal/config"
-	"imvault/internal/db"
 	"imvault/internal/instance"
 	"imvault/internal/models"
 	"imvault/internal/store"
@@ -48,6 +47,8 @@ func runCommand(args []string, stdin io.Reader, stdout io.Writer) error {
 		return refreshMetadata(args[1:], stdout)
 	case "migrate-storage", "rebuild-thumbnails", "backup":
 		return runMaintenance(args[0], args[1:], stdout)
+	case "upgrade-database":
+		return upgradeDatabase(args[1:], stdout)
 	case "rehearse-restore":
 		return rehearseRestore(args[1:], stdout)
 	case "restore":
@@ -150,7 +151,7 @@ func provisionAdmin(ctx context.Context, username, email, password, dataDir, dbP
 		return nil, err
 	}
 	defer closeInto(&err, lock)
-	database, err := db.Open(ctx, cfg.DBPath)
+	database, err := openLive(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}

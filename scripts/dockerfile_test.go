@@ -63,6 +63,17 @@ func TestDockerfileProbesHealthWithoutExtraPackages(t *testing.T) {
 			t.Errorf("HEALTHCHECK does not set %s", option)
 		}
 	}
+	// Docker counts failures only after the start period, and a backup before
+	// an upgrade has to fit in it.
+	for _, name := range []string{"Dockerfile", "Dockerfile.release"} {
+		text, err := os.ReadFile(filepath.Join("..", name)) // #nosec G304 -- fixed names
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(text), "--start-period=15m ") {
+			t.Errorf("%s does not leave time for a backup before an upgrade", name)
+		}
+	}
 	if !strings.Contains(check, " CMD ") || !strings.Contains(check, "/healthz") || !strings.Contains(check, "wget ") {
 		t.Errorf("HEALTHCHECK does not probe /healthz with wget: %s", check)
 	}

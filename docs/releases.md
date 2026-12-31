@@ -58,9 +58,10 @@ the service account. For scripts, pass one password line on stdin with
 [deployment](deployment.md) covers proxy and service settings. Read logs with
 `journalctl -u imvault`.
 
-An upgrade restarts a running service and leaves a stopped one stopped. Back up
-first: startup can migrate the database, and an older binary refuses a migrated
-database. See
+An upgrade restarts a running service and leaves a stopped one stopped. Startup
+can migrate the database, after
+[backing it up](automatic-backups.md#before-an-upgrade) on the same disk. Keep a
+copy on another machine too. An older binary refuses a migrated database. See
 [going back to an older binary](operations.md#going-back-to-an-older-binary).
 Debian keeps your edits to the settings file and asks before replacing it.
 

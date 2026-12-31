@@ -12,7 +12,6 @@ import (
 
 	"imvault/internal/closer"
 	"imvault/internal/config"
-	"imvault/internal/db"
 	"imvault/internal/instance"
 	"imvault/internal/metadata"
 	"imvault/internal/models"
@@ -47,7 +46,7 @@ func refreshMetadata(args []string, stdout io.Writer) (err error) {
 		return err
 	}
 	defer closeInto(&err, lock)
-	database, err := db.Open(ctx, cfg.DBPath)
+	database, err := openLive(ctx, cfg)
 	if err != nil {
 		return err
 	}

@@ -314,8 +314,8 @@
   {
     "name": "backup does not migrate",
     "file": "cmd/imvault/maintenance.go",
-    "before": "\t\treturn db.OpenCurrent",
-    "after": "\t\treturn db.Open",
+    "before": "\t\treturn func(ctx context.Context, cfg *config.Config) (*sql.DB, error) { return db.OpenCurrent(ctx, cfg.DBPath) }\n",
+    "after": "\t\treturn func(ctx context.Context, cfg *config.Config) (*sql.DB, error) { return db.Open(ctx, cfg.DBPath) }\n",
     "package": "./cmd/imvault",
     "run": "^TestBackupDoesNotMigrateAnOlderDatabase$"
   },

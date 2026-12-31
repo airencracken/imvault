@@ -27,22 +27,27 @@ var migrationsFS embed.FS
 
 // Open opens (creating if needed) the SQLite database at path and brings the
 // schema up to date. A database a newer Imvault has migrated is refused with a
-// *NewerSchemaError before anything is applied.
+// *NewerSchemaError before anything is applied. It makes no backup; OpenLive
+// does, and is what opens an instance people use.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
 	sqlDB, err := connect(ctx, path)
 	if err != nil {
 		return nil, err
 	}
-	if err := migrate(ctx, sqlDB); err != nil {
+	if err := upgrade(ctx, sqlDB); err != nil {
 		return nil, errors.Join(withPath(err, path), sqlDB.Close())
 	}
-	if err := displaytime.Initialize(ctx, sqlDB); err != nil {
-		return nil, errors.Join(err, sqlDB.Close())
-	}
-	if err := analytics.Initialize(ctx, sqlDB, time.Now()); err != nil {
-		return nil, errors.Join(err, sqlDB.Close())
-	}
 	return sqlDB, nil
+}
+
+func upgrade(ctx context.Context, sqlDB *sql.DB) error {
+	if err := migrate(ctx, sqlDB); err != nil {
+		return err
+	}
+	if err := displaytime.Initialize(ctx, sqlDB); err != nil {
+		return err
+	}
+	return analytics.Initialize(ctx, sqlDB, time.Now())
 }
 
 func connect(ctx context.Context, path string) (*sql.DB, error) {

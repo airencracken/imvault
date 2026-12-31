@@ -75,22 +75,19 @@ func validateRetention(flags *flag.FlagSet, outputDir string, keep int) error {
 }
 
 // maintenanceOpener picks how a command opens the database. Commands that
-// change the collection bring the schema up to date first, as the server does.
+// change the collection bring the schema up to date first, as the server does,
+// after the same backup.
 // A backup must copy the database exactly as it stands, so it neither migrates
 // nor reads a schema other than this binary's own; see db.OpenCurrent. Every
 // opener refuses a database a newer Imvault has migrated.
-func maintenanceOpener(command string) func(context.Context, string) (*sql.DB, error) {
+func maintenanceOpener(command string) func(context.Context, *config.Config) (*sql.DB, error) {
 	if command == "backup" {
-		return db.OpenCurrent
+		return func(ctx context.Context, cfg *config.Config) (*sql.DB, error) { return db.OpenCurrent(ctx, cfg.DBPath) }
 	}
-	return db.Open
+	return openLive
 }
 
-func withMaintenance(ctx context.Context, cfg *config.Config, open func(context.Context, string) (*sql.DB, error), run func(*store.Store, storage.Backend) error) (err error) {
-	return withMaintenanceMode(ctx, cfg, open, true, run)
-}
-
-func withMaintenanceMode(ctx context.Context, cfg *config.Config, open func(context.Context, string) (*sql.DB, error), exclusive bool, run func(*store.Store, storage.Backend) error) (err error) {
+func withMaintenanceMode(ctx context.Context, cfg *config.Config, open func(context.Context, *config.Config) (*sql.DB, error), exclusive bool, run func(*store.Store, storage.Backend) error) (err error) {
 	if _, err := os.Stat(cfg.DBPath); err != nil {
 		return fmt.Errorf("open existing database: %w", err)
 	}
@@ -99,7 +96,7 @@ func withMaintenanceMode(ctx context.Context, cfg *config.Config, open func(cont
 		return err
 	}
 	defer closeInto(&err, lock)
-	database, err := open(ctx, cfg.DBPath)
+	database, err := open(ctx, cfg)
 	if err != nil {
 		return err
 	}

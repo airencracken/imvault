@@ -27,6 +27,7 @@ Commands:
   backup               Create a verified snapshot with --output or --output-dir.
   restore              Restore --input BACKUP into a new --output DIRECTORY.
   rehearse-restore     Verify --input BACKUP by restoring and migrating a disposable copy.
+  upgrade-database     Back up and upgrade an older database, then exit.
   proxy-config         Print a Caddy, nginx, or Apache HTTPS site configuration.
   help [COMMAND]       Show help; COMMAND --help also works.
 
@@ -46,7 +47,8 @@ when the environment does not set it, and run as the service user when started a
 Root-run backups also read storage and encryption settings from the service.
 Other commands use the process environment; pass the service's settings explicitly.
 Backups can run while Imvault 0.13 or later is serving; stop older servers first.
-Stop the server before restore, migrate-storage, or rebuild-thumbnails.
+Stop the server before restore, migrate-storage, rebuild-thumbnails, or upgrade-database.
+Starting a new version backs up an older database, then upgrades it.
 
 Examples:
   IMVAULT_ADDR=127.0.0.1:8080 IMVAULT_DATA_DIR=/var/lib/imvault imvault serve
@@ -73,6 +75,7 @@ var commandDescriptions = map[string]string{
 	"migrate-storage":    "Copy and verify objects to IMVAULT_DEST_* storage. Stop the server first.\nUse the service's data/storage settings and configure the destination; see docs/storage.md.",
 	"rebuild-thumbnails": "Regenerate thumbnails, previews and video posters. Stop the server first.\nUse the service's IMVAULT_DATA_DIR and storage settings; video posters need ffmpeg.",
 	"backup":             "Create a verified, self-contained backup in a new directory. Imvault 0.13 or later can stay running.\nChoose --output NEW_DIRECTORY or --output-dir EXISTING_PARENT for dated snapshots, retaining the newest seven.\nUse --keep N with --output-dir to change retention; --keep 0 keeps all. Manual --output backups never rotate.\nStop older servers first.\nUse the service's IMVAULT_DATA_DIR and storage settings, and the Imvault version that last ran the database; backup never migrates it.",
+	"upgrade-database":   "Do what starting a new version does to an older database, then exit. Stop the server first.\nIt makes a verified backup of the database before changing it. If that backup cannot be made,\n--without-backup upgrades without one, for this run only. Uses the service's IMVAULT_DATA_DIR.",
 	"rehearse-restore":   "Restore, migrate and verify a backup in a disposable local directory.",
 	"restore":            "Verify a backup and restore it into a new local data directory.\nStop the server and restore its service configuration separately.",
 }
