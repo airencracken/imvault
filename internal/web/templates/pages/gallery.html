@@ -13,10 +13,11 @@
       <label>Year taken<select name="year"><option value="">All years</option>{{range .Years}}<option value="{{.}}" {{if eq $.List.Dates.Year .}}selected{{end}}>{{.}}</option>{{end}}<option value="unknown" {{if eq .List.Dates.Year "unknown"}}selected{{end}}>Unknown date</option></select></label>
       <label>Month taken<select name="month"><option value="">All months</option>{{range months}}<option value="{{.Value}}" {{if eq $.List.Dates.Month .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
     </div>
-    <div class="actions"><button class="btn small" type="submit">Apply filters</button><a class="btn small" href="/gallery">Clear filters</a></div>
+    <div class="actions"><button class="btn small" type="submit"{{if .List.Photos.Shows}} name="in" value="photo"{{end}}>Apply filters</button><a class="btn small" href="/gallery">Clear filters</a></div>
   </details>
 </form>
-{{template "search_notes" .List}}
+{{template "search_state" .List}}
+{{template "search_found" .List}}
 
 {{if .OnThisDay}}
 <section class="panel on-this-day" aria-labelledby="on-this-day">

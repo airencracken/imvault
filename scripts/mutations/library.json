@@ -1578,8 +1578,8 @@
   {
     "name": "the gallery filters are gone when photo search is off",
     "file": "internal/web/photo_search.go",
-    "before": "\tif !s.photoSearch(ctx) {\n\t\treturn photoFilters{}, nil",
-    "after": "\tif false {\n\t\treturn photoFilters{}, nil",
+    "before": "\tif !s.photoSearch(ctx) {\n\t\treturn false",
+    "after": "\tif false {\n\t\treturn false",
     "package": "./internal/web",
     "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
   },
@@ -1609,9 +1609,97 @@
   },
   {
     "name": "a search by name keeps its own results",
+    "file": "internal/web/photo_list.go",
+    "before": "case asked || total == 0 && len(inPhotos.Looks) > 0:",
+    "after": "case asked || len(inPhotos.Looks) > 0:",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "photos are the list when no name matches",
+    "file": "internal/web/photo_list.go",
+    "before": "case asked || total == 0 && len(inPhotos.Looks) > 0:",
+    "after": "case asked:",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "later pages of photos stay the list",
+    "file": "internal/web/photo_list.go",
+    "before": "(total == 0 || queryInt(r, \"page\", 1) <= 1)",
+    "after": "queryInt(r, \"page\", 1) <= 1",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "a broken net leaves the search by name",
+    "file": "internal/web/photo_list.go",
+    "before": "case err != nil && asked:",
+    "after": "case err != nil:",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "file names are not searched in photos",
+    "file": "internal/web/photo_list.go",
+    "before": " && !namesAFile(list.Query)",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestAFileNameIsNotSearchedInPhotos$"
+  },
+  {
+    "name": "short words with digits may be searched in photos",
+    "file": "internal/web/photo_list.go",
+    "before": "len(word) >= 5 && ",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestAFileNameIsNotSearchedInPhotos$"
+  },
+  {
+    "name": "the face filter is offered only where it helps",
     "file": "internal/web/photo_search.go",
-    "before": "if query.Get(\"in\") != \"photo\" ||",
-    "after": "if query.Get(\"in\") == \"x\" ||",
+    "before": "\t\tfilter.WithFaces = true\n\t\tif p.HasFaces",
+    "after": "\t\tif p.HasFaces",
+    "package": "./internal/web",
+    "run": "^TestTheFaceFilterIsOfferedWhereItHelps$"
+  },
+  {
+    "name": "the face filter can be turned off",
+    "file": "internal/web/photo_list.go",
+    "before": "l.Photos.Faces = !l.Photos.Faces",
+    "after": "l.Photos.Faces = true",
+    "package": "./internal/web",
+    "run": "^TestTheFaceFilterIsOfferedWhereItHelps$"
+  },
+  {
+    "name": "the next search keeps the face filter",
+    "file": "internal/web/templates/partials/library_search.html",
+    "before": "  {{if .Photos.Faces}}<input type=\"hidden\" name=\"faces\" value=\"1\">{{end}}\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestTheFaceFilterIsOfferedWhereItHelps$"
+  },
+  {
+    "name": "the matches by name can be reached from the photos",
+    "file": "internal/web/photo_list.go",
+    "before": "\tl.Photos.Shows = false\n\treturn l.address(1)",
+    "after": "\treturn l.address(1)",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "an empty search with filters says so",
+    "file": "internal/web/photo_list.go",
+    "before": "l.Searched() && (l.Photos.Faces || l.Dates.Year != \"\" || l.Dates.Month != \"\")",
+    "after": "l.Searched() && l.Photos.Faces",
+    "package": "./internal/web",
+    "run": "^TestOneSearchCoversNamesAndPhotos$"
+  },
+  {
+    "name": "sorting keeps the photos found",
+    "file": "internal/web/templates/pages/gallery.html",
+    "before": "{{if .List.Photos.Shows}} name=\"in\" value=\"photo\"{{end}}>Apply",
+    "after": ">Apply",
     "package": "./internal/web",
     "run": "^TestSearchingWhatPhotosShow$"
   },
@@ -1781,7 +1869,7 @@
     "before": "if len(ids) >= mostTokens {",
     "after": "if len(ids) > 9999 {",
     "package": "./internal/picturenet",
-    "run": "^TestSplitting$|^TestWordsAgreeWithTheReference$|^FuzzSplitting$"
+    "run": "^TestWordsAgreeWithTheReference$"
   },
   {
     "name": "two finds of one face count once",
@@ -1789,7 +1877,7 @@
     "before": "return shared(k, f) > overlapping",
     "after": "return shared(k, f) > 2",
     "package": "./internal/picturenet",
-    "run": "^TestFacesFromNonsense$|^TestFacesAgreeWithTheReference$"
+    "run": "^TestFacesFromNonsense$"
   },
   {
     "name": "the number of faces is bounded",

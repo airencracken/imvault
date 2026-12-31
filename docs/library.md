@@ -47,12 +47,14 @@ Imvault looks at each photo once, on your server, and can then find it by what
 it shows. **Your gallery** searches your own photos. **Shared** searches what
 that page lists: what everybody here has shared, and your own.
 
-- Search for something like “dog on a beach”. Matches by name, description, tag
-  or ID come first, as always. Photos that look like your words show in a row
-  above them. Choose **See all**, or tick **Search what photos show**, to see
-  them best guess first.
-- Tick **Only photos where a face was found** to narrow any list. Imvault finds
-  faces, not people, so it misses anyone turned away, far off or covered.
+- Search for something like “dog on a beach”. One search looks at names,
+  descriptions, tags and IDs, and at what photos show. If only photos match,
+  they are the results, best guess first. If a name matches too, the best photos
+  show in a row above, and **See all** lists the rest. A search for a file name
+  such as “IMG_3027.jpg” looks at names only.
+- Choose **Only with a face** beside the search to narrow any list with such
+  photos in it. Imvault finds faces, not people, so it misses anyone turned
+  away, far off or covered.
 - Open a photo and choose **More like this** for the photos closest to it among
   all you can see, including what other members share with you.
 

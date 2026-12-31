@@ -289,10 +289,10 @@ func TestBothPagesSayWhatTheirSearchSearches(t *testing.T) {
 		if box < 0 || box > strings.Index(main, want.empty) || !strings.Contains(main, `<form class="library-filters stack" method="get" action="`+path+`" role="search">`) {
 			t.Errorf("%s has no labeled search above its photos", path)
 		}
-		if strings.Count(page, `id="library-search"`) != 1 || !strings.Contains(main, "Search what photos show") || !strings.Contains(main, `placeholder="Try “beach”, a name or a tag"`) || strings.Contains(main, "Clear search") {
+		if strings.Count(page, `id="library-search"`) != 1 || !strings.Contains(main, `placeholder="Try “beach”, a name or a tag"`) || strings.Contains(main, "Clear search") || strings.Contains(main, `type="checkbox"`) || strings.Contains(main, "with a face") {
 			t.Errorf("%s: the box is not whole", path)
 		}
-		if _, page := s.get(path + "?q=%22%3E%3Cb%3E"); !strings.Contains(page, `value="&#34;&gt;&lt;b&gt;"`) || strings.Contains(page, `"><b>`) || !strings.Contains(page, "No photos or clips match these filters.") {
+		if _, page := s.get(path + "?q=%22%3E%3Cb%3E"); !strings.Contains(page, `value="&#34;&gt;&lt;b&gt;"`) || strings.Contains(page, `"><b>`) || strings.Count(page, "Nothing found for “&#34;&gt;&lt;b&gt;”. Try other words.") != 1 || strings.Contains(page, "best guess") || strings.Contains(page, "by name, description") {
 			t.Errorf("%s: a search is not escaped or not explained", path)
 		}
 	}
@@ -309,7 +309,7 @@ func TestSharedSearchWithoutPhotoSearch(t *testing.T) {
 	}
 	for _, path := range []string{"/recent", "/recent?q=red", "/recent?q=red&in=photo&faces=1"} {
 		page := l.page(t, l.olive, path)
-		for _, gone := range []string{"photo-filters", "found-in-photos", `name="in"`, `name="faces"`, "Imvault can be wrong"} {
+		for _, gone := range []string{"with a face", "found-in-photos", `name="in"`, `name="faces"`, "Imvault can be wrong"} {
 			if strings.Contains(page, gone) {
 				t.Errorf("%s still has %q", path, gone)
 			}
@@ -331,12 +331,18 @@ func TestTheClosestPhotosAreMarked(t *testing.T) {
 		if got := strings.Fields(l.cards(page)); len(got) != 2 || !strings.Contains(page, "No photo clearly looks like “faint red”. These come closest, and may not fit.") || strings.Contains(page, "best guess first") {
 			t.Errorf("%s shows %v without saying they are guesses", path, got)
 		}
-		if page := l.page(t, l.olive, path+"?q=faint+red"); !strings.Contains(page, "Closest to “faint red”") || strings.Contains(page, "Photos that look like") {
-			t.Errorf("%s: the row does not say so", path)
+		if page := l.page(t, l.olive, path+"?q=faint+red"); !strings.Contains(page, "These come closest, and may not fit.") || strings.Contains(page, "best guess first") {
+			t.Errorf("%s: the same photos are not marked when no name matches", path)
 		}
 		if page := l.page(t, l.olive, path+"?q=red&in=photo"); strings.Contains(page, "come closest") || !strings.Contains(page, "best guess first") {
 			t.Errorf("%s: photos that fit are called guesses", path)
 		}
+	}
+	if _, err := l.h.store.DB().ExecContext(t.Context(), "UPDATE files SET description='faint red' WHERE id=?", l.ids["lawn"]); err != nil {
+		t.Fatal(err)
+	}
+	if page := l.page(t, l.olive, "/gallery?q=faint+red"); !strings.Contains(page, "Closest to “faint red”, but may not fit") || strings.Contains(page, "Photos that look like") || l.cards(page) != "lawn" {
+		t.Error("the row above the names does not say so")
 	}
 }
 
@@ -358,5 +364,110 @@ func TestSharedSaysWhenItsPhotosWait(t *testing.T) {
 	add("members", 95)
 	if page := l.page(t, l.olive, "/recent?q=red&in=photo"); !strings.Contains(page, "Some photos haven") || !strings.Contains(page, waiting) {
 		t.Error("the page does not say that a photo waits")
+	}
+}
+
+// What was found in photos is the list when no name matches, and a row above
+// it when some do. Nobody has to choose where to search.
+func TestOneSearchCoversNamesAndPhotos(t *testing.T) {
+	l := newSearchLibrary(t)
+	for _, c := range []struct{ path, list, says, not string }{
+		// Only photos match: they are the list, and nothing sounds like failure.
+		{"/gallery?q=green", "lawn", "1 photo looks like “green”, best guess first.", "by name"},
+		{"/recent?q=green", "lawn", "1 photo looks like “green”, best guess first.", "Nothing"},
+		{"/gallery?q=green&page=7", "lawn", "1 photo looks like", "found-in-photos"},
+		// Only a name matches.
+		{"/gallery?q=lawn", "lawn", "1 match for “lawn” by name, description, tag or ID.", "found-in-photos"},
+		// Both do.
+		{"/gallery?q=red", "red-named-sky", `id="found-in-photos">Photos that look like “red”</h2>`, "best guess first"},
+		{"/gallery?q=red", "red-named-sky", `>1 match for “red” by name, description, tag or ID</h2>`, "Nothing"},
+		// An address that asks for photos still gets only those, and a way to the rest.
+		{"/gallery?q=red&in=photo", "brick rose", `href="/gallery?q=red">Also show 1 by name</a>`, "found-in-photos"},
+		{"/gallery?q=green&in=photo", "lawn", "1 photo looks like", "Also show"},
+		{"/gallery?q=red&in=photo&faces=1", "brick", `href="/gallery?faces=1&amp;q=red">Also show 1 by name</a>`, "found-in-photos"},
+		// Neither does.
+		{"/gallery?q=purple", "", "Nothing found for “purple”. Try other words.", "by name, description"},
+		{"/gallery?q=purple&in=photo", "", "Nothing found for “purple”. Try other words.", "by name, description"},
+		{"/gallery?q=lawn&faces=1", "", "Nothing found for “lawn” with these filters.", "by name, description"},
+		{"/gallery?q=lawn&year=1999", "", "Nothing found for “lawn” with these filters.", "by name, description"},
+		{"/gallery?year=1999", "", "No photos or clips match these filters.", "Nothing found"},
+		// A net that fails takes nothing from the search by name.
+		{"/gallery?q=broken", "", "Nothing found for “broken”.", "found-in-photos"},
+	} {
+		page := l.page(t, l.olive, c.path)
+		_, main, _ := strings.Cut(page, "<h1>")
+		if got := sortedNames(l.cards(main)); got != c.list || !strings.Contains(main, c.says) || strings.Contains(main, c.not) {
+			t.Errorf("%s lists %q, or lacks %q, or has %q", c.path, got, c.says, c.not)
+		}
+		if strings.Contains(c.path, "q=") && !strings.Contains(main, `href="/`+c.path[1:strings.Index(c.path, "?")]+`">Clear search</a>`) {
+			t.Errorf("%s cannot be cleared", c.path)
+		}
+	}
+	// A photo in such a list keeps it for the photos beside it.
+	if page := l.page(t, l.olive, "/gallery?q=green"); !strings.Contains(page, "?from=gallery&amp;in=photo&amp;q=green") {
+		t.Error("the photos found lose the search")
+	}
+}
+
+// The face filter is offered where it leaves something, says when it is on,
+// and is kept by the next search.
+func TestTheFaceFilterIsOfferedWhereItHelps(t *testing.T) {
+	l := newSearchLibrary(t)
+	const offer, on = `">Only with a face</a>`, `">With or without a face</a>`
+	for path, want := range map[string]string{
+		"/recent":                        `href="/recent?faces=1` + offer,
+		"/gallery":                       `href="/gallery?faces=1` + offer,
+		"/gallery?q=red&sort=taken":      `href="/gallery?faces=1&amp;q=red&amp;sort=taken` + offer,
+		"/gallery?q=red&in=photo":        `href="/gallery?faces=1&amp;in=photo&amp;q=red` + offer,
+		"/gallery?q=green":               "",
+		"/gallery?q=lawn":                "",
+		"/gallery?q=purple":              "",
+		"/gallery?faces=1":               `href="/gallery` + on,
+		"/recent?q=red&in=photo&faces=1": `href="/recent?in=photo&amp;q=red` + on,
+		"/gallery?q=purple&faces=1":      `href="/gallery?q=purple` + on,
+	} {
+		page := l.page(t, l.olive, path)
+		if want == "" && (strings.Contains(page, offer) || strings.Contains(page, on)) || !strings.Contains(page, want) {
+			t.Errorf("%s: the filter is not as expected", path)
+		}
+		active := strings.Contains(path, "faces=1")
+		_, form, _ := strings.Cut(page, `role="search">`)
+		form, _, _ = strings.Cut(form, "</form>")
+		if strings.Contains(form, `<input type="hidden" name="faces" value="1">`) != active || strings.Contains(page, "Only photos a face was found in.") != active {
+			t.Errorf("%s: the filter does not say or keep that it is on", path)
+		}
+	}
+	// Ash has a photo with a face, but not one that others may know of.
+	if _, err := l.h.store.DB().ExecContext(t.Context(), "DELETE FROM photo_faces WHERE sha256 IN (SELECT sha256 FROM files WHERE user_id=?)", l.oliveID); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(l.page(t, l.olive, "/recent"), offer) || !strings.Contains(l.page(t, l.ash, "/recent"), offer) {
+		t.Error("the filter tells of a hidden photo, or is missing")
+	}
+}
+
+// Looking for a file by its name or ID does not bring up photos that are a
+// little like nonsense.
+func TestAFileNameIsNotSearchedInPhotos(t *testing.T) {
+	for text, want := range map[string]bool{
+		"IMG_3027.jpg": true, "IMG_3027": true, "holiday.jpeg": true, "DSC01234": true, "k3v9x2ab": true, "my IMG_1": true, "a.PNG": true,
+		"dog on a beach": false, "": false, "sunset 2019": false, "3d": false, "2 dogs": false, "St. James": false, "red.": false, "mp3": false, "blåbær": false,
+	} {
+		if namesAFile(text) != want {
+			t.Errorf("%q: %t", text, !want)
+		}
+	}
+	l := newSearchLibrary(t)
+	words := l.reader.words.Load()
+	for path, want := range map[string]string{"/gallery?q=rose.jpg": "rose", "/gallery?q=red_1234.jpg": "", "/recent?q=" + l.ids["brick"] + "_": ""} {
+		if page := l.page(t, l.olive, path); l.cards(page) != want || strings.Contains(page, "found-in-photos") {
+			t.Errorf("%s lists %q", path, l.cards(page))
+		}
+	}
+	if l.reader.words.Load() != words {
+		t.Error("a file name was read as words")
+	}
+	if got := sortedNames(l.cards(l.page(t, l.olive, "/gallery?q=red_1234.jpg&in=photo"))); got != "brick rose" {
+		t.Errorf("an address that asks for photos finds %q", got)
 	}
 }

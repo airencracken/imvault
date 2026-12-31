@@ -2,15 +2,15 @@
 <header class="page-head">
   <div>
     <h1>Recently shared</h1>
-    <p class="muted">What everybody here has shared, newest first.</p>
+    {{if not .List.Narrowed}}<p class="muted">What everybody here has shared, newest first.</p>{{end}}
   </div>
 </header>
 {{backupNotice .OwnerBackup "/admin/settings#backup-heading"}}
 <form class="library-filters stack" method="get" action="/recent" role="search">
   {{template "search_box" .List}}
-  {{if .List.Narrowed}}<div class="actions"><a class="btn small" href="/recent">Clear search</a></div>{{end}}
 </form>
-{{template "search_notes" .List}}
+{{template "search_state" .List}}
+{{template "search_found" .List}}
 
 <div {{template "viewer_list" .Pagination}}>{{template "file_grid" .Grid}}</div>
 {{template "pagination" .Pagination}}
