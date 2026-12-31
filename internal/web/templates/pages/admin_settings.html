@@ -162,6 +162,21 @@
   <button class="btn primary" type="submit">Save settings</button>
 </form>
 
+{{with .Photos}}{{if .Offered}}
+<section class="comfy-admin-section panel stack" id="photo-search" aria-labelledby="photo-search-heading">
+  <h2 id="photo-search-heading">Photo search</h2>
+  <p>{{if .On}}<strong>On.</strong> Photos looked at: {{.Seen}}. Waiting: {{.Waiting}}.{{else}}<strong>Off.</strong> Imvault doesn't look at photos.{{end}}</p>
+  <p>When it's on, this server looks at each photo and stores two things: numbers that say roughly what it shows, and where faces are. That lets members search for words such as “beach”, find more photos like one, and list photos with faces in them. It doesn't recognize anybody. Nothing leaves this server, and members only ever find photos they can already see.</p>
+  <p>New uploads are looked at after they are saved. Photos already here follow slowly, using at most a quarter of one processor core.</p>
+  <p>Turning it off removes the search, the buttons and the filter for everybody, and deletes everything learned from photos. The photos stay. Backups made earlier still hold what was learned. Turning it on again starts from the beginning.</p>
+  <form method="post" action="/admin/settings/photo-search"{{if .On}} data-confirm="Turn photo search off?" data-confirm-detail="Everything learned from photos is deleted. The photos stay." data-confirm-action="Turn off"{{end}}>
+    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+    <input type="hidden" name="photo_search" value="{{if .On}}off{{else}}on{{end}}">
+    <button class="btn" type="submit">{{if .On}}Turn photo search off{{else}}Turn photo search on{{end}}</button>
+  </form>
+</section>
+{{end}}{{end}}
+
 <section class="comfy-admin-section panel stack">
   <h2>Favicon and mascot</h2>
   <p class="muted">Upload a PNG, JPEG, or GIF image up to 2 MiB. The server converts it to PNG before serving it on this instance.</p>

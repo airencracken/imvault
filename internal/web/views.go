@@ -183,6 +183,7 @@ func (v *authView) setMode(mode join.Mode) {
 type galleryView struct {
 	base
 	Dates      libraryDates
+	Photos     photoFilters
 	Years      []string
 	Albums     []*models.Album
 	Grid       fileCardsView
@@ -368,6 +369,7 @@ type fileView struct {
 	Gallery         galleryNavigation
 	Back, BackLabel string
 	DuplicateReview bool
+	Similar         bool // there is a page of photos like this one
 	Albums          []*models.Album
 	TagsFragment    tagsFragmentView
 	// ReportForm is present when the viewer may report this, which is a

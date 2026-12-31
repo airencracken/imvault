@@ -432,6 +432,10 @@ const (
 	// no configuration default: links are on until an administrator turns
 	// them off, and clearing the other settings leaves it as it is.
 	SettingShareLinks = "share_links_enabled"
+	// SettingPhotoSearch is the administrators' switch for looking at photos.
+	// It has no configuration default either: it is on until turned off, and
+	// clearing the other settings leaves it as it is.
+	SettingPhotoSearch = "photo_search_enabled"
 	// SettingJoinWaiting and SettingJoinPerHour are the administrators'
 	// limits on requests to join: how many may wait at once, and how many
 	// one visitor may send an hour. They have no configuration default

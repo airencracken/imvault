@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkThemes } from "./browser-themes.mjs";
 import { checkPhotoRotation } from "./browser-rotation.mjs";
-import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkPhotoLooks, checkUploadQueue } from "./browser-library.mjs";
+import { checkAlbumNavigation, checkDuplicates, checkLibrary, checkPhotoLooks, checkPhotoSearch, checkUploadQueue } from "./browser-library.mjs";
 import { checkAlbumLayout, checkSharedAlbumCard } from "./browser-albums.mjs";
 import { checkAlbumSlideshow } from "./browser-slideshow.mjs";
 import { checkShareLinks } from "./browser-sharelinks.mjs";
@@ -499,13 +499,16 @@ async function main() {
 
     await checkDuplicates(page, base, fileID);
     record("duplicate review opens both copies and returns after Trash", true);
-    await checkPhotoLooks(page, base, async (name) => {
+    const shot = async (name) => {
       // Set IMVAULT_SCREENSHOTS to a folder to keep pictures of the lists.
       if (!process.env.IMVAULT_SCREENSHOTS) return;
       const { data } = await page.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
       await writeFile(join(process.env.IMVAULT_SCREENSHOTS, `${name}.png`), Buffer.from(data, "base64"));
-    });
+    };
+    await checkPhotoLooks(page, base, shot);
     record("photos that look alike and blurry photos are listed, answered and cleared out", true);
+    await checkPhotoSearch(page, base, shot);
+    record("photos are found by what they show and by what they are like", true);
     await page.goto(`${base}/f/${fileID}`);
 
     const rotatedPhoto = await checkPhotoRotation(page, base);

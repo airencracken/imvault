@@ -41,6 +41,39 @@ of the ones shaken by 1% of their width, but only about half of those shaken
 by half that. Between 1% and 5% of the untouched photos were listed as blurry,
 and most of those really were soft.
 
+## Searching what photos show
+
+Imvault looks at each photo once, on your server, and can then find it by what
+it shows. In **Your gallery**:
+
+- Search for something like “dog on a beach”. Matches by name, description, tag
+  or ID come first, as always. Photos that look like your words show in a row
+  above them. Choose **See all**, or tick **Search what photos show**, to see
+  them best guess first.
+- Tick **Only photos where a face was found** to narrow any list. Imvault finds
+  faces, not people, so it misses anyone turned away, far off or covered.
+- Open a photo and choose **More like this** for the photos closest to it among
+  all you can see, including what other members share with you.
+
+These are guesses, and some are wrong. Imvault understands English best,
+and plain words better than names, numbers or text in the picture. It looks at
+the middle square of a photo, before any turning you did in Imvault. Clips and
+animations are left out.
+
+You only ever find photos you could open anyway. Visitors and people with a
+share link can't search this way.
+
+Imvault doesn't recognize anybody. For each photo it stores 512 small numbers
+that say roughly what it shows, and where faces are, but nothing that tells one
+face from another. Deleting a photo for good deletes this too. An
+administrator can [turn all of it off](operations.md#photo-search).
+
+On 4,000 photos with checked labels and 143 everyday words, about 81% of the
+photos Imvault found for a word were right, and it found about half of the
+right ones. It found a face in 85% of the photos with one, and in 5% of the
+photos without a person. For photos of one place or thing, the closest photo
+was of the same one 89% of the time.
+
 ## Moments
 
 Choose **Moments** in your gallery to find groups of two or more of your

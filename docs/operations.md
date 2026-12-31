@@ -132,6 +132,26 @@ time and rests three quarters of the time, so after the upgrade allow about
 half an hour for every 10,000 photos on a fast server. It picks up where it
 stopped after a restart.
 
+### Photo search
+
+A third worker looks at photos for [searching what they
+show](library.md#searching-what-photos-show). It starts when an upload is
+stored, so an upload never waits for it, and works through older photos the
+latest first. It uses one processor core at most a quarter of the time: allow
+about four to six hours for every 10,000 photos already there, once. It needs
+about 100 MiB of memory while it works, lets go of it two minutes later, and
+adds about 1 KiB to the database for each photo. It picks up where it stopped
+after a restart. A preview it can't read is tried once.
+
+Nothing is downloaded and nothing leaves the server. The nets are part of the
+program, which makes it about 23 MiB larger.
+
+Photo search is on unless you turn it off under **Admin > Settings > Photo
+search**. Off means that no photo is looked at, the search, buttons and filter
+are gone for everybody, and everything learned from photos is deleted at once.
+Backups made earlier still hold it. Turning it on again starts over. Clearing
+the stored settings leaves this switch as it is.
+
 After downtime, the first pass catches up. Failed object deletions are retried
 once storage is reachable. Old renditions kept by a manual rebuild are not
 collected; see [rebuilding thumbnails](storage.md#rebuilding-thumbnails-and-posters).

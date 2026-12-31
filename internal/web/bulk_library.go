@@ -59,7 +59,7 @@ func (s *Server) handleBulkLibrary(w http.ResponseWriter, r *http.Request) {
 	}
 	q := url.Values{}
 	s.flashQuery(q, kind, message)
-	for _, field := range []string{"q", "page", "sort", "year", "month"} {
+	for _, field := range append([]string{"q", "page", "sort", "year", "month"}, photoFilterFields...) {
 		if value := r.PostForm.Get(field); value != "" {
 			q.Set(field, value)
 		}

@@ -50,8 +50,9 @@ type galleryNavigation struct {
 	Next      string
 }
 
-func galleryQuery(search string, dates libraryDates, page int, detail bool) url.Values {
+func galleryQuery(search string, dates libraryDates, photos photoFilters, page int, detail bool) url.Values {
 	query := url.Values{}
+	photos.set(query)
 	for key, value := range map[string]string{"q": search, "sort": dates.Sort, "year": dates.Year, "month": dates.Month} {
 		if value != "" {
 			query.Set(key, value)
@@ -80,10 +81,16 @@ func (s *Server) galleryNavigation(r *http.Request, user *models.User, file *mod
 	if err != nil {
 		return galleryNavigation{}
 	}
-	back := galleryQuery(filter.Search, dates, page, false).Encode()
+	search := filter.Search
+	photos, err := s.applyPhotoFilters(r, &filter)
+	if err != nil {
+		s.log.Warn("photo navigation", "error", err)
+		return galleryNavigation{}
+	}
+	back := galleryQuery(search, dates, photos, page, false).Encode()
 	nav := galleryNavigation{Back: "/gallery?" + back + "#file-" + file.ID, BackLabel: "Back to gallery"}
 	nav.Previous, nav.Next = s.photoNeighbors(r, file.ID, page, filter, func(id string, page int) string {
-		return "/f/" + id + "?" + galleryQuery(filter.Search, dates, page, true).Encode()
+		return "/f/" + id + "?" + galleryQuery(search, dates, photos, page, true).Encode()
 	})
 	return nav
 }

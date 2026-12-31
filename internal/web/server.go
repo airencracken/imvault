@@ -45,6 +45,11 @@ var staticFS embed.FS
 // Server holds the application dependencies and the routing table.
 type Server struct {
 	Backups *autobackup.Runner
+	// Pictures looks at photos for search. It is set before the workers start,
+	// or left empty for a server without photo search.
+	Pictures PictureReader
+	// look wakes the background pass that uses it.
+	look chan struct{}
 	// api is the scoped router every /api/v1/ route is registered on.
 	api *apiscope.Router
 	// monitor counts requests per route for the site health dashboard.
@@ -131,6 +136,7 @@ func New(cfg *config.Config, st *store.Store, objects storage.Backend, proc *med
 	}
 
 	s := &Server{
+		look:              make(chan struct{}, 1),
 		shareLinks:        shareLinks,
 		cfg:               cfg,
 		store:             st,
@@ -213,6 +219,7 @@ func (s *Server) StartWorkers(ctx context.Context) {
 	go s.StartCleanup(ctx)
 	go s.StartMailRetry(ctx)
 	go s.measureLoop(ctx)
+	go s.lookLoop(ctx)
 }
 
 // routes builds the ServeMux. Patterns use Go 1.22 method-and-wildcard syntax.
@@ -257,6 +264,7 @@ func (s *Server) routes() *http.ServeMux {
 	// Library
 	mux.HandleFunc("GET /moments", s.requireUser(s.showMoments))
 	mux.HandleFunc("POST /moments", s.requireUser(s.keepMoment))
+	mux.HandleFunc("GET /f/{id}/similar", s.requireUser(s.handleSimilar))
 	mux.HandleFunc("GET /gallery", s.requireUser(s.handleGallery))
 	mux.HandleFunc("POST /gallery/tags", s.requireUser(s.handleBulkTags))
 	mux.HandleFunc("POST /gallery/{action}", s.requireUser(s.handleBulkLibrary))
@@ -399,6 +407,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /admin/settings", s.requireAdmin(s.handleAdminSettings))
 	mux.HandleFunc("POST /admin/settings", s.requireAdmin(s.handleAdminSaveSettings))
 	mux.HandleFunc("POST /admin/settings/branding-assets", s.requireAdmin(s.handleAdminSaveBrandingAssets))
+	mux.HandleFunc("POST /admin/settings/photo-search", s.requireAdmin(s.handleAdminPhotoSearch))
 	mux.HandleFunc("POST /admin/settings/clear", s.requireAdmin(s.handleAdminClearSettings))
 	mux.HandleFunc("GET /admin/share-links", s.requireAdmin(s.handleAdminShareLinks))
 	mux.HandleFunc("POST /admin/share-links", s.requireAdmin(s.handleAdminShareLinksSwitch))

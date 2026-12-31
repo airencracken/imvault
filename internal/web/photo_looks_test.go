@@ -204,7 +204,6 @@ func TestStoredPhotosAreMeasuredInTheBackground(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	onward := func(time.Duration) bool { return true }
 	forget()
 	if _, page := member.get("/duplicates"); !strings.Contains(page, "still looking through your photos") || strings.Contains(page, `id="file-`) {
 		t.Fatal("unmeasured photos were listed, or not mentioned")

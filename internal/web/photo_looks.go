@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"time"
 
@@ -242,17 +241,9 @@ func (s *Server) measureStored(ctx context.Context, rest func(time.Duration) boo
 }
 
 func (s *Server) measureOne(ctx context.Context, p store.PreviewToMeasure) error {
-	src, err := s.objects.Open(ctx, p.PreviewKey)
+	raw, err := s.readPreview(ctx, p.PreviewKey)
 	if err != nil {
-		return fmt.Errorf("open preview %s: %w", p.PreviewKey, err)
-	}
-	defer s.closeLogged(src, "preview")
-	raw, err := io.ReadAll(io.LimitReader(src, maxPreviewBytes+1))
-	if err != nil {
-		return fmt.Errorf("read preview %s: %w", p.PreviewKey, err)
-	}
-	if len(raw) > maxPreviewBytes {
-		raw = nil // too large to measure, now or later
+		return err
 	}
 	return s.measurePhoto(ctx, p, raw)
 }

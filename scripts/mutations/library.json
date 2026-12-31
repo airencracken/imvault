@@ -66,8 +66,8 @@
   {
     "name": "keep the filtered gallery empty state distinct",
     "file": "internal/web/handlers_pages.go",
-    "before": "if query != \"\" || dates.Year != \"\" {",
-    "after": "if dates.Year != \"\" {",
+    "before": "case query != \"\" || dates.Year != \"\" || photos.Faces:",
+    "after": "case dates.Year != \"\" || photos.Faces:",
     "package": "./internal/web",
     "run": "^TestLibraryNavigationAndSearchStates$"
   },
@@ -338,7 +338,7 @@
   {
     "name": "on this day stays off filtered galleries",
     "file": "internal/web/handlers_pages.go",
-    "before": "if page == 1 && query == \"\" && dates.Year == \"\" && dates.Sort != \"taken\" {",
+    "before": "if page == 1 && query == \"\" && dates.Year == \"\" && dates.Sort != \"taken\" && !photos.Faces {",
     "after": "if true {",
     "package": "./internal/web",
     "run": "^TestOnThisDayInTheGallery$"

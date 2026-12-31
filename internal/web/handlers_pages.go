@@ -34,6 +34,12 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusBadRequest, sentence(err.Error()))
 		return
 	}
+	photos, err := s.applyPhotoFilters(r, &filter)
+	if err != nil {
+		s.log.Error("gallery: search in photos", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
+		return
+	}
 
 	total, err := s.store.CountFiles(r.Context(), filter)
 	if err != nil {
@@ -53,14 +59,18 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	empty := "You have not uploaded anything yet."
-	if query != "" || dates.Year != "" {
-		empty = "No photos or clips match these filters."
+	if page == 1 {
+		s.hintPhotos(r, &photos, filter, dates)
 	}
-	grid := s.grid(r, files, true, true, "", empty)
+	if photos.Shows || photos.Faces {
+		if photos.Waiting, err = s.store.PhotosUnseen(r.Context(), store.FileQuery{OwnerID: &user.ID}); err != nil {
+			s.log.Error("gallery: photos not looked at", "error", err)
+		}
+	}
+	grid := s.grid(r, files, true, true, "", galleryEmpty(query, dates, photos))
 	grid.SelectionForm = "bulk-tags"
 	grid.ShowTaken = true
-	grid.DetailQuery = "?" + galleryQuery(query, dates, page, true).Encode()
+	grid.DetailQuery = "?" + galleryQuery(query, dates, photos, page, true).Encode()
 	years, err := s.store.CaptureYears(r.Context(), user.ID)
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, "Photo dates couldn't be loaded. Please try again.")
@@ -72,7 +82,7 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		slices.Reverse(years)
 	}
 	var memories []onThisDayGroup
-	if page == 1 && query == "" && dates.Year == "" && dates.Sort != "taken" {
+	if page == 1 && query == "" && dates.Year == "" && dates.Sort != "taken" && !photos.Faces {
 		memories = s.onThisDay(r, user)
 	}
 	s.renderPage(w, r, http.StatusOK, "gallery", galleryView{
@@ -83,9 +93,23 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		Query:      query,
 		Pagination: pg,
 		Dates:      dates,
+		Photos:     photos,
 		Years:      years,
 		Albums:     s.contributableAlbums(r, user),
 	})
+}
+
+// galleryEmpty says why the gallery lists nothing.
+func galleryEmpty(query string, dates libraryDates, photos photoFilters) string {
+	switch {
+	case photos.Shows:
+		return "No photo here looks like that. Try other words."
+	case len(photos.Hint) > 0:
+		return "Nothing matches by name, description, tag or ID."
+	case query != "" || dates.Year != "" || photos.Faces:
+		return "No photos or clips match these filters."
+	}
+	return "You have not uploaded anything yet."
 }
 
 // handleRecent shows what the instance has shared, newest first.
@@ -189,6 +213,7 @@ func (s *Server) handleFilePage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	view.Similar = s.offersSimilar(r.Context(), user, file)
 	view.Details = s.detailsFor(r.Context(), file, user)
 
 	if view.IsOwner {

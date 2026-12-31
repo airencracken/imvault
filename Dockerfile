@@ -34,3 +34,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 ENTRYPOINT ["/usr/local/bin/imvault"]
 COPY --from=build --chown=0:0 /out/imvault /usr/local/bin/imvault
 COPY LICENSE README.md /usr/share/doc/imvault/
+COPY internal/picturenet/weights/LICENSES.txt /usr/share/doc/imvault/PICTURE_NETS_LICENSES.txt

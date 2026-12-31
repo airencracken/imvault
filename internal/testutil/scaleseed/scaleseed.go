@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"imvault/internal/photolook"
+	"imvault/internal/picturenet"
+	"imvault/internal/pictures"
 	"imvault/internal/store"
 )
 
@@ -153,7 +155,28 @@ func (s *seeder) looks() error {
 			return fmt.Errorf("seed look: %w", err)
 		}
 	}
-	return nil
+	return s.sights(blobs)
+}
+
+// sights gives every photo a meaning of its own, and one in four a face.
+func (s *seeder) sights(blobs int) error {
+	insert, err := s.tx.PrepareContext(s.ctx, `INSERT INTO photo_sights (sha256, preview_key, version, meaning)
+		SELECT sha256, preview_key, ?, ? FROM blobs WHERE rowid = ?`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = insert.Close() }()
+	meaning := make([]byte, picturenet.Size)
+	for row := 1; row <= blobs; row++ {
+		for i := range meaning {
+			meaning[i] = uint8(s.rng.IntN(256))
+		}
+		if _, err := insert.ExecContext(s.ctx, pictures.Version, meaning, row); err != nil {
+			return fmt.Errorf("seed sight: %w", err)
+		}
+	}
+	_, err = s.exec(`INSERT INTO photo_faces SELECT sha256, 0, 0.1, 0.1, 0.2, 0.2, 0.9 FROM photo_sights WHERE rowid % 4 = 0`)
+	return err
 }
 
 func (s *seeder) members() error {

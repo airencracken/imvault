@@ -11,6 +11,8 @@ internal/maintenance storage migration, rendition rebuilds, backup and restore
 internal/instance    locks shared by the server and maintenance commands
 internal/imaging     decode, orient, downscale and encode still images
 internal/media       classify uploads; animations and video
+internal/picturenet  neural nets for photos and words, in plain Go, with their weights
+internal/pictures    look at a preview for photo search
 internal/metadata    strip identifying metadata from served media
 internal/accounts    account validation shared by forms and local commands
 internal/apikeys     API key generation and verification
@@ -21,6 +23,7 @@ internal/totp        time-based one-time passwords
 internal/web         routes, middleware, handlers, templates, static assets, mail queue
 scripts/demo.sh      seeded throwaway instance (make demo)
 scripts/genmedia     sample images for the demo
+scripts/gennets      make the weights in internal/picturenet from the published nets
 contrib/             services, proxy configs, distro packaging
 ```
 

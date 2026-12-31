@@ -396,6 +396,7 @@ func (s *Server) storeStill(
 		if err := s.measurePhoto(ctx, store.PreviewToMeasure{SHA256: sha, PreviewKey: keys.preview}, result.Preview.Data); err != nil {
 			s.log.Warn("measure an uploaded photo", "id", file.ID, "error", err)
 		}
+		s.lookSoon()
 	}
 
 	return file, nil

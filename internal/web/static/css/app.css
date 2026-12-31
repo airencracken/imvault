@@ -584,6 +584,12 @@ details.file-edit > * + * { margin-top: 1rem; }
 .library-filters { margin-bottom: 1.25rem; }
 .search-row { display: flex; align-items: stretch; gap: .5rem; }
 .search-row input { flex: 1; min-width: 0; margin: 0; }
+.photo-filters { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.photo-filters label.row { min-height: 2.25rem; margin: 0; font-size: .9rem; }
+.similar-head { justify-content: flex-start; flex-wrap: nowrap; gap: 1rem; }
+.similar-head > a { flex: 0 0 auto; }
+.similar-head img { display: block; inline-size: 6rem; block-size: 6rem; border-radius: calc(var(--radius) * .65); object-fit: cover; }
+.similar-head h1, .similar-head p { overflow-wrap: anywhere; }
 .library-filters .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .bulk-toolbar { margin-bottom: .75rem; }
 .bulk-panel { margin-bottom: 1.25rem; }

@@ -53,7 +53,8 @@ Opened without an account. Every path answers `404` once the link stops working.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/gallery` | Your uploads (`q`, `page`, `sort`, `year`, `month`) |
+| `GET` | `/gallery` | Your uploads (`q`, `page`, `sort`, `year`, `month`; `in=photo` searches what photos show, `faces=1` keeps photos with a face) |
+| `GET` | `/f/{id}/similar` | The photos you can see that are most like this one; `404` when photo search is off |
 | `POST` | `/gallery/tags` | Add tags to selected files |
 | `POST` | `/gallery/album`, `/gallery/visibility` | Add selected files to an album, or change their visibility |
 | `GET` | `/duplicates` | Your identical uploads (`page`), and the start of the two lists below |
@@ -187,6 +188,7 @@ Administrators only.
 | `POST` | `/admin/mail/{id}/retry`, `/admin/mail/{id}/delete` | Retry or discard a message |
 | `GET` `POST` | `/admin/settings` | Instance settings |
 | `POST` | `/admin/settings/branding-assets` | Upload or remove the mascot and favicon |
+| `POST` | `/admin/settings/photo-search` | Turn photo search `on` or `off` (`photo_search`); off deletes what was learned |
 | `POST` | `/admin/settings/clear` | Drop saved settings and use the configuration again |
 | `POST` | `/admin/maintenance/storage` | Recalculate storage usage |
 | `POST` | `/admin/maintenance/blobs` | Recalculate shared-content reference counts |

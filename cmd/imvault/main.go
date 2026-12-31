@@ -28,6 +28,7 @@ import (
 	"imvault/internal/instance"
 	"imvault/internal/logging"
 	"imvault/internal/media"
+	"imvault/internal/pictures"
 	"imvault/internal/secrets"
 	"imvault/internal/storage"
 	"imvault/internal/store"
@@ -143,6 +144,7 @@ func run() (err error) {
 		return err
 	}
 	srv.Backups = backups
+	srv.Pictures = pictures.NewReader()
 	defer runSetupBackups(ctx, wizard, backups)()
 
 	httpServer := &http.Server{

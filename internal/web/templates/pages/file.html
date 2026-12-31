@@ -20,6 +20,7 @@
     <p class="preview-actions">
       <button class="btn small" type="button" data-viewer-offer hidden {{template "viewer_item" (viewerItem .File "")}}>View full screen</button>
       {{if not .File.IsVideo}}<a class="btn small" href="/f/{{.File.ID}}/raw">Open the original</a>{{end}}
+      {{if .Similar}}<a class="btn small" href="/f/{{.File.ID}}/similar">More like this</a>{{end}}
     </p>
   </div>
 

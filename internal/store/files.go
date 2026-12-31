@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -181,6 +182,13 @@ type FileQuery struct {
 	FavoritedBy *int64
 	// Search matches the file id, current filename, and attached tag names/slugs.
 	Search string
+	// WithFaces restricts results to photos a face was found in.
+	WithFaces bool
+	// OtherThan leaves out files with this content.
+	OtherThan string
+	// Looks, when not nil, restricts results to this content and orders it as
+	// listed, unless SortTaken is set. It never widens who may see a file.
+	Looks []string
 	// Limit caps the number of rows; defaults to 60.
 	Limit int
 	// Offset skips rows for pagination.
@@ -209,7 +217,24 @@ func (q FileQuery) relations() ([]string, []any) {
 		clauses = append(clauses, `f.id IN (SELECT file_id FROM favorites WHERE user_id = ?)`)
 		args = append(args, *q.FavoritedBy)
 	}
+	if q.WithFaces {
+		clauses = append(clauses, `EXISTS (SELECT 1 FROM photo_faces WHERE sha256=f.sha256)`)
+	}
+	if q.OtherThan != "" {
+		clauses = append(clauses, `f.sha256 <> ?`)
+		args = append(args, q.OtherThan)
+	}
+	if q.Looks != nil {
+		clauses = append(clauses, `f.sha256 IN (SELECT value FROM json_each(?))`)
+		args = append(args, contentList(q.Looks))
+	}
 	return clauses, args
+}
+
+// contentList is a list of content as JSON, to pass as one value.
+func contentList(contents []string) string {
+	list, _ := json.Marshal(contents) // strings always can be written
+	return string(list)
 }
 
 func (q FileQuery) where() (string, []any) {
@@ -295,6 +320,10 @@ func (s *Store) ListFiles(ctx context.Context, q FileQuery) ([]*models.File, err
 	order := `f.created_at DESC, f.id DESC`
 	var orderArgs []any
 	pickFrom := `FROM files f`
+	if q.Looks != nil && !q.SortTaken {
+		order = `(SELECT key FROM json_each(?) WHERE value = f.sha256), f.created_at DESC, f.id DESC`
+		orderArgs = []any{contentList(q.Looks)}
+	}
 	if q.SortTaken && q.OwnerID != nil {
 		order = `COALESCE(b.taken_at, '') DESC, f.created_at DESC, f.id DESC`
 		pickFrom += ` LEFT JOIN blobs b ON b.sha256 = f.sha256`

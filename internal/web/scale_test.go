@@ -30,7 +30,7 @@ import (
 
 // scaleTables are the tables that grow with the library. Reading one of them
 // end to end on a page view is what the scale test exists to catch.
-var scaleTables = []string{"f", "files", "b", "blobs", "photo_looks", "af", "album_files", "ft", "file_tags",
+var scaleTables = []string{"f", "files", "b", "blobs", "photo_looks", "photo_sights", "photo_faces", "af", "album_files", "ft", "file_tags",
 	"favorites", "l", "album_links", "requested_files"}
 
 // scaleBudget is the slowest a page may be, as a median. It is generous so a
@@ -89,6 +89,8 @@ func TestScaleLibraryPages(t *testing.T) {
 	t.Logf("seeded %d files, %d albums, %d file tags, %d share links in %s",
 		fixture.Files, fixture.Albums, fixture.FileTags, fixture.Links, time.Since(seedStart).Round(time.Millisecond))
 
+	h.srv.Pictures = &colorReader{}
+
 	explain, err := sql.Open("sqlite", sqltrace.DSN(dbPath))
 	if err != nil {
 		t.Fatal(err)
@@ -105,6 +107,9 @@ func TestScaleLibraryPages(t *testing.T) {
 		{"gallery", "/gallery", "heavy"},
 		{"gallery, deep page", "/gallery?page=300", "heavy"},
 		{"gallery, search", "/gallery?q=harbor", "heavy"},
+		{"gallery, search in photos", "/gallery?q=harbor&in=photo", "heavy"},
+		{"gallery, photos with faces", "/gallery?faces=1", "heavy"},
+		{"photos like one", "/f/" + fixture.DuplicateFile + "/similar", "heavy"},
 		{"gallery, one year", "/gallery?year=2019", "heavy"},
 		{"gallery, undated", "/gallery?year=unknown", "heavy"},
 		{"gallery, by capture date", "/gallery?sort=taken", "heavy"},

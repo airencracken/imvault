@@ -1,0 +1,16 @@
+{{define "content"}}
+<p><a class="btn small" href="/f/{{.File.ID}}">Back to the photo</a></p>
+<header class="page-head similar-head">
+  <a href="/f/{{.File.ID}}"><img src="{{.File.ThumbURL}}" alt="{{.File.OriginalName}}" width="96" height="96" decoding="async"></a>
+  <div>
+    <h1>More like this</h1>
+    <p class="muted">Photos you can see that look most like {{.File.OriginalName}}, the closest first. Imvault guesses, so some may not fit.</p>
+  </div>
+</header>
+{{if not .Seen}}<p class="comfy-notice" role="status">Imvault hasn't looked at this photo, or couldn't read it.</p>
+{{else}}
+{{if .Waiting}}<p class="muted" role="status">Some photos haven't been looked at yet, so more may turn up later.</p>{{end}}
+<div data-viewer="list">{{template "file_grid" .Grid}}</div>
+{{template "photo_viewer"}}
+{{end}}
+{{end}}

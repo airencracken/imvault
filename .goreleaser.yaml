@@ -27,6 +27,8 @@ archives:
       - src: .release/THIRD_PARTY_NOTICES.txt
         dst: .
         strip_parent: true
+      - src: internal/picturenet/weights/LICENSES.txt
+        dst: PICTURE_NETS_LICENSES.txt
 source:
   enabled: true
   name_template: "{{ .ProjectName }}_{{ .Version }}_source"
@@ -71,6 +73,8 @@ nfpms:
         dst: /usr/share/doc/imvault/copyright
       - src: LICENSE
         dst: /usr/share/doc/imvault/LICENSE
+      - src: internal/picturenet/weights/LICENSES.txt
+        dst: /usr/share/doc/imvault/PICTURE_NETS_LICENSES.txt
       - src: README.md
         dst: /usr/share/doc/imvault/README.md
       - src: docs/

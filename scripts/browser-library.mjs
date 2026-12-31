@@ -108,6 +108,65 @@ export async function checkPhotoLooks(page, base, shot = async () => {}) {
   assert.equal(await page.evaluate(`return ${listed(ids.shaky)};`), false, 'A photo marked fine is no longer listed');
 }
 
+// checkPhotoSearch waits until the server looked at two drawings, then searches
+// for one by what it shows, opens the other from it and tries the switch.
+export async function checkPhotoSearch(page, base, shot = async () => {}) {
+  await page.goto(base + '/gallery');
+  const ids = await page.evaluate(`
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const ids = {};
+    for (const [name, color, round] of [['one', '#dc1e1e', true], ['two', '#d2281e', true], ['three', '#1e3cd2', false]]) {
+      const canvas = Object.assign(document.createElement('canvas'), {width: 400, height: 400});
+      const paint = canvas.getContext('2d');
+      paint.fillStyle = '#fafafa'; paint.fillRect(0, 0, 400, 400);
+      paint.fillStyle = color;
+      if (round) { paint.beginPath(); paint.arc(200, 200, name === 'one' ? 120 : 100, 0, 7); paint.fill(); }
+      else paint.fillRect(90, 90, 220, 220);
+      const form = new FormData();
+      form.append('csrf_token', csrf); form.append('visibility', 'private');
+      form.append('files', await new Promise(done => canvas.toBlob(done, 'image/jpeg', .9)), name + '.jpg');
+      const uploaded = await fetch('/upload', { method: 'POST', body: form, headers: { 'HX-Request': 'true' } });
+      ids[name] = (await uploaded.text()).match(/id="file-([A-Za-z0-9]+)"/)?.[1];
+    }
+    return ids;
+  `);
+  const cards = `[...document.querySelectorAll('.grid .card')].map(card => card.id.slice(5))`;
+  const results = base + '/gallery?q=red+circle&in=photo';
+  for (let tries = 0; ; tries++) {
+    await page.goto(results);
+    const found = await page.evaluate(`return ${cards};`);
+    if (found.includes(ids.one) && found.includes(ids.two)) {
+      assert.equal(found.includes(ids.three), false, 'A blue square is not a red circle');
+      break;
+    }
+    assert.ok(tries < 60, 'The server looked at the uploads within a minute');
+    await new Promise(done => setTimeout(done, 1000));
+  }
+  await shot('photo-search');
+  await page.goto(base + '/gallery');
+  await page.evaluate(`
+    document.getElementById('gallery-search').value = 'red circle';
+    document.querySelector('.search-row button').click();`);
+  await page.waitFor(`document.getElementById('found-in-photos')`, 15000, 'photos above the results by name');
+  await shot('photo-search-hint');
+  for (const width of [375, 320]) {
+    await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
+    assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'The search fits ' + width + ' pixels');
+    if (width === 375) await shot('photo-search-phone');
+  }
+  await page.goto(base + '/f/' + ids.one + '/similar');
+  assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'Similar photos fit 320 pixels');
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  await page.goto(base + '/f/' + ids.one);
+  await page.evaluate(`[...document.querySelectorAll('.preview-actions a')].find(a => a.textContent === 'More like this').click();`);
+  await page.waitFor(`location.pathname.endsWith('/similar') && ${cards}.includes('${ids.two}')`, 15000, 'the other circle');
+  await shot('photo-similar');
+  await page.goto(base + '/admin/settings');
+  assert.equal(await page.evaluate(`return document.querySelector('#photo-search strong').textContent;`), 'On.');
+  await page.evaluate(`document.getElementById('photo-search').scrollIntoView();`);
+  await shot('photo-search-switch');
+}
+
 export async function checkAlbumNavigation(page, base, photos) {
   const albumPath = await page.evaluate(`
     const csrf = document.querySelector('meta[name="csrf-token"]').content;

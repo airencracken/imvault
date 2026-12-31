@@ -129,6 +129,7 @@ func (s *Server) settingSources() map[string]bool {
 type settingsView struct {
 	Overview admin.View
 	Backups  autobackup.Status
+	Photos   photoSearchSetting
 
 	base
 	Branding       models.Branding
@@ -233,6 +234,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	view := settingsView{
 		Overview:              admin.WithSuite(admin.Runtime(s.cfg.Version, s.Backups.Status()), "IMVAULT_"),
 		Backups:               s.Backups.Status(),
+		Photos:                s.photoSearchSetting(r.Context()),
 		Branding:              s.branding(),
 		BrandingStored:        s.settingBrandingSources(),
 		SignupMode:            policy.SignupMode,

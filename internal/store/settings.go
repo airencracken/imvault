@@ -261,13 +261,13 @@ func validateBrandingSourceURL(value string) error {
 }
 
 // ClearSettings removes every stored override, so the configuration applies
-// again. It is the way back to an environment-driven instance. The share link
-// switch and the limits on requests to join have no configuration behind
-// them, so they stay: clearing must not bring back links an administrator
-// turned off, or raise a limit an administrator lowered.
+// again. It is the way back to an environment-driven instance. The switches for
+// share links and photo search and the limits on requests to join have no
+// configuration behind them, so they stay: clearing must not bring back what an
+// administrator turned off, or raise a limit an administrator lowered.
 func (s *Store) ClearSettings(ctx context.Context) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key NOT IN (?, ?, ?)`,
-		models.SettingShareLinks, models.SettingJoinWaiting, models.SettingJoinPerHour)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?)`,
+		models.SettingShareLinks, models.SettingPhotoSearch, models.SettingJoinWaiting, models.SettingJoinPerHour)
 	if err != nil {
 		return 0, fmt.Errorf("clear settings: %w", err)
 	}

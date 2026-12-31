@@ -6,6 +6,7 @@ import (
 )
 
 var albumListPath = regexp.MustCompile(`^/a/[a-z0-9][a-z0-9-]*$`)
+var similarListPath = regexp.MustCompile(`^/f/[A-Za-z0-9_-]+/similar$`)
 var duplicateListPath = regexp.MustCompile(`^/duplicates(/[a-z0-9][a-z0-9-]*)?$`)
 
 func photoListReturn(u *url.URL, id string) (back, label string) {
@@ -19,6 +20,8 @@ func photoListReturn(u *url.URL, id string) (back, label string) {
 		label = "Back to recent photos"
 	case albumListPath.MatchString(u.Path):
 		label = "Back to album"
+	case similarListPath.MatchString(u.Path):
+		label = "Back to similar photos"
 	case u.Path == "/duplicates/lookalikes":
 		label = "Back to photos that look alike"
 	case u.Path == "/duplicates/blurry":

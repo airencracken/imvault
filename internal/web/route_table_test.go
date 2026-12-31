@@ -51,7 +51,7 @@ func TestEveryRegisteredRouteIsReachable(t *testing.T) {
 		{"POST", "/settings/reauth"},
 		{"GET", "/invites"}, {"POST", "/invites"}, {"POST", "/invites/{id}/revoke"},
 		{"GET", "/admin/invites"}, {"POST", "/admin/invites"}, {"POST", "/admin/invites/{id}/revoke"},
-		{"POST", "/a/{slug}/cover"}, {"POST", "/settings/on-this-day"}, {"POST", "/a/{slug}/links"}, {"POST", "/a/{slug}/links/{id}/revoke"},
+		{"GET", "/f/{id}/similar"}, {"POST", "/admin/settings/photo-search"}, {"POST", "/a/{slug}/cover"}, {"POST", "/settings/on-this-day"}, {"POST", "/a/{slug}/links"}, {"POST", "/a/{slug}/links/{id}/revoke"},
 		{"GET", "/s/{code}"}, {"GET", "/s/{code}/summary"}, {"GET", "/s/{code}/view"},
 		{"GET", "/s/{code}/f/{id}/thumb"}, {"GET", "/s/{code}/f/{id}/preview"}, {"GET", "/s/{code}/f/{id}/raw"},
 		{"GET", "/a/{slug}/slideshow"}, {"GET", "/s/{code}/slideshow"},

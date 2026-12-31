@@ -186,6 +186,18 @@ it ticked the option, which is off by default and for every link made before it
 existed. The slideshow and the zip go through the same rules as the link's
 pages: the same files, the copies without metadata, the same headers.
 
+### Photo search
+
+A search by what photos show, and **More like this**, choose among the files a
+member may already see, with the same rule as every other list, and check it
+again on each visit. A photo that turns private, moves to Trash or expires is
+gone from results at once. Guests and share links have neither.
+
+What was learned from a photo is stored with its content in the database: 512
+numbers of one byte, and boxes around faces. The numbers could be compared with
+those of another photo, so treat database copies with the same care as the
+photos. Nothing that identifies a face is worked out or stored.
+
 ### Full-screen viewer
 
 The viewer has no data of its own. It opens the photos a page already lists and,
