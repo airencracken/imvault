@@ -299,6 +299,13 @@ func TestBothPagesSayWhatTheirSearchSearches(t *testing.T) {
 	if _, page := s.get("/recent?q=x"); !strings.Contains(page, `href="/recent">Clear search</a>`) {
 		t.Error("nothing clears the search")
 	}
+	const intro = "What everybody here has shared"
+	if _, all := s.get("/recent"); !strings.Contains(all, intro) {
+		t.Error("Shared does not say what it lists")
+	}
+	if _, found := s.get("/recent?q=x"); strings.Contains(found, intro) {
+		t.Error("a search is introduced as everything shared")
+	}
 }
 
 // With photo search off, Shared still searches names.

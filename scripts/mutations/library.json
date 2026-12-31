@@ -66,10 +66,18 @@
   {
     "name": "keep the filtered gallery empty state distinct",
     "file": "internal/web/photo_list.go",
+    "before": "\tcase l.Searched():\n",
+    "after": "\tcase false:\n",
+    "package": "./internal/web",
+    "run": "^TestLibraryNavigationAndSearchStates$"
+  },
+  {
+    "name": "a search leaves out what is for the whole list",
+    "file": "internal/web/photo_list.go",
     "before": "l.Query != \"\" || l.Dates.Year",
     "after": "l.Dates.Year",
     "package": "./internal/web",
-    "run": "^TestLibraryNavigationAndSearchStates$"
+    "run": "^TestBothPagesSayWhatTheirSearchSearches$"
   },
   {
     "name": "album pages skip files already shown on earlier pages",
