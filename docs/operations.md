@@ -139,9 +139,9 @@ show](library.md#searching-what-photos-show). It starts when an upload is
 stored, so an upload never waits for it, and works through older photos the
 latest first. It uses one processor core at most a quarter of the time: allow
 about four to six hours for every 10,000 photos already there, once. It needs
-about 100 MiB of memory while it works, lets go of it two minutes later, and
-adds about 1 KiB to the database for each photo. It picks up where it stopped
-after a restart. A preview it can't read is tried once.
+about 200 MiB of extra memory while it works, lets go of it a few minutes
+later, and adds about 1 KiB to the database for each photo. It picks up where
+it stopped after a restart. A preview it can't read is tried once.
 
 Nothing is downloaded and nothing leaves the server. The nets are part of the
 program, which makes it about 23 MiB larger.

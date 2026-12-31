@@ -218,40 +218,23 @@ func finish(row []float32, bias float32, cut bool) {
 	}
 }
 
-func (u unit) run(x planes) planes { return u.lookAround(u.blend(x)) }
-
-// blend mixes the channels of each pixel. u.in divides by 4.
-func (u unit) blend(x planes) planes {
-	mixed := newPlanes(u.out, x.width, x.height)
+// run keeps only three rows of the mixed channels, not a whole copy: on a large
+// picture that saves most of the memory.
+func (u unit) run(x planes) planes {
+	out := newPlanes(u.out, x.width, x.height)
+	stride := x.width + 2 // a zero at each end
+	above, here, below := make([]float32, u.out*stride), make([]float32, u.out*stride), make([]float32, u.out*stride)
+	u.blend(x, 0, below)
 	for y := range x.height {
-		for o := range u.out {
-			w := u.mix[o*u.in:][:u.in]
-			result := mixed.row(o, y)
-			for i := range result {
-				result[i] = u.mixBias[o]
-			}
-			for in := 0; in < u.in; in += 4 {
-				a, b, c, d := x.row(in, y), x.row(in+1, y), x.row(in+2, y), x.row(in+3, y)
-				wa, wb, wc, wd := w[in], w[in+1], w[in+2], w[in+3]
-				a, b, c, d = a[:len(result)], b[:len(result)], c[:len(result)], d[:len(result)]
-				for i := range result {
-					result[i] += a[i]*wa + b[i]*wb + c[i]*wc + d[i]*wd
-				}
-			}
+		above, here, below = here, below, above
+		if y+1 < x.height {
+			u.blend(x, y+1, below)
+		} else {
+			clear(below)
 		}
-	}
-	return mixed
-}
-
-func (u unit) lookAround(mixed planes) planes {
-	out := newPlanes(u.out, mixed.width, mixed.height)
-	memory := rowMemory(mixed.width)
-	for o := range u.out {
-		w := u.near[o*9:][:9]
-		for y := range mixed.height {
-			rows := around(mixed, o, y, memory)
-			result := out.row(o, y)
-			a, b, d := rows[0][:len(result)+2], rows[1][:len(result)+2], rows[2][:len(result)+2]
+		for o := range u.out {
+			w, result := u.near[o*9:][:9], out.row(o, y)
+			a, b, d := above[o*stride:][:len(result)+2], here[o*stride:][:len(result)+2], below[o*stride:][:len(result)+2]
 			for i := range result {
 				result[i] = a[i]*w[0] + a[i+1]*w[1] + a[i+2]*w[2] + b[i]*w[3] + b[i+1]*w[4] + b[i+2]*w[5] + d[i]*w[6] + d[i+1]*w[7] + d[i+2]*w[8]
 			}
@@ -259,6 +242,25 @@ func (u unit) lookAround(mixed planes) planes {
 		}
 	}
 	return out
+}
+
+// blend mixes the channels of each pixel in row y. u.in divides by 4.
+func (u unit) blend(x planes, y int, into []float32) {
+	for o := range u.out {
+		w := u.mix[o*u.in:][:u.in]
+		result := into[o*(x.width+2)+1:][:x.width]
+		for i := range result {
+			result[i] = u.mixBias[o]
+		}
+		for in := 0; in < u.in; in += 4 {
+			a, b, c, d := x.row(in, y), x.row(in+1, y), x.row(in+2, y), x.row(in+3, y)
+			wa, wb, wc, wd := w[in], w[in+1], w[in+2], w[in+3]
+			a, b, c, d = a[:len(result)], b[:len(result)], c[:len(result)], d[:len(result)]
+			for i := range result {
+				result[i] += a[i]*wa + b[i]*wb + c[i]*wc + d[i]*wd
+			}
+		}
+	}
 }
 
 // halve keeps the largest of every four pixels.
