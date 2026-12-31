@@ -1035,7 +1035,7 @@
     "name": "photo search shows only the best few of the near ones",
     "file": "internal/store/photo_sights.go",
     "before": "if !want.Shows(photo.score, i) {",
-    "after": "if !want.Shows(photo.score, 0) {",
+    "after": "if !want.Shows(photo.score, 0*i) {",
     "package": "./internal/store",
     "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
   },
