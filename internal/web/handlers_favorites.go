@@ -37,7 +37,7 @@ func (s *Server) handleFavorites(w http.ResponseWriter, r *http.Request) {
 	s.renderPage(w, r, http.StatusOK, "favorites", galleryView{
 		base:       s.base(r, "Your favorites"),
 		Grid:       grid,
-		Query:      query,
+		List:       photoList{Path: "/favorites", Query: query},
 		Pagination: pg,
 	})
 }

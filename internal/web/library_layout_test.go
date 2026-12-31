@@ -61,7 +61,7 @@ func TestGalleryPutsContentBeforeForms(t *testing.T) {
 		t.Fatal("gallery does not have a separate progressive selection control")
 	}
 	// The search row stays visible; sorting and dates wait behind a disclosure.
-	search := strings.Index(page, `id="gallery-search"`)
+	search := strings.Index(page, `id="library-search"`)
 	more := strings.Index(page, `<details class="library-more">`)
 	if search < 0 || more < 0 || search > more || strings.Index(page, `name="year"`) < more {
 		t.Fatal("filters are not collapsed behind one search row")

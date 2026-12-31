@@ -68,7 +68,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `GET` | `/trash/{id}/thumb` | Thumbnail of a trashed file |
 | `POST` | `/trash/{id}/restore`, `/trash/{id}/purge` | Restore within 30 days, or delete permanently |
 | `GET` | `/favorites` | Your favorites (`q`, `page`) |
-| `GET` | `/recent` | Recent uploads across the instance (`page`) |
+| `GET` | `/recent` | What members have shared and your own uploads (`page`, `q` for the search, `in=photo` to search what photos show, `faces=1` for photos a face was found in) |
 | `GET` `POST` | `/upload` | Upload page and form |
 | `GET` | `/tags` | Tag index |
 | `GET` | `/tags/{username}/{slug}` | Files with one account's tag |

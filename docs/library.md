@@ -44,7 +44,8 @@ and most of those really were soft.
 ## Searching what photos show
 
 Imvault looks at each photo once, on your server, and can then find it by what
-it shows. In **Your gallery**:
+it shows. **Your gallery** searches your own photos. **Shared** searches what
+that page lists: what everybody here has shared, and your own.
 
 - Search for something like “dog on a beach”. Matches by name, description, tag
   or ID come first, as always. Photos that look like your words show in a row
@@ -68,15 +69,19 @@ that say roughly what it shows, and where faces are, but nothing that tells one
 face from another. Deleting a photo for good deletes this too. An
 administrator can [turn all of it off](operations.md#photo-search).
 
-A photo shows up when it fits your words clearly better than photos usually
-do. When few photos fit that well, you see up to four that come close, so a
-search for something you have no photo of can still show a few wrong ones.
-Words that mean nothing mostly find nothing. What you see never depends on
-photos you can't open.
+The net puts your photos in order, and a few plain rules decide where to stop.
+Common words need less than words Imvault doesn't know, which mostly find
+nothing. For words about people, such as “man” or “family”, a photo a face was
+found in needs less, but one without a face can still show up. Man or woman is
+a guess from the picture, made anew for each search and never stored. When no
+photo clearly fits, you see up to four that come closest, and the page says so.
+What you see never depends on photos you can't open.
 
-On 4,000 photos with checked labels and 142 everyday words, about 82% of the
-photos Imvault found for a word were right, and it found about half of the
-right ones. It found a face in 85% of the photos with one, and in 5% of the
+We wrote down 50 things people look for in family photos and tried them on
+2,000 photos with checked labels that were not used to set the rules. About 85%
+of the photos found were right, among those with a label to check by, and
+Imvault found about 69% of the right ones. Broad words such as “tree”, “table”
+and “toy” find fewer, and “boy” is often wrong. It found a face in 85% of the photos with one, and in 5% of the
 photos without a person. For photos of one place or thing, the closest photo
 was of the same one 89% of the time.
 

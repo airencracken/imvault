@@ -1,0 +1,35 @@
+{{/*
+  search_box and search_notes are the search of a photoList. The page puts the
+  box in a form of its own, and the notes between that and the photos.
+*/}}
+{{define "search_box"}}
+  <label class="search-label" for="library-search">{{.SearchLabel}}</label>
+  <div class="search-row">
+    <input id="library-search" type="search" name="q" value="{{.Query}}" placeholder="{{if .Photos.On}}Try “beach”, a name or a tag{{else}}Name, description, tag or ID{{end}}" autocomplete="off">
+    <button class="btn small" type="submit">Search</button>
+  </div>
+  {{if .Photos.On}}
+  <div class="photo-filters">
+    <label class="row"><input type="checkbox" name="in" value="photo" {{if .Photos.Shows}}checked{{end}}> Search what photos show, such as “dog on a beach”</label>
+    <label class="row"><input type="checkbox" name="faces" value="1" {{if .Photos.Faces}}checked{{end}}> Only photos where a face was found</label>
+  </div>
+  {{end}}
+{{end}}
+
+{{define "search_notes"}}
+{{if .Photos.Shows}}<p class="muted" role="status">{{if .Photos.Unsure}}No photo clearly looks like “{{.Query}}”. These come closest, and may not fit.{{else}}Photos that look like “{{.Query}}”, the best guess first. Imvault can be wrong.{{end}} <a href="{{.Path}}?q={{.Query}}">Search names instead</a>.</p>{{end}}
+{{if .Photos.Faces}}<p class="muted">Imvault finds faces, not people, so it misses anyone turned away, far off or covered. It doesn't know whose face it is.</p>{{end}}
+{{if .Photos.Waiting}}<p class="muted" role="status">Some {{if not .Shared}}of your {{end}}photos haven't been looked at yet, so more may turn up later.</p>{{end}}
+{{if .Photos.Hint}}
+<section class="panel on-this-day" aria-labelledby="found-in-photos">
+  <div class="on-this-day-head">
+    <h2 id="found-in-photos">{{if .Photos.Unsure}}Closest to “{{.Query}}”{{else}}Photos that look like “{{.Query}}”{{end}}</h2>
+    <a class="btn small" href="{{.HintTo}}">See all {{.Photos.Total}}</a>
+  </div>
+  <ul class="on-this-day-strip" data-viewer="strip">
+    {{range .Photos.Hint}}{{$to := $.HintPhoto .}}<li><a href="{{$to}}" {{template "viewer_item" (viewerItem . $to)}}><img src="{{.ThumbURL}}" alt="{{.OriginalName}}" loading="lazy" decoding="async" width="160" height="120"></a></li>{{end}}
+  </ul>
+  <p class="muted">{{if .Photos.Unsure}}No photo clearly looks like that, so these may not fit.{{else}}These are guesses from the pictures themselves.{{end}}{{if .Any}} Matches by name, description, tag or ID are below.{{end}}</p>
+</section>
+{{end}}
+{{end}}

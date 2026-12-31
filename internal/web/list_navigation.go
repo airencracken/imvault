@@ -16,7 +16,7 @@ func photoListReturn(u *url.URL, id string) (back, label string) {
 	switch {
 	case u.Path == "/favorites":
 		label = "Back to favorites"
-	case u.Path == "/recent":
+	case u.Path == sharedPath:
 		label = "Back to recent photos"
 	case albumListPath.MatchString(u.Path):
 		label = "Back to album"

@@ -28,12 +28,14 @@ import (
 // colors. Photos with a white corner have a face.
 type colorReader struct {
 	looks atomic.Int64
+	words atomic.Int64
 	fail  func() error
 }
 
 var colorWords = []string{"red", "green", "blue"}
 
 func (c *colorReader) Words(text string) (pictures.Wanted, error) {
+	c.words.Add(1)
 	switch text {
 	case "broken":
 		return pictures.Wanted{}, errors.New("the net is broken")
@@ -46,6 +48,12 @@ func (c *colorReader) Words(text string) (pictures.Wanted, error) {
 		if strings.Contains(text, word) {
 			m[i] = 100
 		}
+	}
+	if strings.Contains(text, "faint") { // nothing fits well
+		return pictures.Wanted{Meaning: m, Sure: 2, Near: 0.5, Few: 2}, nil
+	}
+	if text == "man" { // a face helps
+		return pictures.Wanted{Meaning: m, Sure: 0.5, Near: 0.5, FaceHelp: 0.1, Faces: 1}, nil
 	}
 	return pictures.Wanted{Meaning: m, Sure: 0.5, Near: 0.5}, nil
 }
@@ -215,7 +223,7 @@ func TestSearchingWhatPhotosShow(t *testing.T) {
 	// A search by name keeps its results and shows what is in photos above.
 	page := l.page(t, l.olive, "/gallery?q=red")
 	hint, _, _ := strings.Cut(page, `class="grid"`)
-	if !strings.Contains(hint, `href="/f/`+l.ids["rose"]+`"`) || !strings.Contains(hint, `href="/gallery?in=photo&amp;q=red">See all 2</a>`) ||
+	if !strings.Contains(hint, `href="/f/`+l.ids["rose"]+`?from=gallery&amp;in=photo&amp;q=red"`) || !strings.Contains(hint, `href="/gallery?in=photo&amp;q=red">See all 2</a>`) ||
 		strings.Contains(hint, l.ids["lawn"]) || strings.Contains(hint, l.ids["ash-public"]) {
 		t.Errorf("the hint is wrong\n%s", hint)
 	}

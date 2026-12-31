@@ -24,65 +24,40 @@ func (s *Server) notFound(w http.ResponseWriter, r *http.Request, message string
 // handleGallery lists the signed-in user's own uploads.
 func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
-	query := r.URL.Query().Get("q")
-
-	filter := store.FileQuery{
-		OwnerID: &user.ID,
-		Search:  query,
-	}
-	dates, err := applyLibraryDates(r.URL.Query(), &filter)
-	if err != nil {
+	list := photoList{Path: galleryPath, Query: r.URL.Query().Get("q")}
+	filter := store.FileQuery{OwnerID: &user.ID}
+	var err error
+	if list.Dates, err = applyLibraryDates(r.URL.Query(), &filter); err != nil {
 		s.fail(w, r, http.StatusBadRequest, sentence(err.Error()))
 		return
 	}
-	photos, err := s.applyPhotoFilters(r, &filter)
-	if err != nil {
-		s.log.Error("gallery: search in photos", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-
-	total, err := s.store.CountFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Error("gallery: count", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-
-	page, pg := pagination(r, total)
-	filter.Limit = defaultPageSize
-	filter.Offset = (page - 1) * defaultPageSize
-
-	files, err := s.store.ListFiles(r.Context(), filter)
+	files, pg, err := s.listPhotos(r, &list, filter)
 	if err != nil {
 		s.log.Error("gallery: list", "error", err)
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
 
-	s.hintPhotos(r, &photos, filter, dates)
-	grid := s.grid(r, files, true, true, "", galleryEmpty(query, dates, photos))
+	grid := s.grid(r, files, true, true, "", list.empty())
 	grid.SelectionForm = "bulk-tags"
 	grid.ShowTaken = true
-	grid.DetailQuery = "?" + galleryQuery(query, dates, photos, page, true).Encode()
-	years, err := s.galleryYears(r.Context(), user.ID, dates.Year)
+	grid.DetailQuery = "?" + galleryQuery(list.Query, list.Dates, list.Photos, pg.Page, true).Encode()
+	years, err := s.galleryYears(r.Context(), user.ID, list.Dates.Year)
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, "Photo dates couldn't be loaded. Please try again.")
 		return
 	}
 	var memories []onThisDayGroup
-	if page == 1 && query == "" && dates.Year == "" && dates.Sort != "taken" && !photos.Faces {
+	if pg.Page == 1 && !list.Narrowed() && list.Dates.Sort != "taken" {
 		memories = s.onThisDay(r, user)
 	}
 	s.renderPage(w, r, http.StatusOK, "gallery", galleryView{
 		OnThisDay:  memories,
 		base:       s.base(r, "Your gallery"),
 		Grid:       grid,
-		Groups:     groupGallery(grid, dates),
-		Query:      query,
+		Groups:     groupGallery(grid, list.Dates),
+		List:       list,
 		Pagination: pg,
-		Dates:      dates,
-		Photos:     photos,
 		Years:      years,
 		Albums:     s.contributableAlbums(r, user),
 	})
@@ -103,53 +78,29 @@ func (s *Server) galleryYears(ctx context.Context, owner int64, chosen string) (
 	return years, nil
 }
 
-// galleryEmpty says why the gallery lists nothing.
-func galleryEmpty(query string, dates libraryDates, photos photoFilters) string {
-	switch {
-	case photos.Shows:
-		return "No photo here looks like that. Try other words."
-	case len(photos.Hint) > 0:
-		return "Nothing matches by name, description, tag or ID."
-	case query != "" || dates.Year != "" || photos.Faces:
-		return "No photos or clips match these filters."
-	}
-	return "You have not uploaded anything yet."
-}
-
 // handleRecent shows what the instance has shared, newest first.
 //
 // This is the page that makes having an account worth something. Before it,
 // signing in led straight to your own uploads and never showed anybody else's,
 // so an instance was a set of personal vaults sharing a disk. Everything here
 // is filtered through the visibility predicate: public, plus what members may
-// see, plus the viewer's own.
+// see, plus the viewer's own. A search only narrows it.
 func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 
-	filter := store.FileQuery{VisibleTo: &user.ID}
-
-	total, err := s.store.CountFiles(r.Context(), filter)
-	if err != nil {
-		s.log.Error("recent: count", "error", err)
-		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
-		return
-	}
-
-	page, pg := pagination(r, total)
-	filter.Limit = defaultPageSize
-	filter.Offset = (page - 1) * defaultPageSize
-
-	files, err := s.store.ListFiles(r.Context(), filter)
+	list := photoList{Path: sharedPath, Query: r.URL.Query().Get("q")}
+	files, pg, err := s.listPhotos(r, &list, store.FileQuery{VisibleTo: &user.ID})
 	if err != nil {
 		s.log.Error("recent: list", "error", err)
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
 
-	grid := s.feedGrid(r, files, "Nothing has been shared yet.")
+	grid := s.feedGrid(r, files, list.empty())
 	grid.ReadingList = r.URL.RequestURI()
 	s.renderPage(w, r, http.StatusOK, "recent", recentView{
 		base:       s.base(r, "Recently shared"),
+		List:       list,
 		Grid:       grid,
 		Pagination: pg,
 	})
@@ -179,11 +130,8 @@ func (s *Server) handleFilePage(w http.ResponseWriter, r *http.Request) {
 			CanEdit: canChangeFile(user, file),
 		},
 	}
-	view.Gallery = s.galleryNavigation(r, user, file)
 	origin := navigation.Return(r.URL.Query())
-	if view.Gallery.Back == "" {
-		view.Gallery = s.albumNavigation(r, user, file, origin)
-	}
+	view.Gallery = s.listNavigation(r, user, file, origin)
 	view.Back, view.BackLabel = photoListReturn(origin, file.ID)
 	view.DuplicateReview = ownsFile(user, file) && view.Back != "" && duplicateListPath.MatchString(origin.Path)
 

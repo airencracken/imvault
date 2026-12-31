@@ -182,13 +182,11 @@ func (v *authView) setMode(mode join.Mode) {
 
 type galleryView struct {
 	base
-	Dates      libraryDates
-	Photos     photoFilters
+	List       photoList
 	Years      []string
 	Albums     []*models.Album
 	Grid       fileCardsView
 	Groups     []galleryGroup
-	Query      string
 	Pagination paginationView
 	// OnThisDay groups the owner's photos from today's date in earlier
 	// years, on the unfiltered first page only.
@@ -213,6 +211,7 @@ func (g onThisDayGroup) Label() string {
 // recentView is the instance feed: what everybody has shared, newest first.
 type recentView struct {
 	base
+	List       photoList
 	Grid       fileCardsView
 	Pagination paginationView
 }

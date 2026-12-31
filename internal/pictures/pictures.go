@@ -110,7 +110,7 @@ func (r *Reader) Words(text string) (Wanted, error) {
 	if err != nil {
 		return Wanted{}, err
 	}
-	return LikeWords(words, net.plain), nil
+	return LikeWords(text, net.words.Knows(text), words, net.plain), nil
 }
 
 // Look opens a stored preview and looks at it. An error that wraps

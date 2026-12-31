@@ -582,6 +582,7 @@ details.file-edit > * + * { margin-top: 1rem; }
 .library-nav a[aria-current="page"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
 
 .library-filters { margin-bottom: 1.25rem; }
+.search-label { margin: 0; color: var(--text); font-size: 1rem; font-weight: 600; }
 .search-row { display: flex; align-items: stretch; gap: .5rem; }
 .search-row input { flex: 1; min-width: 0; margin: 0; }
 .photo-filters { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }

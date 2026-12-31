@@ -76,22 +76,55 @@ func (s *Server) galleryNavigation(r *http.Request, user *models.User, file *mod
 	if page < 1 || page > math.MaxInt/defaultPageSize {
 		return galleryNavigation{}
 	}
-	filter := store.FileQuery{OwnerID: &user.ID, Search: query.Get("q")}
-	dates, err := applyLibraryDates(query, &filter)
-	if err != nil {
+	filter := store.FileQuery{OwnerID: &user.ID}
+	list := photoList{Path: galleryPath, Query: query.Get("q")}
+	var err error
+	if list.Dates, err = applyLibraryDates(query, &filter); err != nil {
 		return galleryNavigation{}
 	}
-	search := filter.Search
-	photos, err := s.applyPhotoFilters(r, &filter)
-	if err != nil {
+	return s.browse(r, file.ID, list, query, page, filter, "Back to gallery")
+}
+
+// listNavigation leads back to the list a photo was opened from, and to the
+// photos beside it there.
+func (s *Server) listNavigation(r *http.Request, user *models.User, file *models.File, origin *url.URL) galleryNavigation {
+	if nav := s.galleryNavigation(r, user, file); nav.Back != "" {
+		return nav
+	}
+	if nav := s.sharedNavigation(r, user, file, origin); nav.Back != "" {
+		return nav
+	}
+	return s.albumNavigation(r, user, file, origin)
+}
+
+// sharedNavigation is galleryNavigation for what is shared with a member.
+func (s *Server) sharedNavigation(r *http.Request, user *models.User, file *models.File, back *url.URL) galleryNavigation {
+	if user == nil || back == nil || back.Path != sharedPath || back.Fragment != "file-"+file.ID {
+		return galleryNavigation{}
+	}
+	query := back.Query()
+	page, err := strconv.Atoi(query.Get("page"))
+	if err != nil || page < 1 || page > math.MaxInt/defaultPageSize {
+		page = 1
+	}
+	list := photoList{Path: sharedPath, Query: query.Get("q")}
+	nav := s.browse(r, file.ID, list, query, page, store.FileQuery{VisibleTo: &user.ID}, "Back to recent photos")
+	if nav.Back != "" {
+		nav.Back = back.String() // as it was, like the way back to an album
+	}
+	return nav
+}
+
+// browse finds the photos beside one in a list, as searched by query.
+func (s *Server) browse(r *http.Request, id string, list photoList, query url.Values, page int, filter store.FileQuery, label string) galleryNavigation {
+	filter.Search = list.Query
+	var err error
+	if list.Photos, err = s.applyPhotoFilters(r.Context(), query, &filter); err != nil {
 		s.log.Warn("photo navigation", "error", err)
 		return galleryNavigation{}
 	}
-	back := galleryQuery(search, dates, photos, page, false).Encode()
-	nav := galleryNavigation{Back: "/gallery?" + back + "#file-" + file.ID, BackLabel: "Back to gallery"}
-	nav.Previous, nav.Next = s.photoNeighbors(r, file.ID, page, filter, func(id string, page int) string {
-		return "/f/" + id + "?" + galleryQuery(search, dates, photos, page, true).Encode()
-	})
+	nav := galleryNavigation{Back: list.address(page) + "#file-" + id, BackLabel: label}
+	nav.Previous, nav.Next = s.photoNeighbors(r, id, page, filter, list.photo)
 	return nav
 }
 

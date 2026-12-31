@@ -145,10 +145,33 @@ export async function checkPhotoSearch(page, base, shot = async () => {}) {
   await shot('photo-search');
   await page.goto(base + '/gallery');
   await page.evaluate(`
-    document.getElementById('gallery-search').value = 'red circle';
+    document.getElementById('library-search').value = 'red circle';
     document.querySelector('.search-row button').click();`);
   await page.waitFor(`document.getElementById('found-in-photos')`, 15000, 'photos above the results by name');
   await shot('photo-search-hint');
+  // Both pages show their search without scrolling, on a phone and a desktop.
+  for (const [path, label] of [['/recent', 'Search shared photos'], ['/gallery', 'Search your gallery']]) {
+    for (const [width, height] of [[375, 667], [1280, 800]]) {
+      await page.send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+      await page.goto(base + path);
+      const seen = await page.evaluate(`
+        const box = document.getElementById('library-search'), name = document.querySelector('label[for="library-search"]');
+        const [a, b] = [name.getBoundingClientRect(), box.getBoundingClientRect()];
+        return {label: name.textContent, top: a.top, bottom: b.bottom, wide: b.width, height: innerHeight, over: document.documentElement.scrollWidth > innerWidth};`);
+      assert.equal(seen.label, label);
+      assert.ok(seen.top >= 0 && seen.bottom <= seen.height && seen.wide >= 200 && !seen.over, path + ' shows its search at ' + width + ': ' + JSON.stringify(seen));
+      await shot('search' + path.replace('/', '-') + '-' + width);
+    }
+  }
+  await page.goto(base + '/recent');
+  await page.evaluate(`
+    document.getElementById('library-search').value = 'red circle';
+    document.querySelector('.search-row button').click();`);
+  await page.waitFor(`location.pathname === '/recent' && document.getElementById('found-in-photos')`, 15000, 'photos above the names on Shared');
+  await page.evaluate(`document.querySelector('.on-this-day-head a').click();`);
+  await page.waitFor(`location.search.includes('in=photo') && ${cards}.includes('${ids.two}')`, 15000, 'all of them on Shared');
+  assert.equal(await page.evaluate(`return ${cards}.includes('${ids.three}');`), false, 'A blue square is not a red circle on Shared either');
+  await page.goto(base + '/gallery?q=red+circle');
   for (const width of [375, 320]) {
     await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
     assert.equal(await page.evaluate(`return document.documentElement.scrollWidth <= innerWidth;`), true, 'The search fits ' + width + ' pixels');

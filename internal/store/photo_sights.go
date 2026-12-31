@@ -145,53 +145,78 @@ func (s *Store) PhotoMeaning(ctx context.Context, sha string) (picturenet.Meanin
 	return nil, ErrNotFound
 }
 
+// Found is the content a search in photos found, the best first.
+type Found struct {
+	Contents []string
+	// Fitting is how many fit well. The others only came closest.
+	Fitting int
+}
+
 type scored struct {
 	sha   string
 	score float64
+	fits  bool
+}
+
+// best sorts photos, keeps at most this many and drops the rest.
+func best(photos []scored, most int) []scored {
+	slices.SortFunc(photos, func(a, b scored) int { return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.sha, b.sha)) })
+	return photos[:min(len(photos), most)]
 }
 
 // PhotosLike finds the content wanted among the files q selects, the best
 // first and at most this many. Who may see a file is decided by q alone, so it
 // must say so. Files q leaves out change nothing about the result.
-func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want pictures.Wanted, most int) ([]string, error) {
+func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want pictures.Wanted, most int) (Found, error) {
 	where, args := q.where()
-	rows, err := s.db.QueryContext(ctx, `SELECT p.sha256,p.meaning FROM photo_sights p
+	faces := "0"
+	if want.FaceHelp > 0 {
+		faces = "(SELECT count(*) FROM photo_faces WHERE sha256=p.sha256)"
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT p.sha256,p.meaning,`+faces+` FROM photo_sights p
  WHERE p.version=? AND p.meaning IS NOT NULL AND p.sha256 IN (SELECT f.sha256 FROM files f`+where+`)`,
 		append([]any{pictures.Version}, args...)...)
 	if err != nil {
-		return nil, fmt.Errorf("compare photos: %w", err)
+		return Found{}, fmt.Errorf("compare photos: %w", err)
 	}
 	defer closer.Discard(rows)
-	better := func(a, b scored) int { return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.sha, b.sha)) }
-	var best []scored
+	var fitting, closest []scored
 	for rows.Next() {
 		var sha string
 		var stored sql.RawBytes
-		if err := rows.Scan(&sha, &stored); err != nil {
-			return nil, err
+		var faces int
+		if err := rows.Scan(&sha, &stored, &faces); err != nil {
+			return Found{}, err
 		}
 		meaning, ok := picturenet.MeaningOf(stored)
 		if !ok {
 			continue
 		}
-		if score := want.Score(meaning); want.Shows(score, 0) {
-			best = append(best, scored{sha, score})
-		}
-		if len(best) >= 4*most { // keep memory small however many match
-			slices.SortFunc(best, better)
-			best = best[:most]
+		// Memory stays small however many match.
+		if score := want.Score(meaning); want.Fits(score, faces) {
+			if fitting = append(fitting, scored{sha, score, true}); len(fitting) >= 4*most {
+				fitting = best(fitting, most)
+			}
+		} else if want.Close(score) {
+			if closest = append(closest, scored{sha, score, false}); len(closest) >= 4*want.Few {
+				closest = best(closest, want.Few)
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("compare photos: %w", err)
+		return Found{}, fmt.Errorf("compare photos: %w", err)
 	}
-	slices.SortFunc(best, better)
-	out := []string{}
-	for i, photo := range best[:min(len(best), most)] {
-		if !want.Shows(photo.score, i) {
+	found := Found{Contents: []string{}}
+	for i, photo := range best(append(fitting, closest...), len(fitting)+len(closest)) {
+		if len(found.Contents) == most {
 			break
 		}
-		out = append(out, photo.sha)
+		if photo.fits {
+			found.Fitting++
+		} else if i >= want.Few {
+			continue
+		}
+		found.Contents = append(found.Contents, photo.sha)
 	}
-	return out, nil
+	return found, nil
 }

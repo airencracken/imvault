@@ -53,24 +53,25 @@ func (s *Server) photoSearch(ctx context.Context) bool {
 	return on
 }
 
-// photoFilters are the gallery's filters by what photos show.
+// photoFilters are a photo list's filters by what photos show.
 type photoFilters struct {
 	On    bool // photos are looked at here
 	Shows bool // the search is in what photos show, not in names
 	Faces bool // only photos a face was found in
 	// Hint is the start of what a search by name would find in photos, out of
-	// Total, and HintTo is the address of the rest.
-	Hint   []*models.File
-	Total  int
-	HintTo string
-	// Waiting says that some of the member's photos were not looked at yet.
+	// Total.
+	Hint  []*models.File
+	Total int
+	// Unsure says that no photo found fits the words well.
+	Unsure bool
+	// Waiting says that some photos in the list were not looked at yet.
 	Waiting bool
 }
 
 // photoFilterFields are the form fields that carry the filters.
 var photoFilterFields = []string{"in", "faces"}
 
-// set adds the filters to the address of a gallery page.
+// set adds the filters to the address of a list.
 func (p photoFilters) set(query url.Values) {
 	if p.Shows {
 		query.Set("in", "photo")
@@ -81,23 +82,23 @@ func (p photoFilters) set(query url.Values) {
 }
 
 // applyPhotoFilters reads the filters and narrows filter by them. When photo
-// search is off they mean nothing, so an old address still shows the gallery.
-func (s *Server) applyPhotoFilters(r *http.Request, filter *store.FileQuery) (photoFilters, error) {
-	if !s.photoSearch(r.Context()) {
+// search is off they mean nothing, so an old address still shows the list.
+func (s *Server) applyPhotoFilters(ctx context.Context, query url.Values, filter *store.FileQuery) (photoFilters, error) {
+	if !s.photoSearch(ctx) {
 		return photoFilters{}, nil
 	}
-	query := r.URL.Query()
 	p := photoFilters{On: true, Faces: query.Get("faces") == "1"}
 	filter.WithFaces = p.Faces
 	if query.Get("in") != "photo" || strings.TrimSpace(filter.Search) == "" {
 		return p, nil
 	}
 	p.Shows = true
-	return p, s.searchPhotos(r.Context(), filter)
+	err := s.searchPhotos(ctx, &p, filter)
+	return p, err
 }
 
 // searchPhotos turns a search by name into one by what photos show.
-func (s *Server) searchPhotos(ctx context.Context, filter *store.FileQuery) error {
+func (s *Server) searchPhotos(ctx context.Context, p *photoFilters, filter *store.FileQuery) error {
 	text := filter.Search
 	filter.Search = ""
 	want, err := s.Pictures.Words(text)
@@ -108,36 +109,35 @@ func (s *Server) searchPhotos(ctx context.Context, filter *store.FileQuery) erro
 	if err != nil {
 		return fmt.Errorf("read the search: %w", err)
 	}
-	filter.Looks, err = s.store.PhotosLike(ctx, *filter, want, photosFound)
+	found, err := s.store.PhotosLike(ctx, *filter, want, photosFound)
+	filter.Looks = found.Contents
+	p.Unsure = len(found.Contents) > 0 && found.Fitting == 0
 	return err
 }
 
 // hintPhotos adds the best photos by contents to the first page of a search by
-// name, and says whether a list by contents may still grow. The gallery works
+// name, and says whether a list by contents may still grow. The list works
 // without either, so a failure is only logged.
-func (s *Server) hintPhotos(r *http.Request, p *photoFilters, filter store.FileQuery, dates libraryDates) {
-	text := filter.Search
+func (s *Server) hintPhotos(ctx context.Context, p *photoFilters, filter store.FileQuery) {
 	if p.Shows || p.Faces {
 		var err error
-		if p.Waiting, err = s.store.PhotosUnseen(r.Context(), store.FileQuery{OwnerID: filter.OwnerID}); err != nil {
-			s.log.Error("gallery: photos not looked at", "error", err)
+		if p.Waiting, err = s.store.PhotosUnseen(ctx, store.FileQuery{OwnerID: filter.OwnerID, VisibleTo: filter.VisibleTo}); err != nil {
+			s.log.Error("photos not looked at", "error", err)
 		}
 	}
-	if !p.On || p.Shows || filter.Offset > 0 || strings.TrimSpace(text) == "" {
+	if !p.On || p.Shows || filter.Offset > 0 || strings.TrimSpace(filter.Search) == "" {
 		return
 	}
-	err := s.searchPhotos(r.Context(), &filter)
+	err := s.searchPhotos(ctx, p, &filter)
 	if err == nil && len(filter.Looks) > 0 {
 		filter.Limit, filter.Offset, filter.SortTaken = photosHinted, 0, false
-		if p.Total, err = s.store.CountFiles(r.Context(), filter); err == nil {
-			p.Hint, err = s.store.ListFiles(r.Context(), filter)
+		if p.Total, err = s.store.CountFiles(ctx, filter); err == nil {
+			p.Hint, err = s.store.ListFiles(ctx, filter)
 		}
 	}
 	if err != nil {
-		s.log.Error("gallery: search in photos", "error", err)
-		return
+		s.log.Error("search in photos", "error", err)
 	}
-	p.HintTo = "/gallery?" + galleryQuery(text, dates, photoFilters{Shows: true, Faces: p.Faces}, 1, false).Encode()
 }
 
 // similarView is the photos like one photo.
@@ -189,7 +189,7 @@ func (s *Server) similarPhotos(ctx context.Context, user *models.User, file *mod
 	if err != nil {
 		return nil, err
 	}
-	filter.Looks, filter.Limit = found, similarShown
+	filter.Looks, filter.Limit = found.Contents, similarShown
 	return s.store.ListFiles(ctx, filter)
 }
 

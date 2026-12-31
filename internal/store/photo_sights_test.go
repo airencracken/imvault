@@ -221,7 +221,7 @@ func TestHiddenPhotosDoNotChangeASearch(t *testing.T) {
 		add(olive, fmt.Sprintf("olive%d", i), int8(60+5*i))
 	}
 	want := pictures.Wanted{Meaning: toward(0, 0), Sure: 0.99, Near: 0.5, Few: 3}
-	search := func() []string {
+	search := func() Found {
 		t.Helper()
 		got, err := s.PhotosLike(ctx, FileQuery{VisibleTo: &olive}, want, 100)
 		if err != nil {
@@ -230,19 +230,19 @@ func TestHiddenPhotosDoNotChangeASearch(t *testing.T) {
 		return got
 	}
 	alone := search()
-	if !slices.Equal(alone, []string{"olive0", "olive1", "olive2"}) {
+	if !slices.Equal(alone.Contents, []string{"olive0", "olive1", "olive2"}) || alone.Fitting != 0 {
 		t.Fatal(alone)
 	}
 	for i := range 30 { // each a better match than any of olive's
 		add(ash, fmt.Sprintf("ash%02d", i), int8(i))
 	}
-	if got := search(); !slices.Equal(got, alone) {
+	if got := search(); !slices.Equal(got.Contents, alone.Contents) || got.Fitting != 0 {
 		t.Fatalf("photos olive cannot see turned %v into %v", alone, got)
 	}
 	if err := s.SetFileVisibility(ctx, "ash00", models.VisibilityMembers); err != nil {
 		t.Fatal(err)
 	}
-	if got := search(); !slices.Equal(got, []string{"ash00", "olive0", "olive1"}) {
+	if got := search(); !slices.Equal(got.Contents, []string{"ash00", "olive0", "olive1"}) || got.Fitting != 1 {
 		t.Fatal("a photo shared since:", got)
 	}
 }
@@ -257,8 +257,8 @@ func TestAnEmptyMeaningIsNeverFound(t *testing.T) {
 	if _, err := s.db.ExecContext(ctx, "UPDATE photo_sights SET meaning=zeroblob(512)"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.PhotosLike(ctx, FileQuery{OwnerID: &olive}, pictures.LikeWords(toward(0, 0), toward(5, 0)), 10)
-	if err != nil || len(got) != 0 {
+	got, err := s.PhotosLike(ctx, FileQuery{OwnerID: &olive}, pictures.LikeWords("dog", true, toward(0, 0), toward(5, 0)), 10)
+	if err != nil || len(got.Contents) != 0 {
 		t.Fatal(got, err)
 	}
 }
@@ -280,13 +280,14 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 		at          int
 	}
 	want := toward(0, 0)
-	meanings, faces := map[string]picturenet.Meaning{}, map[string]bool{}
+	meanings, faces, found := map[string]picturenet.Meaning{}, map[string]bool{}, map[string]int{}
 	for i := range 40 {
 		content := fmt.Sprintf("c%02d", i)
 		addPhoto(t, s, ctx, members[0], testPhoto{id: "seed" + content, content: content, size: 1})
 		sight := pictures.Sight{Meaning: toward(0, int8(rng.IntN(120)))}
 		if rng.IntN(2) == 0 {
-			sight.Faces, faces[content] = aFace, true
+			sight.Faces, faces[content] = aFace[:1+rng.IntN(2)], true
+			found[content] = len(sight.Faces)
 		}
 		see(t, s, ctx, content, sight)
 		meanings[content] = sight.Meaning
@@ -315,10 +316,16 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 		}
 		files = append(files, f)
 	}
-	for round := range 40 {
+	for round := range 120 {
 		viewer := members[rng.IntN(3)]
 		floor, onlyFaces := 0.6+0.4*rng.Float64(), rng.IntN(2) == 0
 		wanted := pictures.Wanted{Meaning: want, Sure: floor, Near: floor - 0.3*rng.Float64(), Few: rng.IntN(8)}
+		if rng.IntN(2) == 0 {
+			wanted.FaceHelp, wanted.Faces = 0.2*rng.Float64(), 1+rng.IntN(2)
+		}
+		if round%5 == 0 { // nothing fits, and everything comes close
+			wanted.Sure, wanted.Near, wanted.Few = 3, -3, 1+rng.IntN(5)
+		}
 		if rng.IntN(2) == 0 {
 			wanted.Plain = toward(1, 0)
 		}
@@ -344,20 +351,27 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 			return cmp.Or(cmp.Compare(b.like, a.like), cmp.Compare(a.content, b.content), cmp.Compare(b.at, a.at))
 		})
 		var contents, ids []string
+		fitting, place := 0, map[string]int{} // among all the content, shown or not
 		for _, f := range match {
-			if !slices.Contains(contents, f.content) {
-				if len(contents) == most || f.like < wanted.Sure && (len(contents) >= wanted.Few || f.like < wanted.Near) {
-					break
+			if _, met := place[f.content]; !met {
+				place[f.content] = len(place)
+				fits := f.like >= wanted.Sure || wanted.FaceHelp > 0 && found[f.content] >= wanted.Faces && f.like >= wanted.Sure-wanted.FaceHelp
+				if len(contents) < most && (fits || place[f.content] < wanted.Few && f.like >= wanted.Near) {
+					contents = append(contents, f.content)
+					if fits {
+						fitting++
+					}
 				}
-				contents = append(contents, f.content)
 			}
-			ids = append(ids, f.id)
+			if slices.Contains(contents, f.content) {
+				ids = append(ids, f.id)
+			}
 		}
 		got, err := s.PhotosLike(ctx, q, wanted, most)
-		if err != nil || !slices.Equal(got, contents) {
-			t.Fatalf("round %d: found %v, not %v (%v)", round, got, contents, err)
+		if err != nil || !slices.Equal(got.Contents, contents) || got.Fitting != fitting {
+			t.Fatalf("round %d: found %v, not %v with %d fitting (%v)", round, got, contents, fitting, err)
 		}
-		q.Looks = got
+		q.Looks = got.Contents
 		listed, err := s.ListFiles(ctx, q)
 		if err != nil {
 			t.Fatal(err)

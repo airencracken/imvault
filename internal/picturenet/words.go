@@ -5,6 +5,8 @@ package picturenet
 import (
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -67,6 +69,27 @@ func (w *Words) Read(text string) (Meaning, error) {
 	out := make([]float32, Size)
 	w.projection.run(last, out)
 	return newMeaning(out)
+}
+
+// Knows reports whether text is made of words the net has a part of its own
+// for, as it has for almost every common English word. It spells others out,
+// and what it makes of those is mostly chance. Numbers and one letter over and
+// over have parts too, but name nothing.
+func (w *Words) Knows(text string) bool {
+	if len(text) > maxText || strings.ContainsFunc(text, unicode.IsNumber) {
+		return false
+	}
+	named := false
+	for _, word := range wordPattern.FindAllString(strings.ToLower(strings.ToValidUTF8(text, "")), -1) {
+		if len(w.merge(word)) != 1 {
+			return false
+		}
+		first, size := utf8.DecodeRuneInString(word)
+		if unicode.IsLetter(first) && strings.Trim(word[size:], string(first)) != "" {
+			named = true
+		}
+	}
+	return named
 }
 
 // wordEnd marks a part that ends a word.

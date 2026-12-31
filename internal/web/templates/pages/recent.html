@@ -6,6 +6,11 @@
   </div>
 </header>
 {{backupNotice .OwnerBackup "/admin/settings#backup-heading"}}
+<form class="library-filters stack" method="get" action="/recent" role="search">
+  {{template "search_box" .List}}
+  {{if .List.Narrowed}}<div class="actions"><a class="btn small" href="/recent">Clear search</a></div>{{end}}
+</form>
+{{template "search_notes" .List}}
 
 <div {{template "viewer_list" .Pagination}}>{{template "file_grid" .Grid}}</div>
 {{template "pagination" .Pagination}}
