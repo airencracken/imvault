@@ -38,5 +38,29 @@
     "after": "return privdrop.RefuseRoot(1000, command,",
     "package": "./cmd/imvault",
     "run": "^TestMaintenanceRefusesRootWithoutAServiceToBecome$"
+  },
+  {
+    "name": "only one registry is asked for the Debian image",
+    "before": " mirror.gcr.io/library docker.io/library",
+    "after": "",
+    "file": "scripts/release/debian-image.sh",
+    "package": "./scripts",
+    "run": "^TestDebianImageComesFromTheNextRegistryWhenOneRefuses$"
+  },
+  {
+    "name": "the Debian image is not pinned",
+    "before": "debian:trixie-slim@$digest",
+    "after": "debian:trixie-slim",
+    "file": "scripts/release/debian-image.sh",
+    "package": "./scripts",
+    "run": "^TestDebianImageComesFromTheNextRegistryWhenOneRefuses$"
+  },
+  {
+    "name": "a Debian image nobody would serve passes",
+    "before": "exit 1\n",
+    "after": "exit 0\n",
+    "file": "scripts/release/debian-image.sh",
+    "package": "./scripts",
+    "run": "^TestDebianImageComesFromTheNextRegistryWhenOneRefuses$"
   }
 ]

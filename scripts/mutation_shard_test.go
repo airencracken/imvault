@@ -63,15 +63,3 @@ func TestMutationShardsCoverEveryTable(t *testing.T) {
 		t.Fatal("release.yml does not run each shard")
 	}
 }
-
-// The image pulled ahead, with retries, is the one the package test runs in.
-func TestDebianImageIsPulledBeforeItRuns(t *testing.T) {
-	workflow, err := os.ReadFile("../.github/workflows/release.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	images := regexp.MustCompile(`\S*debian:trixie-slim@sha256:[0-9a-f]+`).FindAllString(string(workflow), -1)
-	if len(images) != 4 || len(slices.Compact(images)) != 1 {
-		t.Fatalf("the Debian check pulls and runs different images: %q", images)
-	}
-}

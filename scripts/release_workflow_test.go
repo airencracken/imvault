@@ -49,11 +49,11 @@ func TestReleaseRunsEveryRacePart(t *testing.T) {
 	}
 }
 
-// Keep the Debian gate on a pinned Docker Official Image available without
-// Docker Hub pulls, while exercising the complete package on both architectures.
+// The Debian gate runs in the image debian-image.sh pulls, on both
+// architectures, and exercises the complete package.
 func validDebianLifecycleGate(workflow string) bool {
-	image := regexp.MustCompile(`(?m)^\s+public\.ecr\.aws/docker/library/debian:trixie-slim@sha256:[0-9a-f]{64} sh -c '$`)
-	if len(image.FindAllString(workflow, -1)) != 1 {
+	if strings.Count(workflow, "\n          image=$(sh scripts/release/debian-image.sh) || exit 1\n") != 1 ||
+		strings.Count(workflow, "\n            \"$image\" sh -c '\n") != 1 || strings.Contains(workflow, "docker pull") {
 		return false
 	}
 	for _, required := range []string{"arch: amd64", "arch: arm64", "-e RELEASE_PACKAGE_TEST=1 -e PACKAGE_ARCH", `sh scripts/release/test-deb.sh dist/imvault_*_"$PACKAGE_ARCH".deb`, "rm -f /etc/dpkg/dpkg.cfg.d/docker || exit 1"} {
@@ -71,12 +71,11 @@ func TestReleaseDebianLifecycleContract(t *testing.T) {
 	}
 	workflow := string(raw)
 	if !validDebianLifecycleGate(workflow) {
-		t.Fatal("Debian release gate lacks the pinned official mirror or complete package checks")
+		t.Fatal("Debian release gate lacks the pinned official image or complete package checks")
 	}
 	for _, mutation := range []struct{ before, after string }{
-		{"public.ecr.aws/docker/library/debian:", "debian:"},
-		{"public.ecr.aws/docker/library/debian:", "public.ecr.aws/untrusted/debian:"},
-		{"trixie-slim@sha256:", "trixie-slim@sha256:x"},
+		{`"$image" sh -c`, "debian:latest sh -c"},
+		{"debian-image.sh) || exit 1", "debian-image.sh)"},
 		{"arch: arm64", "arch: other"},
 		{"-e RELEASE_PACKAGE_TEST=1 -e PACKAGE_ARCH", "-e PACKAGE_ARCH"},
 		{`sh scripts/release/test-deb.sh dist/imvault_*_"$PACKAGE_ARCH".deb`, "true"},
