@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"slices"
@@ -118,19 +119,13 @@ func (s *Server) listPhotos(r *http.Request, list *photoList, filter store.FileQ
 	}
 	p.Named = total
 	if asked || p.On && list.Searched() && !namesAFile(list.Query) && (total == 0 || queryInt(r, "page", 1) <= 1) {
-		inPhotos := filter
-		switch err := s.searchPhotos(ctx, p, &inPhotos); {
-		case err != nil && asked:
+		if filter, err = s.findInPhotos(ctx, p, filter, asked); err != nil {
 			return nil, paginationView{}, err
-		case err != nil: // the search by name still works
-			s.log.Error("search in photos", "error", err)
-		case asked || total == 0 && len(inPhotos.Looks) > 0:
-			p.Shows, filter = true, inPhotos
-			if total, err = s.store.CountFiles(ctx, filter); err != nil {
-				return nil, paginationView{}, err
-			}
-		case len(inPhotos.Looks) > 0:
-			s.hintPhotos(ctx, p, inPhotos)
+		}
+	}
+	if p.Shows {
+		if total, err = s.store.CountFiles(ctx, filter); err != nil {
+			return nil, paginationView{}, err
 		}
 	}
 	page, pg := pagination(r, total)
@@ -143,6 +138,24 @@ func (s *Server) listPhotos(r *http.Request, list *photoList, filter store.FileQ
 	p.Total = total
 	s.describePhotos(ctx, p, filter, list.Searched())
 	return files, pg, nil
+}
+
+// findInPhotos looks for the words in photos. It returns the filter for the
+// list: what was found, or the matches by name with the best photos above.
+func (s *Server) findInPhotos(ctx context.Context, p *photoFilters, named store.FileQuery, asked bool) (store.FileQuery, error) {
+	inPhotos := named
+	switch err := s.searchPhotos(ctx, p, &inPhotos); {
+	case err != nil && asked:
+		return named, err
+	case err != nil: // the search by name still works
+		s.log.Error("search in photos", "error", err)
+	case asked || p.Named == 0 && len(inPhotos.Looks) > 0:
+		p.Shows = true
+		return inPhotos, nil
+	case len(inPhotos.Looks) > 0:
+		s.hintPhotos(ctx, p, inPhotos)
+	}
+	return named, nil
 }
 
 // fileName matches words nobody would use for what a photo shows: they are

@@ -1618,7 +1618,7 @@
   {
     "name": "a search by name keeps its own results",
     "file": "internal/web/photo_list.go",
-    "before": "case asked || total == 0 && len(inPhotos.Looks) > 0:",
+    "before": "case asked || p.Named == 0 && len(inPhotos.Looks) > 0:",
     "after": "case asked || len(inPhotos.Looks) > 0:",
     "package": "./internal/web",
     "run": "^TestOneSearchCoversNamesAndPhotos$"
@@ -1626,7 +1626,7 @@
   {
     "name": "photos are the list when no name matches",
     "file": "internal/web/photo_list.go",
-    "before": "case asked || total == 0 && len(inPhotos.Looks) > 0:",
+    "before": "case asked || p.Named == 0 && len(inPhotos.Looks) > 0:",
     "after": "case asked:",
     "package": "./internal/web",
     "run": "^TestOneSearchCoversNamesAndPhotos$"
