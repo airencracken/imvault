@@ -31,7 +31,7 @@ func TestLibraryNavigationAndSearchStates(t *testing.T) {
 		t.Fatal("empty gallery should show its empty state without selection controls")
 	}
 	_, filtered := member.get("/gallery?q=missing%26%22%3Cphoto%3E")
-	if !strings.Contains(filtered, "No photos or clips match these filters.") ||
+	if !strings.Contains(filtered, "Nothing found for “missing&amp;&#34;&lt;photo&gt;”. Try other words.") ||
 		strings.Contains(filtered, "You have not uploaded anything yet.") ||
 		!strings.Contains(filtered, `value="missing&amp;&#34;&lt;photo&gt;"`) {
 		t.Fatal("filtered gallery should show a distinct empty state and escape the search field")

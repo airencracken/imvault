@@ -30,8 +30,9 @@ const (
 	// photosFound bounds how many photos a search by contents shows. Later
 	// ones are poor guesses.
 	photosFound = 480
-	// photosHinted is how many show above the results by name.
-	photosHinted = 12
+	// photosHinted is how many show above the matches by name: one row, or
+	// two on a phone.
+	photosHinted = 6
 	similarShown = 48
 
 	lookBatch = 20
@@ -56,14 +57,18 @@ func (s *Server) photoSearch(ctx context.Context) bool {
 // photoFilters are a photo list's filters by what photos show.
 type photoFilters struct {
 	On    bool // photos are looked at here
-	Shows bool // the search is in what photos show, not in names
+	Shows bool // the list is what was found in photos, not by name
 	Faces bool // only photos a face was found in
-	// Hint is the start of what a search by name would find in photos, out of
-	// Total.
-	Hint  []*models.File
-	Total int
+	// Named and Total count the matches by name, and all in the list.
+	Named, Total int
+	// Hint is the start of what was found in photos, out of Hinted, for above
+	// the matches by name.
+	Hint   []*models.File
+	Hinted int
 	// Unsure says that no photo found fits the words well.
 	Unsure bool
+	// HasFaces says that the face filter would leave something.
+	HasFaces bool
 	// Waiting says that some photos in the list were not looked at yet.
 	Waiting bool
 }
@@ -81,19 +86,24 @@ func (p photoFilters) set(query url.Values) {
 	}
 }
 
-// applyPhotoFilters reads the filters and narrows filter by them. When photo
-// search is off they mean nothing, so an old address still shows the list.
-func (s *Server) applyPhotoFilters(ctx context.Context, query url.Values, filter *store.FileQuery) (photoFilters, error) {
+// photoFilters reads the filters and reports whether the address asks for what
+// photos show. When photo search is off they mean nothing, so an old address
+// still shows the list.
+func (s *Server) photoFilters(ctx context.Context, query url.Values, p *photoFilters) (asked bool) {
 	if !s.photoSearch(ctx) {
-		return photoFilters{}, nil
+		return false
 	}
-	p := photoFilters{On: true, Faces: query.Get("faces") == "1"}
+	p.On, p.Faces = true, query.Get("faces") == "1"
+	return query.Get("in") == "photo" && strings.TrimSpace(query.Get("q")) != ""
+}
+
+// applyPhotoFilters narrows filter as the address of a photo in a list says.
+func (s *Server) applyPhotoFilters(ctx context.Context, query url.Values, filter *store.FileQuery) (p photoFilters, err error) {
+	p.Shows = s.photoFilters(ctx, query, &p)
 	filter.WithFaces = p.Faces
-	if query.Get("in") != "photo" || strings.TrimSpace(filter.Search) == "" {
-		return p, nil
+	if p.Shows {
+		err = s.searchPhotos(ctx, &p, filter)
 	}
-	p.Shows = true
-	err := s.searchPhotos(ctx, &p, filter)
 	return p, err
 }
 
@@ -115,28 +125,36 @@ func (s *Server) searchPhotos(ctx context.Context, p *photoFilters, filter *stor
 	return err
 }
 
-// hintPhotos adds the best photos by contents to the first page of a search by
-// name, and says whether a list by contents may still grow. The list works
-// without either, so a failure is only logged.
-func (s *Server) hintPhotos(ctx context.Context, p *photoFilters, filter store.FileQuery) {
-	if p.Shows || p.Faces {
-		var err error
-		if p.Waiting, err = s.store.PhotosUnseen(ctx, store.FileQuery{OwnerID: filter.OwnerID, VisibleTo: filter.VisibleTo}); err != nil {
-			s.log.Error("photos not looked at", "error", err)
-		}
-	}
-	if !p.On || p.Shows || filter.Offset > 0 || strings.TrimSpace(filter.Search) == "" {
-		return
-	}
-	err := s.searchPhotos(ctx, p, &filter)
-	if err == nil && len(filter.Looks) > 0 {
-		filter.Limit, filter.Offset, filter.SortTaken = photosHinted, 0, false
-		if p.Total, err = s.store.CountFiles(ctx, filter); err == nil {
-			p.Hint, err = s.store.ListFiles(ctx, filter)
-		}
+// hintPhotos adds the best of what was found in photos. The list works without
+// it, so a failure is only logged.
+func (s *Server) hintPhotos(ctx context.Context, p *photoFilters, found store.FileQuery) {
+	var err error
+	if p.Hinted, err = s.store.CountFiles(ctx, found); err == nil {
+		found.Limit, found.SortTaken = photosHinted, false
+		p.Hint, err = s.store.ListFiles(ctx, found)
 	}
 	if err != nil {
 		s.log.Error("search in photos", "error", err)
+	}
+}
+
+// describePhotos finds out whether the face filter helps in a list, and
+// whether what is missing from it may still turn up.
+func (s *Server) describePhotos(ctx context.Context, p *photoFilters, filter store.FileQuery, searched bool) {
+	if !p.On {
+		return
+	}
+	var err error
+	if !p.Faces {
+		filter.WithFaces = true
+		if p.HasFaces, err = s.store.AnyFile(ctx, filter); err != nil {
+			s.log.Error("photos with faces", "error", err)
+		}
+	}
+	if p.Shows || p.Faces || searched && p.Total == 0 {
+		if p.Waiting, err = s.store.PhotosUnseen(ctx, store.FileQuery{OwnerID: filter.OwnerID, VisibleTo: filter.VisibleTo}); err != nil {
+			s.log.Error("photos not looked at", "error", err)
+		}
 	}
 }
 

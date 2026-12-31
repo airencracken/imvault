@@ -141,13 +141,14 @@ func TestAPhotoOfSomethingElseScoresLess(t *testing.T) {
 		}
 	}
 	// Whatever a photo is like, being held against something never helps it,
-	// and a face never hurts.
+	// and a face never hurts one that is shown. What scores under the limit,
+	// here 0, is not held against anything, since nobody sees it.
 	check := func(a [picturenet.Size]int8, faces, more uint8) bool {
 		photo := picturenet.Meaning(a[:])
 		bare, full := Wanted{Meaning: w.Meaning, FaceHelp: 0.03, Faces: 2}, w
 		full.FaceHelp, full.Faces = 0.03, 2
 		score := full.Score(photo, int(faces))
-		return score <= bare.Score(photo, int(faces)) && score <= full.Score(photo, int(faces)+int(more))
+		return score <= bare.Score(photo, int(faces)) && (score < 0 || score <= full.Score(photo, int(faces)+int(more)))
 	}
 	if err := quick.Check(check, nil); err != nil {
 		t.Error(err)

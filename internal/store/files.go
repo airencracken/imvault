@@ -382,6 +382,15 @@ func (s *Store) CountFiles(ctx context.Context, q FileQuery) (int, error) {
 	return n, nil
 }
 
+// AnyFile reports whether q selects anything.
+func (s *Store) AnyFile(ctx context.Context, q FileQuery) (any bool, err error) {
+	where, args := q.where()
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM files f`+where+`)`, args...).Scan(&any); err != nil {
+		return false, fmt.Errorf("look for a file: %w", err)
+	}
+	return any, nil
+}
+
 // attachTags loads tags for a batch of files in one query.
 func (s *Store) attachTags(ctx context.Context, files []*models.File) error {
 	if len(files) == 0 {

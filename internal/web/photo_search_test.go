@@ -227,9 +227,6 @@ func TestSearchingWhatPhotosShow(t *testing.T) {
 		strings.Contains(hint, l.ids["lawn"]) || strings.Contains(hint, l.ids["ash-public"]) {
 		t.Errorf("the hint is wrong\n%s", hint)
 	}
-	if page := l.page(t, l.olive, "/gallery?q=green"); !strings.Contains(page, "See all 1") || !strings.Contains(page, "Nothing matches by name, description, tag or ID.") {
-		t.Error("a search found only in photos should say so")
-	}
 	// The hint is an extra: without it the search by name still works.
 	if page := l.page(t, l.olive, "/gallery?q=broken"); strings.Contains(page, "See all") {
 		t.Error("a hint without a net")
@@ -240,7 +237,7 @@ func TestSearchingWhatPhotosShow(t *testing.T) {
 
 	// Filters stay through the form, the photo page and bulk changes.
 	page = l.page(t, l.olive, "/gallery?q=red&in=photo&faces=1")
-	for _, want := range []string{`name="in" value="photo" checked`, `name="faces" value="1" checked`, `<input type="hidden" name="in" value="photo"><input type="hidden" name="faces" value="1">`, "Best match", "Imvault can be wrong"} {
+	for _, want := range []string{`<button class="btn small" type="submit" name="in" value="photo">Apply filters</button>`, `<input type="hidden" name="in" value="photo"><input type="hidden" name="faces" value="1">`, "Best match", "Imvault can be wrong"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the gallery lacks %q", want)
 		}

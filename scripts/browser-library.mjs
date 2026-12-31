@@ -147,7 +147,8 @@ export async function checkPhotoSearch(page, base, shot = async () => {}) {
   await page.evaluate(`
     document.getElementById('library-search').value = 'red circle';
     document.querySelector('.search-row button').click();`);
-  await page.waitFor(`document.getElementById('found-in-photos')`, 15000, 'photos above the results by name');
+  await page.waitFor(`location.search.includes('q=red+circle') && !location.search.includes('in=photo') && ${cards}.includes('${ids.two}')`, 15000, 'photos as the results when no name matches');
+  assert.equal(await page.evaluate(`return document.querySelector('.empty') === null && document.querySelectorAll('.library-filters input[type="checkbox"]').length === 0;`), true, 'Nothing reads as a failed search');
   await shot('photo-search-hint');
   // Both pages show their search without scrolling, on a phone and a desktop.
   for (const [path, label] of [['/recent', 'Search shared photos'], ['/gallery', 'Search your gallery']]) {
@@ -167,10 +168,44 @@ export async function checkPhotoSearch(page, base, shot = async () => {}) {
   await page.evaluate(`
     document.getElementById('library-search').value = 'red circle';
     document.querySelector('.search-row button').click();`);
-  await page.waitFor(`location.pathname === '/recent' && document.getElementById('found-in-photos')`, 15000, 'photos above the names on Shared');
-  await page.evaluate(`document.querySelector('.on-this-day-head a').click();`);
-  await page.waitFor(`location.search.includes('in=photo') && ${cards}.includes('${ids.two}')`, 15000, 'all of them on Shared');
+  await page.waitFor(`location.pathname === '/recent' && ${cards}.includes('${ids.two}')`, 15000, 'photos found on Shared');
   assert.equal(await page.evaluate(`return ${cards}.includes('${ids.three}');`), false, 'A blue square is not a red circle on Shared either');
+  // A word that also names a file has a row above, with every photo whole.
+  await page.evaluate(`
+    const body = new URLSearchParams({csrf_token: document.querySelector('meta[name="csrf-token"]').content, name: 'red circle.jpg'});
+    const saved = await fetch('/f/${ids.three}/rename', {method: 'POST', body, headers: {'HX-Request': 'true'}});
+    if (!saved.ok) throw new Error('Rename: ' + saved.status);`);
+  for (const scripts of [true, false]) {
+    await page.send('Emulation.setScriptExecutionDisabled', {value: !scripts});
+    try {
+      for (const [width, height, columns] of [[375, 812, 3], [1280, 800, 6]]) {
+        await page.send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+        await page.goto(base + '/gallery?q=red+circle');
+        const row = await page.evaluate(`
+          const list = document.querySelector('.found-row'), box = list.getBoundingClientRect();
+          return {photos: list.children.length, columns: getComputedStyle(list).gridTemplateColumns.split(' ').length, cards: ${cards}, top: box.top,
+            whole: list.scrollWidth <= list.clientWidth && [...list.children].every(item => item.getBoundingClientRect().right <= box.right + 1),
+            all: document.querySelector('.on-this-day-head a').getAttribute('href'), over: document.documentElement.scrollWidth > innerWidth};`);
+        assert.deepEqual([row.photos >= 2 && row.photos <= 6, row.columns, row.whole, row.over, row.cards], [true, columns, true, false, [ids.three]], 'The row fits ' + width + ': ' + JSON.stringify(row));
+        assert.ok(row.top < height * 0.75, 'Photos start high at ' + width + ': ' + row.top);
+        await shot('photo-search-both-' + width);
+        await page.goto(base + row.all);
+        assert.equal(await page.evaluate(`return ${cards}.length >= ${row.photos} && location.search.includes('in=photo');`), true, 'See all lists the photos');
+      }
+    } finally {
+      await page.send('Emulation.setScriptExecutionDisabled', {value: false});
+    }
+  }
+  // Tab goes from the box to the button, and on to the ways out of the search.
+  await page.goto(base + '/recent?q=red+circle&in=photo');
+  await page.evaluate(`document.getElementById('library-search').focus();`);
+  const reached = [];
+  for (let step = 0; step < 4; step++) {
+    await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9});
+    await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9});
+    reached.push(await page.evaluate(`return document.activeElement.textContent.trim();`));
+  }
+  assert.deepEqual(reached.slice(0, 3), ['Search', 'Also show 1 by name', 'Clear search']);
   await page.goto(base + '/gallery?q=red+circle');
   for (const width of [375, 320]) {
     await page.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});

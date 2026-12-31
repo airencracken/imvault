@@ -585,8 +585,19 @@ details.file-edit > * + * { margin-top: 1rem; }
 .search-label { margin: 0; color: var(--text); font-size: 1rem; font-weight: 600; }
 .search-row { display: flex; align-items: stretch; gap: .5rem; }
 .search-row input { flex: 1; min-width: 0; margin: 0; }
-.photo-filters { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
-.photo-filters label.row { min-height: 2.25rem; margin: 0; font-size: .9rem; }
+.library-filters:has(+ .search-state) { margin-bottom: .5rem; }
+.search-state { margin-bottom: .75rem; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.search-state p { display: inline; }
+.search-state a { margin-inline-end: .75rem; white-space: nowrap; }
+.search-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; font-size: .9rem; }
+.search-head a { display: inline-flex; align-items: center; min-height: 2rem; }
+.found-photos { margin-bottom: 1rem; }
+.found-photos h2, .found-named { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.found-named { margin-bottom: .6rem; }
+.found-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.found-row a { display: block; overflow: hidden; border-radius: calc(var(--radius) * .65); background: var(--bg-media); }
+.found-row img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+@media (min-width: 640px) { .found-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .similar-head { justify-content: flex-start; flex-wrap: nowrap; gap: 1rem; }
 .similar-head > a { flex: 0 0 auto; }
 .similar-head img { display: block; inline-size: 6rem; block-size: 6rem; border-radius: calc(var(--radius) * .65); object-fit: cover; }
