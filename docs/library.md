@@ -68,7 +68,13 @@ that say roughly what it shows, and where faces are, but nothing that tells one
 face from another. Deleting a photo for good deletes this too. An
 administrator can [turn all of it off](operations.md#photo-search).
 
-On 4,000 photos with checked labels and 143 everyday words, about 81% of the
+A photo shows up when it fits your words clearly better than photos usually
+do. When few photos fit that well, you see up to four that come close, so a
+search for something you have no photo of can still show a few wrong ones.
+Words that mean nothing mostly find nothing. What you see never depends on
+photos you can't open.
+
+On 4,000 photos with checked labels and 142 everyday words, about 82% of the
 photos Imvault found for a word were right, and it found about half of the
 right ones. It found a face in 85% of the photos with one, and in 5% of the
 photos without a person. For photos of one place or thing, the closest photo

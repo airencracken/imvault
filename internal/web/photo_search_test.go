@@ -33,12 +33,12 @@ type colorReader struct {
 
 var colorWords = []string{"red", "green", "blue"}
 
-func (c *colorReader) Words(text string) (picturenet.Meaning, error) {
+func (c *colorReader) Words(text string) (pictures.Wanted, error) {
 	switch text {
 	case "broken":
-		return nil, errors.New("the net is broken")
+		return pictures.Wanted{}, errors.New("the net is broken")
 	case "?":
-		return nil, picturenet.ErrNoResult
+		return pictures.Wanted{}, picturenet.ErrNoResult
 	}
 	m := make(picturenet.Meaning, picturenet.Size)
 	m[9] = 1
@@ -47,7 +47,7 @@ func (c *colorReader) Words(text string) (picturenet.Meaning, error) {
 			m[i] = 100
 		}
 	}
-	return m, nil
+	return pictures.Wanted{Meaning: m, Sure: 0.5, Near: 0.5}, nil
 }
 
 func (c *colorReader) Look(ctx context.Context, preview []byte) (pictures.Sight, error) {
@@ -606,7 +606,7 @@ func TestTheStandInIsFair(t *testing.T) {
 	if err != nil || len(sight.Faces) != 1 {
 		t.Fatal(err, sight.Faces)
 	}
-	if like := picturenet.Likeness(red, sight.Meaning); math.Abs(like-1) > 0.05 {
+	if like := red.Score(sight.Meaning); math.Abs(like-1) > 0.05 {
 		t.Error(like)
 	}
 }

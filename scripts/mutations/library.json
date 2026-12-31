@@ -1026,18 +1026,114 @@
   {
     "name": "photo search keeps the best matches when many match",
     "file": "internal/store/photo_sights.go",
-    "before": "cmp.Compare(b.like, a.like)",
-    "after": "cmp.Compare(a.like, b.like)",
+    "before": "cmp.Compare(b.score, a.score)",
+    "after": "cmp.Compare(a.score, b.score)",
     "package": "./internal/store",
     "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
   },
   {
-    "name": "photo search keeps to its lowest likeness",
+    "name": "photo search shows only the best few of the near ones",
     "file": "internal/store/photo_sights.go",
-    "before": "like >= atLeast",
-    "after": "like >= atLeast-0.2",
+    "before": "if !want.Shows(photo.score, i) {",
+    "after": "if !want.Shows(photo.score, 0) {",
     "package": "./internal/store",
     "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "a meaning without a direction is never found",
+    "file": "internal/store/photo_sights.go",
+    "before": "\t\tif !ok {\n\t\t\tcontinue\n\t\t}\n",
+    "after": "\t\t_ = ok\n",
+    "package": "./internal/store",
+    "run": "^TestAnEmptyMeaningIsNeverFound$"
+  },
+  {
+    "name": "words are judged by what is usual for them",
+    "file": "internal/pictures/wanted.go",
+    "before": "max(sureLike, usual+sureBeyond)",
+    "after": "sureLike",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "words like any photo keep a lowest score",
+    "file": "internal/pictures/wanted.go",
+    "before": "max(sureLike, usual+sureBeyond)",
+    "after": "usual+sureBeyond",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "near photos are judged by what is usual for the words",
+    "file": "internal/pictures/wanted.go",
+    "before": "Near: usual + nearBeyond",
+    "after": "Near: nearBeyond",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "words show a few near photos",
+    "file": "internal/pictures/wanted.go",
+    "before": "Few: few}",
+    "after": "}",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "a photo is judged by what is usual for it",
+    "file": "internal/pictures/wanted.go",
+    "before": "like -= picturenet.Likeness(w.Plain, photo) - plainUsual",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "only the first few near photos show",
+    "file": "internal/pictures/wanted.go",
+    "before": "before < w.Few && ",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "sure photos show however many come before",
+    "file": "internal/pictures/wanted.go",
+    "before": "score >= w.Sure || ",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestWordsAreJudgedByWhatIsUsualForThem$"
+  },
+  {
+    "name": "similar photos keep their lowest likeness",
+    "file": "internal/pictures/wanted.go",
+    "before": "fitsPhoto = 0.65",
+    "after": "fitsPhoto = 0.6",
+    "package": "./internal/pictures",
+    "run": "^TestPhotosAreComparedByLikenessAlone$"
+  },
+  {
+    "name": "the plain words are what a search is judged by",
+    "file": "internal/pictures/pictures.go",
+    "before": "LikeWords(words, net.plain)",
+    "after": "LikeWords(words, words)",
+    "package": "./internal/pictures",
+    "run": "^TestASmallLibraryCanBeSearched$"
+  },
+  {
+    "name": "meanings count the same in an average",
+    "file": "internal/picturenet/picturenet.go",
+    "before": "float32(float64(v) / math.Sqrt(length))",
+    "after": "float32(v)",
+    "package": "./internal/picturenet",
+    "run": "^TestAverageCountsEachMeaningTheSame$"
+  },
+  {
+    "name": "an average refuses what is no meaning",
+    "file": "internal/picturenet/picturenet.go",
+    "before": "if len(m) != Size || length == 0 {",
+    "after": "if len(m) > Size {",
+    "package": "./internal/picturenet",
+    "run": "^TestAverageCountsEachMeaningTheSame$"
   },
   {
     "name": "photo search trims only what cannot be shown",

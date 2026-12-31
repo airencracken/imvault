@@ -23,7 +23,7 @@ import (
 // real one.
 type PictureReader interface {
 	Look(ctx context.Context, preview []byte) (pictures.Sight, error)
-	Words(text string) (picturenet.Meaning, error)
+	Words(text string) (pictures.Wanted, error)
 }
 
 const (
@@ -108,7 +108,7 @@ func (s *Server) searchPhotos(ctx context.Context, filter *store.FileQuery) erro
 	if err != nil {
 		return fmt.Errorf("read the search: %w", err)
 	}
-	filter.Looks, err = s.store.PhotosLike(ctx, *filter, want, pictures.FitsWords, photosFound)
+	filter.Looks, err = s.store.PhotosLike(ctx, *filter, want, photosFound)
 	return err
 }
 
@@ -185,7 +185,7 @@ func (s *Server) similarPhotos(ctx context.Context, user *models.User, file *mod
 		return nil, err
 	}
 	filter := store.FileQuery{VisibleTo: &user.ID, OtherThan: file.SHA256}
-	found, err := s.store.PhotosLike(ctx, filter, want, pictures.FitsPhoto, similarShown)
+	found, err := s.store.PhotosLike(ctx, filter, pictures.LikePhoto(want), similarShown)
 	if err != nil {
 		return nil, err
 	}

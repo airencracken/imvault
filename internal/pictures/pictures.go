@@ -28,12 +28,6 @@ const (
 	// every photo is looked at again.
 	Version = 1
 
-	// FitsWords is how alike a photo and words must be for a search to show
-	// the photo, and FitsPhoto how alike two photos must be to be shown as
-	// similar. Both were set on photos with known contents; see docs/library.md.
-	FitsWords = 0.36
-	FitsPhoto = 0.65
-
 	// faceSure is how sure the net must be of a face.
 	faceSure = 0.7
 
@@ -58,7 +52,7 @@ type Sight struct {
 // they are idle. It may be used by several goroutines; photos take turns.
 type Reader struct {
 	photos held[eyes]
-	words  held[*picturenet.Words]
+	words  held[ears]
 }
 
 // eyes are the two nets that look at photos.
@@ -67,11 +61,17 @@ type eyes struct {
 	faces    *picturenet.Faces
 }
 
+// ears are the net that reads words, and what the plain words mean to it.
+type ears struct {
+	words *picturenet.Words
+	plain picturenet.Meaning
+}
+
 // NewReader returns a reader that has loaded nothing yet.
 func NewReader() *Reader {
 	return &Reader{
 		photos: held[eyes]{load: loadEyes, keep: keepFor},
-		words:  held[*picturenet.Words]{load: weights.Words, keep: keepFor},
+		words:  held[ears]{load: loadEars, keep: keepFor},
 	}
 }
 
@@ -83,16 +83,34 @@ func loadEyes() (e eyes, err error) {
 	return e, err
 }
 
-// Words returns what a search says.
-func (r *Reader) Words(text string) (picturenet.Meaning, error) {
+func loadEars() (e ears, err error) {
+	if e.words, err = weights.Words(); err != nil {
+		return e, err
+	}
+	plain := make([]picturenet.Meaning, len(plainWords))
+	for i, text := range plainWords {
+		if plain[i], err = e.words.Read(text); err != nil {
+			return e, err
+		}
+	}
+	e.plain, err = picturenet.Average(plain)
+	return e, err
+}
+
+// Words returns which photos a search is for.
+func (r *Reader) Words(text string) (Wanted, error) {
 	net, done, err := r.words.use()
 	if err != nil {
-		return nil, err
+		return Wanted{}, err
 	}
 	defer done()
 	// The net learned from captions, and with one it finds something for a
 	// few more words.
-	return net.Read("a photo of " + text)
+	words, err := net.words.Read("a photo of " + text)
+	if err != nil {
+		return Wanted{}, err
+	}
+	return LikeWords(words, net.plain), nil
 }
 
 // Look opens a stored preview and looks at it. An error that wraps

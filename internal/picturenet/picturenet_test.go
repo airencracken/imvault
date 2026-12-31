@@ -136,6 +136,25 @@ func TestPackingLosesLittle(t *testing.T) {
 	Pack(nil, make([]float32, 5), 2)
 }
 
+func TestAverageCountsEachMeaningTheSame(t *testing.T) {
+	one, two := make(Meaning, Size), make(Meaning, Size)
+	one[0], two[1] = 127, 3 // one is written larger, but both only point
+	both, err := Average([]Meaning{one, two})
+	if err != nil || both[0] != 127 || both[1] != 127 || math.Abs(Likeness(both, one)-Likeness(both, two)) > 1e-9 {
+		t.Fatal(both[:3], err)
+	}
+	if same, err := Average([]Meaning{two}); err != nil || math.Abs(Likeness(same, two)-1) > 1e-9 {
+		t.Error("the average of one", err)
+	}
+	opposite := make(Meaning, Size)
+	opposite[0] = -127
+	for name, bad := range map[string][]Meaning{"none": nil, "short": {one, one[:9]}, "long": {one, append(slices.Clone(one), 0)}, "empty": {one, make(Meaning, Size)}, "opposites": {one, opposite}} {
+		if got, err := Average(bad); !errors.Is(err, ErrNoResult) || got != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestLikeness(t *testing.T) {
 	check := func(a, b [Size]int8) bool {
 		x, y := Meaning(a[:]), Meaning(b[:])

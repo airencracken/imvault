@@ -69,8 +69,8 @@ func TestWordsFindPicturesTheyDescribe(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, sight := range seen {
-			like := picturenet.Likeness(words, sight.Meaning)
-			if (name == want) != (like >= picturenet.Likeness(words, seen[want].Meaning)) {
+			like := words.Score(sight.Meaning)
+			if (name == want) != (like >= words.Score(seen[want].Meaning)) {
 				t.Errorf("%q is as near %s (%.3f) as %s", text, name, like, want)
 			}
 		}

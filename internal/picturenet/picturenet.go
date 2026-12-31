@@ -97,6 +97,24 @@ func Likeness(a, b Meaning) float64 {
 	return float64(both) / math.Sqrt(float64(first)*float64(second))
 }
 
+// Average is what meanings have in common. Each counts the same.
+func Average(all []Meaning) (Meaning, error) {
+	sum := make([]float32, Size)
+	for _, m := range all {
+		var length float64
+		for _, v := range m {
+			length += float64(v) * float64(v)
+		}
+		if len(m) != Size || length == 0 {
+			return nil, ErrNoResult
+		}
+		for i, v := range m {
+			sum[i] += float32(float64(v) / math.Sqrt(length))
+		}
+	}
+	return newMeaning(sum)
+}
+
 // Pictures turns pictures into meanings. It takes about 32 MiB, and may be
 // used by several goroutines at once.
 type Pictures struct {

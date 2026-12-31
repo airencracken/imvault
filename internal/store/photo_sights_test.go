@@ -208,6 +208,61 @@ func TestDeletingAPhotoDeletesWhatWasLearned(t *testing.T) {
 	}
 }
 
+// What others keep to themselves changes nothing about a member's search, not
+// even how many photos are shown: the best few are chosen among theirs alone.
+func TestHiddenPhotosDoNotChangeASearch(t *testing.T) {
+	s, ctx := newTestStore(t)
+	olive, ash := mustUser(t, s, ctx, "olive").ID, mustUser(t, s, ctx, "ash").ID
+	add := func(owner int64, id string, lean int8) {
+		addPhoto(t, s, ctx, owner, testPhoto{id: id, content: id, size: 1})
+		see(t, s, ctx, id, pictures.Sight{Meaning: toward(0, lean)})
+	}
+	for i := range 6 {
+		add(olive, fmt.Sprintf("olive%d", i), int8(60+5*i))
+	}
+	want := pictures.Wanted{Meaning: toward(0, 0), Sure: 0.99, Near: 0.5, Few: 3}
+	search := func() []string {
+		t.Helper()
+		got, err := s.PhotosLike(ctx, FileQuery{VisibleTo: &olive}, want, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	alone := search()
+	if !slices.Equal(alone, []string{"olive0", "olive1", "olive2"}) {
+		t.Fatal(alone)
+	}
+	for i := range 30 { // each a better match than any of olive's
+		add(ash, fmt.Sprintf("ash%02d", i), int8(i))
+	}
+	if got := search(); !slices.Equal(got, alone) {
+		t.Fatalf("photos olive cannot see turned %v into %v", alone, got)
+	}
+	if err := s.SetFileVisibility(ctx, "ash00", models.VisibilityMembers); err != nil {
+		t.Fatal(err)
+	}
+	if got := search(); !slices.Equal(got, []string{"ash00", "olive0", "olive1"}) {
+		t.Fatal("a photo shared since:", got)
+	}
+}
+
+// A stored meaning without a direction is like nothing. Allowing for the plain
+// words must not turn that into a middling match.
+func TestAnEmptyMeaningIsNeverFound(t *testing.T) {
+	s, ctx := newTestStore(t)
+	olive := mustUser(t, s, ctx, "olive").ID
+	addPhoto(t, s, ctx, olive, testPhoto{id: "a", content: "a", size: 1})
+	see(t, s, ctx, "a", pictures.Sight{Meaning: toward(0, 0)})
+	if _, err := s.db.ExecContext(ctx, "UPDATE photo_sights SET meaning=zeroblob(512)"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.PhotosLike(ctx, FileQuery{OwnerID: &olive}, pictures.LikeWords(toward(0, 0), toward(5, 0)), 10)
+	if err != nil || len(got) != 0 {
+		t.Fatal(got, err)
+	}
+}
+
 // PhotosLike and the lists made from it agree with a plain reading of the
 // rules, whatever the mix of owners, levels, trash, expiry and copies.
 func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
@@ -242,7 +297,7 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 	var files []kept
 	for i := range 300 {
 		f := kept{id: fmt.Sprintf("f%03d", i), content: fmt.Sprintf("c%02d", rng.IntN(40)), owner: members[rng.IntN(3)], level: levels[rng.IntN(3)], at: i}
-		f.like, f.faces = picturenet.Likeness(want, meanings[f.content]), faces[f.content]
+		f.faces = faces[f.content]
 		file := &models.File{ID: f.id, UserID: &f.owner, OriginalName: f.id, Ext: "jpg", Mime: "image/jpeg", Kind: models.KindImage, Size: 1, SHA256: f.content,
 			Visibility: f.level, CreatedAt: time.Unix(1_700_000_000+int64(i), 0)}
 		if rng.IntN(6) == 0 {
@@ -263,6 +318,10 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 	for round := range 40 {
 		viewer := members[rng.IntN(3)]
 		floor, onlyFaces := 0.6+0.4*rng.Float64(), rng.IntN(2) == 0
+		wanted := pictures.Wanted{Meaning: want, Sure: floor, Near: floor - 0.3*rng.Float64(), Few: rng.IntN(8)}
+		if rng.IntN(2) == 0 {
+			wanted.Plain = toward(1, 0)
+		}
 		q, sees := FileQuery{OwnerID: &viewer, WithFaces: onlyFaces, Limit: 500}, func(f kept) bool { return f.owner == viewer }
 		if round%2 == 0 {
 			q.OwnerID, q.VisibleTo, q.OtherThan = nil, &viewer, "c07"
@@ -273,7 +332,11 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 		most := 1 + rng.IntN(50)
 		var match []kept
 		for _, f := range files {
-			if !f.gone && sees(f) && f.like >= floor && (f.faces || !onlyFaces) {
+			f.like = picturenet.Likeness(want, meanings[f.content])
+			if wanted.Plain != nil {
+				f.like -= picturenet.Likeness(wanted.Plain, meanings[f.content]) - 0.342
+			}
+			if !f.gone && sees(f) && (f.faces || !onlyFaces) {
 				match = append(match, f)
 			}
 		}
@@ -283,14 +346,14 @@ func TestSearchInPhotosKeepsToWhatAMemberMaySee(t *testing.T) {
 		var contents, ids []string
 		for _, f := range match {
 			if !slices.Contains(contents, f.content) {
-				if len(contents) == most {
+				if len(contents) == most || f.like < wanted.Sure && (len(contents) >= wanted.Few || f.like < wanted.Near) {
 					break
 				}
 				contents = append(contents, f.content)
 			}
 			ids = append(ids, f.id)
 		}
-		got, err := s.PhotosLike(ctx, q, want, floor, most)
+		got, err := s.PhotosLike(ctx, q, wanted, most)
 		if err != nil || !slices.Equal(got, contents) {
 			t.Fatalf("round %d: found %v, not %v (%v)", round, got, contents, err)
 		}

@@ -145,15 +145,15 @@ func (s *Store) PhotoMeaning(ctx context.Context, sha string) (picturenet.Meanin
 	return nil, ErrNotFound
 }
 
-type likeness struct {
-	sha  string
-	like float64
+type scored struct {
+	sha   string
+	score float64
 }
 
-// PhotosLike finds the content most like a meaning among the files q selects,
-// the best first: at most this many, and none less alike than atLeast. Who may
-// see a file is decided by q alone, so it must say so.
-func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want picturenet.Meaning, atLeast float64, most int) ([]string, error) {
+// PhotosLike finds the content wanted among the files q selects, the best
+// first and at most this many. Who may see a file is decided by q alone, so it
+// must say so. Files q leaves out change nothing about the result.
+func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want pictures.Wanted, most int) ([]string, error) {
 	where, args := q.where()
 	rows, err := s.db.QueryContext(ctx, `SELECT p.sha256,p.meaning FROM photo_sights p
  WHERE p.version=? AND p.meaning IS NOT NULL AND p.sha256 IN (SELECT f.sha256 FROM files f`+where+`)`,
@@ -162,17 +162,20 @@ func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want picturenet.Mea
 		return nil, fmt.Errorf("compare photos: %w", err)
 	}
 	defer closer.Discard(rows)
-	better := func(a, b likeness) int { return cmp.Or(cmp.Compare(b.like, a.like), cmp.Compare(a.sha, b.sha)) }
-	var best []likeness
+	better := func(a, b scored) int { return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.sha, b.sha)) }
+	var best []scored
 	for rows.Next() {
 		var sha string
 		var stored sql.RawBytes
 		if err := rows.Scan(&sha, &stored); err != nil {
 			return nil, err
 		}
-		meaning, _ := picturenet.MeaningOf(stored)
-		if like := picturenet.Likeness(want, meaning); like >= atLeast {
-			best = append(best, likeness{sha, like})
+		meaning, ok := picturenet.MeaningOf(stored)
+		if !ok {
+			continue
+		}
+		if score := want.Score(meaning); want.Shows(score, 0) {
+			best = append(best, scored{sha, score})
 		}
 		if len(best) >= 4*most { // keep memory small however many match
 			slices.SortFunc(best, better)
@@ -183,9 +186,12 @@ func (s *Store) PhotosLike(ctx context.Context, q FileQuery, want picturenet.Mea
 		return nil, fmt.Errorf("compare photos: %w", err)
 	}
 	slices.SortFunc(best, better)
-	out := make([]string, min(len(best), most))
-	for i := range out {
-		out[i] = best[i].sha
+	out := []string{}
+	for i, photo := range best[:min(len(best), most)] {
+		if !want.Shows(photo.score, i) {
+			break
+		}
+		out = append(out, photo.sha)
 	}
 	return out, nil
 }
