@@ -82,7 +82,7 @@ func backupWithLimit(ctx context.Context, cfg *config.Config, st *store.Store, s
 	if err := validateDatabase(ctx, filepath.Join(stage, "imvault.db"), key, nil); err != nil {
 		return err
 	}
-	snapshot, err := openSnapshot(filepath.Join(stage, "imvault.db"))
+	snapshot, err := db.OpenSnapshot(filepath.Join(stage, "imvault.db"))
 	if err != nil {
 		return err
 	}
@@ -219,7 +219,7 @@ func syncTree(root string) error {
 // validateDatabase opens a copied snapshot read-only: restore verification must
 // not migrate it, run write triggers, or modify the source backup.
 func validateDatabase(ctx context.Context, filename string, key []byte, objects []Object) error {
-	database, err := openSnapshot(filename)
+	database, err := db.OpenSnapshot(filename)
 	if err != nil {
 		return err
 	}
@@ -230,25 +230,8 @@ func validateDatabase(ctx context.Context, filename string, key []byte, objects 
 	if _, err := db.Pending(ctx, database); err != nil {
 		return err
 	}
-	var integrity string
-	if err := database.QueryRowContext(ctx, `PRAGMA integrity_check`).Scan(&integrity); err != nil {
+	if err := db.CheckIntegrity(ctx, database); err != nil {
 		return err
-	}
-	if integrity != "ok" {
-		return fmt.Errorf("database integrity check: %s", integrity)
-	}
-	rows, err := database.QueryContext(ctx, `PRAGMA foreign_key_check`)
-	if err != nil {
-		return err
-	}
-	broken := rows.Next()
-	rowErr := rows.Err()
-	closer.Discard(rows)
-	if rowErr != nil {
-		return rowErr
-	}
-	if broken {
-		return errors.New("database has broken foreign keys")
 	}
 	if err := validateSecrets(ctx, database, key); err != nil {
 		return err

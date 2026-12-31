@@ -24,7 +24,6 @@ import (
 	"github.com/airencracken/comfylib/smtp"
 
 	"imvault/internal/config"
-	"imvault/internal/db"
 	"imvault/internal/instance"
 	"imvault/internal/logging"
 	"imvault/internal/media"
@@ -104,7 +103,7 @@ func run() (err error) {
 	}
 	defer closeInto(&err, lock)
 
-	database, err := db.Open(ctx, cfg.DBPath)
+	database, err := openLive(ctx, cfg)
 	if err != nil {
 		return err
 	}

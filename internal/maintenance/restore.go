@@ -4,13 +4,12 @@ package maintenance
 
 import (
 	"context"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -34,6 +33,9 @@ func Restore(ctx context.Context, input, output string, out io.Writer) error {
 // directory, then exercises migrations and verifies the resulting inventory.
 func RehearseRestore(ctx context.Context, input, scratch string, out io.Writer) (err error) {
 	manifest, err := readManifest(input)
+	if errors.Is(err, errDatabaseOnly) {
+		return rehearseDatabase(ctx, input, scratch)
+	}
 	if err != nil {
 		return err
 	}
@@ -59,6 +61,44 @@ func RehearseRestore(ctx context.Context, input, scratch string, out io.Writer) 
 		return err
 	}
 	return validateDatabase(ctx, path, key, manifest.Objects)
+}
+
+// errDatabaseOnly names the backup made before an upgrade. Restoring it as a
+// whole instance would leave a gallery without its photos.
+var errDatabaseOnly = errors.New("this backup was made before an upgrade and holds only the database, without photos or clips; docs/automatic-backups.md explains how to put it back")
+
+func databaseOnly(root *os.Root) bool {
+	info, err := root.Lstat("imvault.db")
+	return err == nil && info.Mode().IsRegular()
+}
+
+// rehearseDatabase migrates a copy of the database alone and checks it.
+func rehearseDatabase(ctx context.Context, input, scratch string) (err error) {
+	dir, err := os.MkdirTemp(scratch, "imvault-rehearsal-")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	source, err := storage.OpenDisk(input)
+	if err != nil {
+		return err
+	}
+	dest, err := storage.NewDisk(dir)
+	if err != nil {
+		return err
+	}
+	entry, err := Fingerprint(ctx, source, "imvault.db")
+	if err != nil {
+		return err
+	}
+	if _, _, err := CopyVerified(ctx, source, dest, entry); err != nil {
+		return err
+	}
+	database, err := db.Open(ctx, filepath.Join(dir, "imvault.db"))
+	if err != nil {
+		return fmt.Errorf("migrate restored database: %w", err)
+	}
+	return errors.Join(db.CheckIntegrity(ctx, database), database.Close())
 }
 
 func restoreVerified(ctx context.Context, input, output string, manifest Manifest, out io.Writer) (err error) {
@@ -126,6 +166,9 @@ func readManifest(input string) (Manifest, error) {
 	}
 	defer closer.Discard(root)
 	f, err := root.Open("manifest.json")
+	if errors.Is(err, fs.ErrNotExist) && databaseOnly(root) {
+		return manifest, errDatabaseOnly
+	}
 	if err != nil {
 		return manifest, err
 	}
@@ -167,15 +210,6 @@ func validateManifest(m Manifest) error {
 		seen[obj.Key] = true
 	}
 	return nil
-}
-
-func openSnapshot(filename string) (*sql.DB, error) {
-	abs, err := filepath.Abs(filename)
-	if err != nil {
-		return nil, err
-	}
-	u := &url.URL{Scheme: "file", Path: abs, RawQuery: "mode=ro&immutable=1"}
-	return sql.Open("sqlite", u.String())
 }
 
 // validateInventory checks a backup's manifest against its own database. Every

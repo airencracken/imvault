@@ -222,5 +222,53 @@
         "after": "!info.IsDir()",
         "package": "./internal/maintenance",
         "run": "^TestRetentionRejectsUnsafeDirectoriesAndMarkerSchemas$"
+    },
+    {
+        "name": "an instance is upgraded after a backup",
+        "file": "internal/db/upgrade.go",
+        "before": "if err := u.Run(ctx, func(ctx context.Context) error { return upgrade(ctx, sqlDB) }); err != nil {",
+        "after": "if err := upgrade(ctx, sqlDB); err != nil {",
+        "package": "./internal/db",
+        "run": "^TestUpgradeBackupHoldsTheOlderDatabase$"
+    },
+    {
+        "name": "a damaged upgrade backup is refused",
+        "file": "internal/db/upgrade.go",
+        "before": "return CheckIntegrity(ctx, saved)",
+        "after": "return nil",
+        "package": "./internal/db",
+        "run": "^TestFailedUpgradeBackupChangesNothing$"
+    },
+    {
+        "name": "every command upgrades after a backup",
+        "file": "cmd/imvault/upgrade.go",
+        "before": "openUpgrading(ctx, cfg, false)",
+        "after": "openUpgrading(ctx, cfg, true)",
+        "package": "./cmd/imvault",
+        "run": "^TestEveryCommandBacksUpAnOlderDatabase$"
+    },
+    {
+        "name": "without-backup goes ahead",
+        "file": "cmd/imvault/upgrade.go",
+        "before": "openUpgrading(ctx, cfg, *withoutBackup)",
+        "after": "openUpgrading(ctx, cfg, *withoutBackup && false)",
+        "package": "./cmd/imvault",
+        "run": "^TestUpgradeDatabaseCommand$"
+    },
+    {
+        "name": "a running server's database is not upgraded",
+        "file": "cmd/imvault/upgrade.go",
+        "before": "instance.Acquire(cfg.DBPath, true)",
+        "after": "instance.Acquire(cfg.DBPath, false)",
+        "package": "./cmd/imvault",
+        "run": "^TestUpgradeDatabaseCommand$"
+    },
+    {
+        "name": "a database without photos is not restored as a library",
+        "file": "internal/maintenance/restore.go",
+        "before": "return manifest, errDatabaseOnly",
+        "after": "return manifest, nil",
+        "package": "./internal/maintenance",
+        "run": "^TestDatabaseOnlyBackupIsRehearsedButNotRestored$"
     }
 ]

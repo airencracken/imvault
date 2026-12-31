@@ -189,7 +189,9 @@ systemctl start imvault
 journalctl -u imvault -n 5
 ```
 
-Take the backup with the binary you are replacing. Migrations do not run
+Take the backup with the binary you are replacing. A new version also
+[backs up the database](automatic-backups.md#before-an-upgrade) by itself before
+changing it, but on the same disk and without photos. Migrations do not run
 backwards. [Binary releases](releases.md) covers package and archive upgrades.
 
 ### Going back to an older binary
@@ -203,8 +205,9 @@ migration(s) this binary does not know (029_example.sql). This is an older
 Imvault binary running against a newer database, and it will not open it.
 ```
 
-Install the newer Imvault again, or restore the backup taken before the upgrade
-and run the matching older binary against it.
+Install the newer Imvault again, or
+[put back the backup](automatic-backups.md#go-back-to-the-version-before) it made
+before the upgrade and run the matching older binary.
 
 `backup` never migrates, and runs only against a database at its own schema
 version, so a pre-upgrade backup stays usable for going back. If it says the

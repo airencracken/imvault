@@ -8,7 +8,6 @@ import (
 	"flag"
 	"fmt"
 	"imvault/internal/config"
-	"imvault/internal/db"
 	"imvault/internal/instance"
 	"imvault/internal/storage"
 	"imvault/internal/store"
@@ -68,7 +67,7 @@ func setupCommand(args []string, out io.Writer, paths svcconfig.Paths) (err erro
 		return err
 	}
 	defer closeInto(&err, lock)
-	database, err := db.Open(context.Background(), cfg.DBPath)
+	database, err := openLive(context.Background(), cfg)
 	if err != nil {
 		return err
 	}
@@ -110,7 +109,7 @@ func setAccountPassword(args []string, in io.Reader, out io.Writer, paths svccon
 		return err
 	}
 	defer closeInto(&err, lock)
-	database, err := db.Open(context.Background(), cfg.DBPath)
+	database, err := openLive(context.Background(), cfg)
 	if err != nil {
 		return err
 	}

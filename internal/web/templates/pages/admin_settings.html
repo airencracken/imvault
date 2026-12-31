@@ -18,7 +18,8 @@
 {{backupDetails .Backups}}
 {{if not .Backups.NextAttempt.IsZero}}<p>Next attempt: <time datetime="{{datetime .Backups.NextAttempt}}">{{date .Backups.NextAttempt}}</time>.</p>{{end}}
 {{else}}<p>Automatic backups are disabled or no service worker is attached.</p>{{end}}
-<p>Copy completed backups to another machine. Local copies cannot recover from a lost disk. Schedule and caps are configured in the service environment and take effect after a restart.</p></section>
+{{with .Backups.LastUpgrade}}<p>Last backup before an upgrade: <time datetime="{{datetime .Created}}">{{date .Created}}</time>, before Imvault {{.To}} ({{.Size}}). It holds the database, not photos.</p>
+{{end}}<p>Copy completed backups to another machine. Local copies cannot recover from a lost disk. Schedule and caps are configured in the service environment and take effect after a restart.</p></section>
 
 
 <section class="comfy-admin-section panel stack">
