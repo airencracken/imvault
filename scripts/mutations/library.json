@@ -1014,5 +1014,469 @@
     "after": "next := r.PostForm.Get(\"next\")",
     "package": "./internal/web",
     "run": "^TestUploadsAreComparedAndAnswersAreRemembered$"
+  },
+  {
+    "name": "photo search compares only files the viewer may see",
+    "file": "internal/store/photo_sights.go",
+    "before": "IN (SELECT f.sha256 FROM files f`+where+`)`",
+    "after": "IN (SELECT f.sha256 FROM files f`+where+` OR 1)`",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "photo search keeps the best matches when many match",
+    "file": "internal/store/photo_sights.go",
+    "before": "cmp.Compare(b.like, a.like)",
+    "after": "cmp.Compare(a.like, b.like)",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "photo search keeps to its lowest likeness",
+    "file": "internal/store/photo_sights.go",
+    "before": "like >= atLeast",
+    "after": "like >= atLeast-0.2",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "photo search trims only what cannot be shown",
+    "file": "internal/store/photo_sights.go",
+    "before": "best = best[:most]",
+    "after": "best = best[:most/2]",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "the face filter hides photos without one",
+    "file": "internal/store/files.go",
+    "before": "EXISTS (SELECT 1 FROM photo_faces WHERE sha256=f.sha256)",
+    "after": "1",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "chosen content narrows a list",
+    "file": "internal/store/files.go",
+    "before": "`f.sha256 IN (SELECT value FROM json_each(?))`",
+    "after": "`(1 OR f.sha256 IN (SELECT value FROM json_each(?)))`",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "chosen content is listed best first",
+    "file": "internal/store/files.go",
+    "before": "WHERE value = f.sha256), f.created_at",
+    "after": "WHERE value = f.sha256) DESC, f.created_at",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "a similar photo is never the same photo",
+    "file": "internal/store/files.go",
+    "before": "`f.sha256 <> ?`",
+    "after": "`(1 OR f.sha256 <> ?)`",
+    "package": "./internal/store",
+    "run": "^TestSearchInPhotosKeepsToWhatAMemberMaySee$"
+  },
+  {
+    "name": "turning photo search off deletes what was learned",
+    "file": "internal/store/photo_sights.go",
+    "before": "\t\tif on {\n\t\t\treturn nil",
+    "after": "\t\tif true {\n\t\t\treturn nil",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "photo search is off and empty together or not at all",
+    "file": "internal/store/photo_sights.go",
+    "before": "return fmt.Errorf(\"delete what was learned from photos: %w\", err)",
+    "after": "return nil",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "no result is kept after photo search is off",
+    "file": "internal/store/photo_sights.go",
+    "before": "AND refcount>0 AND `+photoSearchOn+`",
+    "after": "AND refcount>0 `+`",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "no photo waits while photo search is off",
+    "file": "internal/store/photo_sights.go",
+    "before": "unseen+\" AND \"+photoSearchOn+\" ORDER",
+    "after": "unseen+\" ORDER",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "an unreadable photo search setting counts as off",
+    "file": "internal/store/photo_sights.go",
+    "before": "AND value<>'true')`",
+    "after": "AND value='false')`",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "clearing settings keeps photo search off",
+    "file": "internal/store/settings.go",
+    "before": "models.SettingShareLinks, models.SettingPhotoSearch,",
+    "after": "models.SettingShareLinks, models.SettingShareLinks,",
+    "package": "./internal/store",
+    "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
+  },
+  {
+    "name": "photos only in Trash are not looked at",
+    "file": "internal/store/photo_sights.go",
+    "before": "WHERE f.sha256=b.sha256 AND ` + expiryClause + `)",
+    "after": "WHERE f.sha256=b.sha256 AND (1 OR ` + expiryClause + `))",
+    "package": "./internal/store",
+    "run": "^TestPhotosWaitToBeLookedAtLatestFirst$"
+  },
+  {
+    "name": "a rebuilt preview is looked at again",
+    "file": "internal/store/photo_sights.go",
+    "before": "WHERE p.sha256=b.sha256 AND p.preview_key=b.preview_key AND p.version=?)`\n",
+    "after": "WHERE p.sha256=b.sha256 AND p.version=?)`\n",
+    "package": "./internal/store",
+    "run": "^TestPhotosWaitToBeLookedAtLatestFirst$"
+  },
+  {
+    "name": "a late result for an old preview is dropped",
+    "file": "internal/store/photo_sights.go",
+    "before": "WHERE sha256=? AND preview_key=? AND refcount>0",
+    "after": "WHERE sha256=? AND (1 OR preview_key=?) AND refcount>0",
+    "package": "./internal/store",
+    "run": "^TestPhotosWaitToBeLookedAtLatestFirst$"
+  },
+  {
+    "name": "new uploads are looked at before old ones",
+    "file": "internal/store/photo_sights.go",
+    "before": "ORDER BY b.rowid DESC",
+    "after": "ORDER BY b.rowid",
+    "package": "./internal/store",
+    "run": "^TestPhotosWaitToBeLookedAtLatestFirst$"
+  },
+  {
+    "name": "looking again replaces the faces",
+    "file": "internal/store/photo_sights.go",
+    "before": "\"DELETE FROM photo_faces WHERE sha256=?\"",
+    "after": "\"DELETE FROM photo_faces WHERE sha256=? AND 0\"",
+    "package": "./internal/store",
+    "run": "^TestPhotosWaitToBeLookedAtLatestFirst$"
+  },
+  {
+    "name": "what was learned goes with the photo",
+    "file": "internal/db/migrations/047_photo_sights.sql",
+    "before": "sha256 TEXT PRIMARY KEY REFERENCES blobs(sha256) ON DELETE CASCADE",
+    "after": "sha256 TEXT PRIMARY KEY",
+    "package": "./internal/store",
+    "run": "^TestDeletingAPhotoDeletesWhatWasLearned$"
+  },
+  {
+    "name": "a stored meaning has its full length",
+    "file": "internal/db/migrations/047_photo_sights.sql",
+    "before": "AND length(meaning) = 512",
+    "after": "AND length(meaning) > 0",
+    "package": "./internal/db",
+    "run": "^TestPhotoSightsMigration$"
+  },
+  {
+    "name": "faces stay inside the photo",
+    "file": "internal/db/migrations/047_photo_sights.sql",
+    "before": "CHECK (x BETWEEN 0 AND 1)",
+    "after": "CHECK (x < 9)",
+    "package": "./internal/db",
+    "run": "^TestPhotoSightsMigration$"
+  },
+  {
+    "name": "similar photos come only from what the member sees",
+    "file": "internal/web/photo_search.go",
+    "before": "FileQuery{VisibleTo: &user.ID, OtherThan: file.SHA256}",
+    "after": "FileQuery{OtherThan: file.SHA256}",
+    "package": "./internal/web",
+    "run": "^TestSimilarPhotosKeepToWhatAMemberMaySee$"
+  },
+  {
+    "name": "similar photos need a photo the member may see",
+    "file": "internal/web/photo_search.go",
+    "before": "\tfile, ok := s.lookupVisibleFile(w, r)\n\tif !ok {\n\t\treturn\n\t}\n\tnoStore(w)",
+    "after": "\tfile, err := s.store.FileByID(r.Context(), r.PathValue(\"id\"))\n\tif err != nil {\n\t\ts.notFound(w, r, \"\")\n\t\treturn\n\t}\n\tnoStore(w)",
+    "package": "./internal/web",
+    "run": "^TestSimilarPhotosKeepToWhatAMemberMaySee$"
+  },
+  {
+    "name": "guests are not offered similar photos",
+    "file": "internal/web/photo_search.go",
+    "before": "if user == nil || !s.photoSearch(ctx) {",
+    "after": "if !s.photoSearch(ctx) {",
+    "package": "./internal/web",
+    "run": "^TestSimilarPhotosKeepToWhatAMemberMaySee$"
+  },
+  {
+    "name": "similar photos need an account",
+    "file": "internal/web/server.go",
+    "before": "\"GET /f/{id}/similar\", s.requireUser(s.handleSimilar)",
+    "after": "\"GET /f/{id}/similar\", s.handleSimilar",
+    "package": "./internal/web",
+    "run": "^TestSimilarPhotosKeepToWhatAMemberMaySee$"
+  },
+  {
+    "name": "similar photos are gone when photo search is off",
+    "file": "internal/web/photo_search.go",
+    "before": "\tif !s.photoSearch(r.Context()) {\n\t\ts.notFound(",
+    "after": "\tif false {\n\t\ts.notFound(",
+    "package": "./internal/web",
+    "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
+  },
+  {
+    "name": "the gallery filters are gone when photo search is off",
+    "file": "internal/web/photo_search.go",
+    "before": "\tif !s.photoSearch(r.Context()) {\n\t\treturn photoFilters{}, nil",
+    "after": "\tif false {\n\t\treturn photoFilters{}, nil",
+    "package": "./internal/web",
+    "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
+  },
+  {
+    "name": "only administrators switch photo search",
+    "file": "internal/web/server.go",
+    "before": "s.requireAdmin(s.handleAdminPhotoSearch)",
+    "after": "s.requireUser(s.handleAdminPhotoSearch)",
+    "package": "./internal/web",
+    "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
+  },
+  {
+    "name": "the photo search switch takes only on or off",
+    "file": "internal/web/photo_search.go",
+    "before": "if choice != \"on\" && choice != \"off\" {",
+    "after": "if choice == \"\" {",
+    "package": "./internal/web",
+    "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
+  },
+  {
+    "name": "turning photo search on starts the work",
+    "file": "internal/web/photo_search.go",
+    "before": "little by little.\"\n\t\ts.lookSoon()",
+    "after": "little by little.\"",
+    "package": "./internal/web",
+    "run": "^TestAnAdministratorCanTurnPhotoSearchOff$"
+  },
+  {
+    "name": "a search by name keeps its own results",
+    "file": "internal/web/photo_search.go",
+    "before": "if query.Get(\"in\") != \"photo\" ||",
+    "after": "if query.Get(\"in\") == \"x\" ||",
+    "package": "./internal/web",
+    "run": "^TestSearchingWhatPhotosShow$"
+  },
+  {
+    "name": "the photo hint keeps the chosen filters",
+    "file": "internal/web/photo_search.go",
+    "before": "photoFilters{Shows: true, Faces: p.Faces}",
+    "after": "photoFilters{Faces: p.Faces}",
+    "package": "./internal/web",
+    "run": "^TestSearchingWhatPhotosShow$"
+  },
+  {
+    "name": "photo pages keep the photo search",
+    "file": "internal/web/gallery_navigation.go",
+    "before": "\tphotos.set(query)\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSearchingWhatPhotosShow$"
+  },
+  {
+    "name": "bulk changes return to the photo search",
+    "file": "internal/web/bulk_tags.go",
+    "before": "photoFilterFields...)",
+    "after": "photoFilterFields[:0]...)",
+    "package": "./internal/web",
+    "run": "^TestSearchingWhatPhotosShow$"
+  },
+  {
+    "name": "an upload is looked at soon",
+    "file": "internal/web/handlers_upload.go",
+    "before": "\t\ts.lookSoon()\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestUploadsDoNotWaitForPhotoSearch$"
+  },
+  {
+    "name": "looking at photos stops when the storage is away",
+    "file": "internal/web/photo_search.go",
+    "before": "inARow == maxMeasureFailures",
+    "after": "inARow == 100",
+    "package": "./internal/web",
+    "run": "^TestLookingAtPhotosSurvivesTrouble$"
+  },
+  {
+    "name": "one failure does not end the round",
+    "file": "internal/web/photo_search.go",
+    "before": "\t\t\t\tinARow = 0\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestScatteredFailuresDoNotStopTheWork$"
+  },
+  {
+    "name": "a failed photo waits for the next round",
+    "file": "internal/web/photo_search.go",
+    "before": "err, failed[p.SHA256] = one, true",
+    "after": "err, failed[p.SHA256] = one, false",
+    "package": "./internal/web",
+    "run": "^TestLookingAtPhotosSurvivesTrouble$"
+  },
+  {
+    "name": "the work stops when photo search is turned off",
+    "file": "internal/web/photo_search.go",
+    "before": "(s.newUpload() || !s.photoSearch(ctx))",
+    "after": "s.newUpload()",
+    "package": "./internal/web",
+    "run": "^TestLookingAtPhotosSurvivesTrouble$"
+  },
+  {
+    "name": "a photo that cannot be read is tried once",
+    "file": "internal/web/photo_search.go",
+    "before": "if errors.Is(err, pictures.ErrUnreadable) {",
+    "after": "if errors.Is(err, context.Canceled) {",
+    "package": "./internal/web",
+    "run": "^TestLookingAtPhotosSurvivesTrouble$"
+  },
+  {
+    "name": "a picture's size is checked before it is opened",
+    "file": "internal/pictures/pictures.go",
+    "before": "about.Width*about.Height > MaxPixels",
+    "after": "about.Width*about.Height < 0",
+    "package": "./internal/pictures",
+    "run": "^TestHostilePicturesAreRefusedOnce$"
+  },
+  {
+    "name": "being stopped does not mark a photo unreadable",
+    "file": "internal/pictures/pictures.go",
+    "before": "\tif ctx.Err() != nil {\n\t\treturn ctx.Err()\n\t}\n",
+    "after": "",
+    "package": "./internal/pictures",
+    "run": "^TestStoppingIsNotAnUnreadablePicture$"
+  },
+  {
+    "name": "a panic costs one photo",
+    "file": "internal/pictures/pictures.go",
+    "before": "if p := recover(); p != nil {",
+    "after": "if p := any(nil); p != nil {",
+    "package": "./internal/pictures",
+    "run": "^TestAPanicIsAnUnreadablePicture$"
+  },
+  {
+    "name": "idle nets are dropped",
+    "file": "internal/pictures/pictures.go",
+    "before": "h.value, h.loaded = nothing, false",
+    "after": "_ = nothing",
+    "package": "./internal/pictures",
+    "run": "^TestNetsAreDroppedWhenIdleAndUsedInTurn$"
+  },
+  {
+    "name": "nets in use are kept",
+    "file": "internal/pictures/pictures.go",
+    "before": "if h.uses == turn {",
+    "after": "if turn > 0 {",
+    "package": "./internal/pictures",
+    "run": "^TestNetsAreDroppedWhenIdleAndUsedInTurn$"
+  },
+  {
+    "name": "damaged weights are refused",
+    "file": "internal/picturenet/format.go",
+    "before": "if r.err == nil && len(r.data) != 0 {",
+    "after": "if false {",
+    "package": "./internal/picturenet",
+    "run": "^TestDamagedWeightsAreRefused$"
+  },
+  {
+    "name": "a meaning that is not a number is refused",
+    "file": "internal/picturenet/picturenet.go",
+    "before": "if !(most > 1e-12) ||",
+    "after": "if most < 0 ||",
+    "package": "./internal/picturenet",
+    "run": "^TestLikeness$"
+  },
+  {
+    "name": "long strips are cut before they are enlarged",
+    "file": "internal/picturenet/picturenet.go",
+    "before": "imaging.CropCenter(img, edge, edge)",
+    "after": "imaging.CropCenter(img, edge, edge/2)",
+    "package": "./internal/picturenet",
+    "run": "^TestPicturesAgreeWithTheReference$"
+  },
+  {
+    "name": "pictures are split into colors the net knows",
+    "file": "internal/picturenet/picturenet.go",
+    "before": "(v - average[c]) / spread[c]",
+    "after": "(v + average[c]) / spread[c]",
+    "package": "./internal/picturenet",
+    "run": "^TestPicturesAgreeWithTheReference$"
+  },
+  {
+    "name": "words see only the words before them",
+    "file": "internal/picturenet/words.go",
+    "before": "w.blocks[i].run(x, memory, true)",
+    "after": "w.blocks[i].run(x, memory, false)",
+    "package": "./internal/picturenet",
+    "run": "^TestWordsAgreeWithTheReference$"
+  },
+  {
+    "name": "parts of words join in the listed order",
+    "file": "internal/picturenet/words.go",
+    "before": "ok && rank < best {",
+    "after": "ok && rank < mergeCount+0*best {",
+    "package": "./internal/picturenet",
+    "run": "^TestWordsAgreeWithTheReference$"
+  },
+  {
+    "name": "long searches keep their end",
+    "file": "internal/picturenet/words.go",
+    "before": "if len(ids) >= mostTokens {",
+    "after": "if len(ids) > 9999 {",
+    "package": "./internal/picturenet",
+    "run": "^TestSplitting$|^TestWordsAgreeWithTheReference$|^FuzzSplitting$"
+  },
+  {
+    "name": "two finds of one face count once",
+    "file": "internal/picturenet/faces.go",
+    "before": "return shared(k, f) > overlapping",
+    "after": "return shared(k, f) > 2",
+    "package": "./internal/picturenet",
+    "run": "^TestFacesFromNonsense$|^TestFacesAgreeWithTheReference$"
+  },
+  {
+    "name": "the number of faces is bounded",
+    "file": "internal/picturenet/faces.go",
+    "before": "if len(kept) == MostFaces {",
+    "after": "if false {",
+    "package": "./internal/picturenet",
+    "run": "^TestFacesFromNonsense$"
+  },
+  {
+    "name": "faces are cut off at the edge of the photo",
+    "file": "internal/picturenet/faces.go",
+    "before": "min((f.X+f.Width)/width, 1)",
+    "after": "(f.X+f.Width)/width",
+    "package": "./internal/picturenet",
+    "run": "^TestFacesFromNonsense$"
+  },
+  {
+    "name": "nonsense from the face net is no face",
+    "file": "internal/picturenet/faces.go",
+    "before": "if !(score >= sure) {",
+    "after": "if score < sure {",
+    "package": "./internal/picturenet",
+    "run": "^TestFacesFromNonsense$"
+  },
+  {
+    "name": "the bend between layers stays in its table",
+    "file": "internal/picturenet/math.go",
+    "before": "case v > -geluReach:",
+    "after": "case v > -2*geluReach:",
+    "package": "./internal/picturenet",
+    "run": "^TestGeluFollowsItsFormula$"
   }
 ]

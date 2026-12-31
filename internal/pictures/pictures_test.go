@@ -107,7 +107,9 @@ func TestHostilePicturesAreRefusedOnce(t *testing.T) {
 	photo := encode(t, "jpeg", drawings.Sunset(300, 200))
 	for name, raw := range map[string][]byte{
 		"nothing": nil, "words": []byte("not a picture"), "cut off": photo[:len(photo)/3], "only a header": claims(50, 50),
-		"a huge claim": claims(1<<30, 1<<30), "a long line": claims(maxSide+1, 1), "too many pixels": claims(8000, 8000),
+		// A sound picture, small as a file, that would fill the memory.
+		"a sound one too large": encode(t, "png", image.NewGray(image.Rect(0, 0, 6000, 6000))),
+		"a huge claim":          claims(1<<30, 1<<30), "a long line": claims(maxSide+1, 1), "too many pixels": claims(8000, 8000),
 	} {
 		started := time.Now()
 		sight, err := reader.Look(t.Context(), raw)

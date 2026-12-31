@@ -405,6 +405,8 @@ func TestAnAdministratorCanTurnPhotoSearchOff(t *testing.T) {
 		t.Error("the settings do not say it is off")
 	}
 
+	for l.h.srv.newUpload() { // forget the uploads above
+	}
 	if resp, _ := l.admin.post(action, url.Values{"photo_search": {"on"}}); resp.StatusCode != http.StatusSeeOther || !l.h.srv.newUpload() {
 		t.Fatal("turning it on did not start the work", resp.StatusCode)
 	}
@@ -546,6 +548,31 @@ func TestLookingAtPhotosSurvivesTrouble(t *testing.T) {
 	}
 	if page := l.page(t, l.olive, "/f/"+l.ids["rose"]+"/similar"); !strings.Contains(page, "couldn't read it") && !strings.Contains(page, "couldn&#39;t read it") {
 		t.Error("does not say that the photo could not be read")
+	}
+}
+
+// Failures here and there do not end a round; only a run of them does.
+func TestScatteredFailuresDoNotStopTheWork(t *testing.T) {
+	h := newLibraryHarness(t, nil)
+	reader := &colorReader{}
+	reader.fail = func() error {
+		if reader.looks.Load()%2 == 0 {
+			return errors.New("now and then")
+		}
+		return nil
+	}
+	h.srv.Pictures = reader
+	olive := h.sessionFor(t, h.seedUser("olive").ID)
+	const photos = 2*maxMeasureFailures + 2
+	var files []uploadFile
+	for i := range photos {
+		files = append(files, uploadFile{name: fmt.Sprintf("%d.jpg", i), data: colored(t, color.RGBA{uint8(20 * i), 0, 0, 255}, false)})
+	}
+	if resp, body := olive.upload(map[string]string{}, files); resp.StatusCode != http.StatusOK {
+		t.Fatal("upload", resp.StatusCode, body)
+	}
+	if n, err := h.srv.lookAtPhotos(t.Context(), onward); err == nil || n != photos/2 || reader.looks.Load() != photos {
+		t.Fatal("looked at", n, "in", reader.looks.Load(), "tries:", err)
 	}
 }
 

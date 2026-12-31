@@ -59,7 +59,7 @@
   <ul class="on-this-day-strip" data-viewer="strip">
     {{range .Photos.Hint}}<li><a href="/f/{{.ID}}" {{template "viewer_item" (viewerItem . (print "/f/" .ID))}}><img src="{{.ThumbURL}}" alt="{{.OriginalName}}" loading="lazy" decoding="async" width="160" height="120"></a></li>{{end}}
   </ul>
-  <p class="muted">These are guesses from the pictures themselves. Matches by name, description, tag or ID are below.</p>
+  <p class="muted">These are guesses from the pictures themselves.{{if .Grid.Files}} Matches by name, description, tag or ID are below.{{end}}</p>
 </section>
 {{end}}
 

@@ -112,11 +112,18 @@ func (s *Server) searchPhotos(ctx context.Context, filter *store.FileQuery) erro
 	return err
 }
 
-// hintPhotos adds the best photos by contents to a search by name. The search
-// works without them, so a failure is only logged.
+// hintPhotos adds the best photos by contents to the first page of a search by
+// name, and says whether a list by contents may still grow. The gallery works
+// without either, so a failure is only logged.
 func (s *Server) hintPhotos(r *http.Request, p *photoFilters, filter store.FileQuery, dates libraryDates) {
 	text := filter.Search
-	if !p.On || p.Shows || strings.TrimSpace(text) == "" {
+	if p.Shows || p.Faces {
+		var err error
+		if p.Waiting, err = s.store.PhotosUnseen(r.Context(), store.FileQuery{OwnerID: filter.OwnerID}); err != nil {
+			s.log.Error("gallery: photos not looked at", "error", err)
+		}
+	}
+	if !p.On || p.Shows || filter.Offset > 0 || strings.TrimSpace(text) == "" {
 		return
 	}
 	err := s.searchPhotos(r.Context(), &filter)

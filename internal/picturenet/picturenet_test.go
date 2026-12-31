@@ -170,7 +170,7 @@ func TestLikeness(t *testing.T) {
 }
 
 func TestGeluFollowsItsFormula(t *testing.T) {
-	x := []float32{-100, -8, -7.9999, -3, -0.75, 0, 0.3, 1, 7.9999, 8, 100}
+	x := []float32{-100, -12, -8, -7.9999, -3, -0.75, 0, 0.3, 1, 7.9999, 8, 100}
 	want := make([]float64, len(x))
 	for i, v := range x {
 		want[i] = float64(v) * 0.5 * (1 + math.Erf(float64(v)/math.Sqrt2))

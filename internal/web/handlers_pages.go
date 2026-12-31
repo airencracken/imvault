@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -59,27 +60,15 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if page == 1 {
-		s.hintPhotos(r, &photos, filter, dates)
-	}
-	if photos.Shows || photos.Faces {
-		if photos.Waiting, err = s.store.PhotosUnseen(r.Context(), store.FileQuery{OwnerID: &user.ID}); err != nil {
-			s.log.Error("gallery: photos not looked at", "error", err)
-		}
-	}
+	s.hintPhotos(r, &photos, filter, dates)
 	grid := s.grid(r, files, true, true, "", galleryEmpty(query, dates, photos))
 	grid.SelectionForm = "bulk-tags"
 	grid.ShowTaken = true
 	grid.DetailQuery = "?" + galleryQuery(query, dates, photos, page, true).Encode()
-	years, err := s.store.CaptureYears(r.Context(), user.ID)
+	years, err := s.galleryYears(r.Context(), user.ID, dates.Year)
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, "Photo dates couldn't be loaded. Please try again.")
 		return
-	}
-	if dates.Year != "" && dates.Year != "unknown" && !slices.Contains(years, dates.Year) {
-		years = append(years, dates.Year)
-		slices.Sort(years)
-		slices.Reverse(years)
 	}
 	var memories []onThisDayGroup
 	if page == 1 && query == "" && dates.Year == "" && dates.Sort != "taken" && !photos.Faces {
@@ -97,6 +86,21 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		Years:      years,
 		Albums:     s.contributableAlbums(r, user),
 	})
+}
+
+// galleryYears lists the years to choose from, latest first, with the chosen
+// one even when no photo is from it.
+func (s *Server) galleryYears(ctx context.Context, owner int64, chosen string) ([]string, error) {
+	years, err := s.store.CaptureYears(ctx, owner)
+	if err != nil {
+		return nil, err
+	}
+	if chosen != "" && chosen != "unknown" && !slices.Contains(years, chosen) {
+		years = append(years, chosen)
+		slices.Sort(years)
+		slices.Reverse(years)
+	}
+	return years, nil
 }
 
 // galleryEmpty says why the gallery lists nothing.
