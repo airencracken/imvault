@@ -602,8 +602,8 @@
   {
     "name": "share codes are verified against their digest",
     "file": "internal/store/album_links.go",
-    "before": "\treturn link, nil\n}\n\n// List returns",
-    "after": "\tlink.Digest = key.Digest\n\treturn link, nil\n}\n\n// List returns",
+    "before": "\treturn link, nil\n}\n\n// AlbumLinkByPrefix returns",
+    "after": "\tlink.Digest = key.Digest\n\treturn link, nil\n}\n\n// AlbumLinkByPrefix returns",
     "package": "./internal/web",
     "run": "^TestShareLinkRejectsAdversarialInput$"
   },

@@ -30,7 +30,7 @@ Public for an audience, members-only for your people, private for the
 
 *The local demo, stocked with sample media.*
 
-**Current release:** 0.39.0. See [what's new](docs/release-notes/0.39.0.md) and
+**Current release:** 0.40.0. See [what's new](docs/release-notes/0.40.0.md) and
 [all releases](docs/releases.md).
 
 ## Come on in
