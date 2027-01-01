@@ -45,9 +45,19 @@ func TestACollectionThatCannotFitIsNotCopied(t *testing.T) {
 	}
 }
 
+// compact gives back the pages migrations left free, as the copy in a backup
+// does, so the two are the same size.
+func compact(t *testing.T, f fixture) {
+	t.Helper()
+	if _, err := f.store.DB().Exec("VACUUM"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Preview sizes are not recorded, so they can pass the limit partway.
 func TestRunningOverTheLimitPartwayIsALimit(t *testing.T) {
 	f := newFixture(t)
+	compact(t, f)
 	whole := filepath.Join(t.TempDir(), "whole")
 	if err := BackupLimited(t.Context(), f.cfg, f.store, f.objects, whole, 10<<20, io.Discard); err != nil {
 		t.Fatal(err)

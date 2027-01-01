@@ -432,6 +432,10 @@ const (
 	// no configuration default: links are on until an administrator turns
 	// them off, and clearing the other settings leaves it as it is.
 	SettingShareLinks = "share_links_enabled"
+	// SettingLinkPlaces is the administrators' switch for share links that
+	// let people join straight away. It is off until turned on, and clearing
+	// the other settings leaves it as it is.
+	SettingLinkPlaces = "share_link_joining"
 	// SettingPhotoSearch is the administrators' switch for looking at photos.
 	// It has no configuration default either: it is on until turned off, and
 	// clearing the other settings leaves it as it is.

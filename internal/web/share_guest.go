@@ -180,6 +180,8 @@ type sharedAlbumView struct {
 	// is the file it was asked to open there.
 	Viewer bool
 	Open   *sharedFileView
+	// Join is the line offering a way to join, or nil.
+	Join *sharelink.JoinLine
 }
 
 // sharedFiles is what a link shows of its album: the creator's own files and
@@ -222,6 +224,9 @@ func (s *Server) showSharedAlbum(w http.ResponseWriter, r *http.Request, viewer 
 	view := sharedAlbumView{base: s.base(r, album.Title), Album: album, Link: link, Pagination: pager, Viewer: viewer}
 	for i, f := range files {
 		view.Files = append(view.Files, newSharedFileView(f, pager.First()+i))
+	}
+	if view.Join, err = s.shareJoinLine(r.Context(), link); err != nil {
+		s.log.Error("share link: read whether guests can join", "error", err)
 	}
 	policy := guestPolicy
 	if viewer {

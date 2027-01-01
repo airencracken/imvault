@@ -59,6 +59,7 @@ func (s *Server) setupJoin() error {
 			Site:         s.cfg.Name,
 			UsernameHint: "3 to 32 letters, digits, dots, dashes or underscores.",
 			Layout:       s.joinLayout,
+			From:         s.shareLinkSource,
 		})
 		if err != nil {
 			return fmt.Errorf("web: requests to join: %w", err)
@@ -193,9 +194,13 @@ func (s *Server) notifyJoinRequest(ctx context.Context, request join.Request) er
 	if err != nil {
 		return err
 	}
+	from, err := s.linkFrom(ctx, request.Via)
+	if err != nil {
+		return err
+	}
 	var messages []join.Mail
 	for _, to := range recipients {
-		messages = append(messages, join.Mail{To: to, Site: s.branding().SiteName, Queue: queue, Request: request, Waiting: waiting})
+		messages = append(messages, join.Mail{To: to, Site: s.branding().SiteName, Queue: queue, Request: request, From: from, Waiting: waiting})
 	}
 	// The requester is not kept waiting for the relay.
 	s.inBackground(func(ctx context.Context) {
@@ -266,7 +271,7 @@ func (s *Server) renderJoinRequests(w http.ResponseWriter, r *http.Request, stat
 	}
 	notice := view.Notice
 	view.Notice = ""
-	view.Queue = join.Queue{Requests: list, Action: "/admin/requests", CSRFField: csrfField, CSRF: csrfToken(ctx),
+	view.Queue = join.Queue{Requests: list, Labels: s.requestLabels(ctx, list), Action: "/admin/requests", CSRFField: csrfField, CSRF: csrfToken(ctx),
 		Now: s.joinNow(), Times: displayTimes(r), Notice: notice, Paused: paused}.HTML()
 	view.Limits = join.LimitsForm{Action: "/admin/requests/limits", Limits: limits, CSRFField: csrfField, CSRF: csrfToken(ctx),
 		Error: limitsProblem}.HTML()

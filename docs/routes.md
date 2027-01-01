@@ -42,7 +42,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/s/{code}` | The address a link is handed out as: `308` to `/s/{code}/`, keeping the query, or the neutral `404` page for a link that does not work |
-| `GET` | `/s/{code}/` | The shared album (`page`); its addresses are relative, so the page never repeats the code |
+| `GET` | `/s/{code}/` | The shared album (`page`); its addresses are relative, so the page repeats the code only in the line offering a way to join, when its maker chose one |
 | `GET` | `/s/{code}/view` | The shared album with the full-screen viewer (`page`); `open` names a file on that page to open. The album page's tiles lead here, because that page runs no script |
 | `GET` | `/s/{code}/summary` | The album as JSON: `title`, `description`, `url`, `file_count`, `tiles` (up to four absolute thumbnail URLs, newest first), `more` and `expires_at` (RFC 3339) |
 | `GET` | `/s/{code}/f/{id}/thumb`, `/s/{code}/f/{id}/preview`, `/s/{code}/f/{id}/raw` | A file in the shared album, without camera details or location |
@@ -109,7 +109,7 @@ Opened without an account. Every path answers `404` once the link stops working.
 | `POST` | `/a/{slug}/files`, `/a/{slug}/files/{fileID}/delete` | Add or remove files |
 | `POST` | `/a/{slug}/share` | Prepare a Witmoot draft with the album link |
 | `POST` | `/a/{slug}/cover` | Pin a file as the album's cover, or clear the pin with an empty `file` (owner or administrator) |
-| `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link with `label` (at most 80 characters), `lifetime` (1, 7, 30, 90 or 365 days; blank for 7) and `allow_download=1` (owner or administrator). A form from 0.32.0 that posts `days` instead is still read |
+| `POST` | `/a/{slug}/links`, `/a/{slug}/links/{id}/revoke` | Make or revoke a share link with `label` (at most 80 characters), `lifetime` (1, 7, 30, 90 or 365 days; blank for 7), `allow_download=1` and `join` (`ask`, or `invite` with `places`, 1 to 25; blank for neither) (owner or administrator). A form from 0.32.0 that posts `days` instead is still read |
 | `GET` | `/share-links` | Your share links: the signed-in member's own links across albums |
 | `POST` | `/share-links/revoke-all` | Revoke every working link the signed-in member made; needs `confirm=1`, and works while links are turned off |
 | `POST` | `/share-links/{id}/revoke` | Revoke one of the signed-in member's own links; another member's answers `404` |
@@ -177,6 +177,7 @@ Administrators only.
 | `POST` | `/admin/users/{id}/disabled` | Disable or enable an account; disabling revokes its share links |
 | `GET` | `/admin/share-links` | Every member's share links and the instance-wide switch |
 | `POST` | `/admin/share-links` | Turn share links on (`enabled=1`) or off |
+| `POST` | `/admin/share-links/joining` | Let share links admit people without approval (`enabled=1`) or stop them |
 | `POST` | `/admin/share-links/{id}/revoke` | Revoke any member's share link |
 | `POST` | `/admin/users/{id}/delete` | Delete an account and its files |
 | `POST` | `/admin/users/{id}/reset` | Issue a one-time password reset link |

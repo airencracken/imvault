@@ -26,6 +26,7 @@
       <span>Let guests download the album as a zip
         <span class="muted">Off unless you tick it. The copies leave out camera details and location.</span></span>
     </label>
+    {{.Join}}
     <div><button class="btn primary" type="submit">Make a link</button></div>
   </form>
   {{end}}
@@ -40,7 +41,7 @@
           {{else if eq .Status "expired"}}Expired {{date .Link.Expires}}
           {{else}}Revoked {{date .Link.Revoked}}{{end}}
           · made by {{if .Creator}}{{.Creator}}{{else}}a former account{{end}} {{date .Link.Created}}
-          · {{if .Download}}download allowed{{else}}view only{{end}}
+          · {{if .Download}}download allowed{{else}}view only{{end}}{{if .Join}} · {{.Join}}{{end}}
         </span>
       </div>
       {{if eq .Status "working"}}

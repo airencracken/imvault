@@ -24,8 +24,9 @@ import (
 const (
 	// AlbumLinkKind is the sharelink item kind of an album.
 	AlbumLinkKind = "album"
-	// AlbumLinkDownload is the one include value a link can carry: its
-	// guests may download the album as a zip.
+	// AlbumLinkDownload is the include value that lets a link's guests
+	// download the album as a zip. The only other ones a link can carry are
+	// the join choices, sharelink.IncludeAsk and sharelink.IncludeInvite.
 	AlbumLinkDownload = "download"
 	// MaxAlbumLinkLabel is the longest note a link can keep, in characters.
 	MaxAlbumLinkLabel = 80
@@ -74,7 +75,7 @@ func (s *Store) AlbumLinks() sharelink.Store { return albumLinkStore{s} }
 
 type albumLinkStore struct{ s *Store }
 
-const albumLinkColumns = `id, album_id, created_by, prefix, code_hash, label, created_at, expires_at, revoked_at, allow_download`
+const albumLinkColumns = `id, album_id, created_by, prefix, code_hash, label, created_at, expires_at, revoked_at, allow_download, ask_to_join, invite_places`
 
 func scanAlbumLink(sc rowScanner) (sharelink.Link, error) {
 	var (
@@ -82,11 +83,12 @@ func scanAlbumLink(sc rowScanner) (sharelink.Link, error) {
 		albumID          int64
 		created, expires int64
 		revoked          sql.NullInt64
-		download         bool
+		download, ask    bool
+		places           int
 		prefix, digest   string
 		label            string
 	)
-	if err := sc.Scan(&l.ID, &albumID, &l.Member, &prefix, &digest, &label, &created, &expires, &revoked, &download); err != nil {
+	if err := sc.Scan(&l.ID, &albumID, &l.Member, &prefix, &digest, &label, &created, &expires, &revoked, &download, &ask, &places); err != nil {
 		return sharelink.Link{}, err
 	}
 	l.Item, l.Key, l.Note = AlbumLinkItem(albumID), sharelink.Key{Prefix: prefix, Digest: digest}, label
@@ -95,9 +97,32 @@ func scanAlbumLink(sc rowScanner) (sharelink.Link, error) {
 		l.Revoked = time.Unix(revoked.Int64, 0).UTC()
 	}
 	if download {
-		l.Include = []string{AlbumLinkDownload}
+		l.Include = append(l.Include, AlbumLinkDownload)
+	}
+	if ask {
+		l.Include = append(l.Include, sharelink.IncludeAsk)
+	}
+	if places > 0 {
+		l.Include = append(l.Include, sharelink.IncludeInvite(places))
 	}
 	return l, nil
+}
+
+// albumLinkInclude reports whether a link carries only what an album link
+// can: the download, once, and at most one join choice.
+func albumLinkInclude(link sharelink.Link) bool {
+	download, joins := 0, 0
+	for _, part := range link.Include {
+		switch {
+		case part == AlbumLinkDownload:
+			download++
+		case part == sharelink.IncludeAsk, sharelink.IsJoinInclude(part) && link.Places() > 0:
+			joins++
+		default:
+			return false
+		}
+	}
+	return download <= 1 && joins <= 1
 }
 
 // Create counts the album's and the member's working links and inserts in
@@ -107,12 +132,8 @@ func (a albumLinkStore) Create(ctx context.Context, link sharelink.Link, limits 
 	if !ok {
 		return sharelink.Link{}, sharelink.ErrItem
 	}
-	download := false
-	for _, part := range link.Include {
-		if part != AlbumLinkDownload || download {
-			return sharelink.Link{}, sharelink.ErrInclude
-		}
-		download = true
+	if !albumLinkInclude(link) {
+		return sharelink.Link{}, sharelink.ErrInclude
 	}
 	created, expires := link.Created.Unix(), link.Expires.Unix()
 	if expires <= created || expires > created+int64(maxAlbumLinkLifetime/time.Second) {
@@ -133,13 +154,15 @@ func (a albumLinkStore) Create(ctx context.Context, link sharelink.Link, limits 
 			return sharelink.ErrMemberLimit
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO album_links
-			(album_id, created_by, prefix, code_hash, label, created_at, expires_at, allow_download) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, download)
+			(album_id, created_by, prefix, code_hash, label, created_at, expires_at, allow_download, ask_to_join, invite_places) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, AlbumLinkAllowsDownload(link), link.Asks(), link.Places())
 		if err != nil {
 			return fmt.Errorf("insert share link: %w", err)
 		}
-		link.ID, err = res.LastInsertId()
-		return err
+		if link.ID, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return inviteByLink(ctx, tx, link, albumID)
 	})
 	if err != nil {
 		return sharelink.Link{}, err
@@ -156,6 +179,19 @@ func (a albumLinkStore) Lookup(ctx context.Context, key sharelink.Key) (sharelin
 	}
 	if err != nil {
 		return sharelink.Link{}, fmt.Errorf("look up share link: %w", err)
+	}
+	return link, nil
+}
+
+// AlbumLinkByPrefix returns the link whose token has this public prefix, in
+// any state, or ErrNotFound.
+func (s *Store) AlbumLinkByPrefix(ctx context.Context, prefix string) (sharelink.Link, error) {
+	link, err := scanAlbumLink(s.db.QueryRowContext(ctx, `SELECT `+albumLinkColumns+` FROM album_links WHERE prefix = ?`, prefix))
+	if errors.Is(err, sql.ErrNoRows) {
+		return sharelink.Link{}, ErrNotFound
+	}
+	if err != nil {
+		return sharelink.Link{}, fmt.Errorf("share link by prefix: %w", err)
 	}
 	return link, nil
 }

@@ -262,12 +262,12 @@ func validateBrandingSourceURL(value string) error {
 
 // ClearSettings removes every stored override, so the configuration applies
 // again. It is the way back to an environment-driven instance. The switches for
-// share links and photo search and the limits on requests to join have no
+// share links, joining by them and photo search and the limits on requests to join have no
 // configuration behind them, so they stay: clearing must not bring back what an
 // administrator turned off, or raise a limit an administrator lowered.
 func (s *Store) ClearSettings(ctx context.Context) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?)`,
-		models.SettingShareLinks, models.SettingPhotoSearch, models.SettingJoinWaiting, models.SettingJoinPerHour)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?, ?)`,
+		models.SettingShareLinks, models.SettingLinkPlaces, models.SettingPhotoSearch, models.SettingJoinWaiting, models.SettingJoinPerHour)
 	if err != nil {
 		return 0, fmt.Errorf("clear settings: %w", err)
 	}
@@ -320,12 +320,37 @@ func (s *Store) ShareLinksEnabled(ctx context.Context) (bool, error) {
 
 // SetShareLinksEnabled stores the owner's switch for album share links.
 func (s *Store) SetShareLinksEnabled(ctx context.Context, enabled bool) error {
+	return s.setSwitch(ctx, models.SettingShareLinks, enabled)
+}
+
+// LinkPlacesEnabled reports the administrators' switch for share links that
+// let people join straight away. It is off unless one turned it on.
+func (s *Store) LinkPlacesEnabled(ctx context.Context) (bool, error) {
+	return linkPlacesEnabled(ctx, s.db)
+}
+
+func linkPlacesEnabled(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}) (bool, error) {
+	var on bool
+	if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM settings WHERE key = ? AND value = 'true')`, models.SettingLinkPlaces).Scan(&on); err != nil {
+		return false, fmt.Errorf("read the joining by link setting: %w", err)
+	}
+	return on, nil
+}
+
+// SetLinkPlaces stores that switch.
+func (s *Store) SetLinkPlaces(ctx context.Context, enabled bool) error {
+	return s.setSwitch(ctx, models.SettingLinkPlaces, enabled)
+}
+
+func (s *Store) setSwitch(ctx context.Context, key string, enabled bool) error {
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-		models.SettingShareLinks, strconv.FormatBool(enabled), nowUnix())
+		key, strconv.FormatBool(enabled), nowUnix())
 	if err != nil {
-		return fmt.Errorf("save share link setting: %w", err)
+		return fmt.Errorf("save %s: %w", key, err)
 	}
 	return nil
 }

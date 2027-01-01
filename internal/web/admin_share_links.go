@@ -23,6 +23,7 @@ type adminShareLinksView struct {
 	base
 	Enabled bool
 	Switch  template.HTML
+	Joining template.HTML
 	List    template.HTML
 	Working int
 }
@@ -36,6 +37,12 @@ func (s *Server) handleAdminShareLinks(w http.ResponseWriter, r *http.Request) {
 	enabled, err := s.shareLinks.Enabled(ctx)
 	if err != nil {
 		s.log.Error("admin share links: setting", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
+		return
+	}
+	places, err := s.store.LinkPlacesEnabled(ctx)
+	if err != nil {
+		s.log.Error("admin share links: joining setting", "error", err)
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
@@ -71,7 +78,8 @@ func (s *Server) handleAdminShareLinks(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 	csrf := csrfToken(ctx)
-	view.Switch = sharelink.Switch{Action: "/admin/share-links", CSRFField: "csrf_token", CSRF: csrf, Enabled: enabled, Notice: view.Notice}.HTML()
+	view.Switch = sharelink.Switch{Action: "/admin/share-links", CSRFField: "csrf_token", CSRF: csrf, Enabled: enabled}.HTML()
+	view.Joining = sharelink.Switch{Action: "/admin/share-links/joining", CSRFField: "csrf_token", CSRF: csrf, Enabled: places, Joining: true}.HTML()
 	view.List = sharelink.List{Rows: rows, CSRFField: "csrf_token", CSRF: csrf, Now: now,
 		Times: displaytime.New(preferredTimezone(r)), Empty: "Nobody has made a share link yet."}.HTML()
 	s.renderPage(w, r, http.StatusOK, "admin_share_links", view)
@@ -95,6 +103,27 @@ func (s *Server) handleAdminShareLinksSwitch(w http.ResponseWriter, r *http.Requ
 	message := "Share links are on. Links that have not expired or been revoked work again."
 	if !enabled {
 		message = "Share links are off. No link works, and none can be made, until you turn them back on."
+	}
+	s.redirectFlash(w, r, "/admin/share-links", flashNotice, message)
+}
+
+// handleAdminLinkPlaces lets share links admit people without approval, or
+// stops them, including links already made. The links go on showing albums.
+func (s *Server) handleAdminLinkPlaces(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.fail(w, r, http.StatusBadRequest, "The form could not be read.")
+		return
+	}
+	enabled := sharelink.ParseSwitch(r.PostForm)
+	if err := s.store.SetLinkPlaces(r.Context(), enabled); err != nil {
+		s.log.Error("admin share links: save joining setting", "error", err)
+		s.fail(w, r, http.StatusInternalServerError, "The setting couldn't be saved. Please try again.")
+		return
+	}
+	s.log.Info("joining by share link switched", "actor", currentUser(r.Context()).ID, "enabled", enabled)
+	message := "Members who can invite people can now make links that let people join straight away."
+	if !enabled {
+		message = "Share links no longer let anybody join straight away. They still show their albums."
 	}
 	s.redirectFlash(w, r, "/admin/share-links", flashNotice, message)
 }

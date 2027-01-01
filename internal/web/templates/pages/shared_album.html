@@ -37,6 +37,7 @@
     {{end}}
     {{template "pagination" .Pagination}}
   </section>
+  {{with .Join}}<p class="shared-ask">{{.Text}} <a href="{{.URL}}">{{.Label}}</a></p>{{end}}
 </article>
 {{if .Viewer}}{{template "photo_viewer"}}{{end}}
 {{end}}

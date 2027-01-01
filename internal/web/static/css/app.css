@@ -916,6 +916,9 @@ main:focus { outline: none; }
   background: var(--overlay); color: var(--overlay-text); font-size: .75rem; font-weight: 650;
 }
 .shared-download { justify-self: start; font-size: .84rem; }
+.narrow p a:not(.btn) { text-decoration: underline; }
+.shared-ask { margin-top: 1.5rem; }
+.shared-ask a { display: inline-block; padding-block: .6rem; }
 .cover-action { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-block-start: .3rem; font-size: .84rem; }
 
 /* On this day: earlier years' photos from today's date, atop the gallery. */

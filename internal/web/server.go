@@ -411,6 +411,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /admin/settings/clear", s.requireAdmin(s.handleAdminClearSettings))
 	mux.HandleFunc("GET /admin/share-links", s.requireAdmin(s.handleAdminShareLinks))
 	mux.HandleFunc("POST /admin/share-links", s.requireAdmin(s.handleAdminShareLinksSwitch))
+	mux.HandleFunc("POST /admin/share-links/joining", s.requireAdmin(s.handleAdminLinkPlaces))
 	mux.HandleFunc("POST /admin/share-links/{id}/revoke", s.requireAdmin(s.handleAdminShareLinkRevoke))
 	mux.HandleFunc("GET /admin/files", s.requireModerator(s.handleAdminFiles))
 	mux.HandleFunc("POST /admin/files/{id}/delete", s.requireModerator(s.handleAdminDeleteFile))

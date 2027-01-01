@@ -208,6 +208,12 @@ func (s *Server) admit(ctx context.Context, code string) admission {
 		return admission{Refusal: unusable}
 	}
 
+	if found := s.linkInvite(ctx, code); found != nil {
+		if !found.Usable(time.Now()) {
+			return rejected()
+		}
+		return admission{Invite: found}
+	}
 	prefix, ok := invites.Split(code)
 	if !ok {
 		return rejected()

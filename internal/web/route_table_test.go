@@ -58,7 +58,7 @@ func TestEveryRegisteredRouteIsReachable(t *testing.T) {
 		{"GET", "/a/{slug}/download"}, {"GET", "/s/{code}/download"}, {"POST", "/a/{slug}/folkweave"},
 		{"GET", "/moments"}, {"POST", "/moments"}, {"GET", "/api/v1/moments"}, {"GET", "/api/v1/on-this-day"}, {"GET", "/api/v1/albums/{ref}/collage"}, {"GET", "/api/v1/albums/{ref}/preview"},
 		{"GET", "/api/v1/me"},
-		{"GET", "/admin/share-links"}, {"POST", "/admin/share-links"}, {"POST", "/admin/share-links/{id}/revoke"},
+		{"GET", "/admin/share-links"}, {"POST", "/admin/share-links"}, {"POST", "/admin/share-links/joining"}, {"POST", "/admin/share-links/{id}/revoke"},
 		{"GET", "/share-links"}, {"POST", "/share-links/revoke-all"}, {"POST", "/share-links/{id}/revoke"},
 		{"GET", "/admin/requests"}, {"POST", "/admin/requests"}, {"POST", "/admin/requests/limits"},
 	} {

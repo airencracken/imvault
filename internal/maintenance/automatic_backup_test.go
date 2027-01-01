@@ -26,6 +26,7 @@ func TestAutomaticBackupCopiesVerifiedMediaAndBoundsStaging(t *testing.T) {
 	if err := BackupLimited(t.Context(), f.cfg, f.store, f.objects, filepath.Join(t.TempDir(), "small"), 1, io.Discard); err == nil {
 		t.Fatal("database cap ignored")
 	}
+	compact(t, f)
 	var pages, size int64
 	if err := f.store.DB().QueryRow("PRAGMA page_count").Scan(&pages); err != nil {
 		t.Fatal(err)

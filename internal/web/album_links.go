@@ -40,6 +40,8 @@ type albumLinkRow struct {
 	// account.
 	Creator  string
 	Download bool
+	// Join says what guests can do beyond looking, or is empty.
+	Join string
 }
 
 type albumLinksView struct {
@@ -60,6 +62,9 @@ type albumLinksView struct {
 	// AllowDownload keeps the box ticked when a form comes back with an
 	// error.
 	AllowDownload bool
+	// Join asks whether guests can join, or is empty when neither way is
+	// open to this account.
+	Join template.HTML
 }
 
 // albumLinkForm is what the owner typed into the share link form, kept so a
@@ -68,6 +73,8 @@ type albumLinkForm struct {
 	Label         string
 	Lifetime      sharelink.Lifetime
 	AllowDownload bool
+	// Join is the join choice as an include value, or empty.
+	Join string
 }
 
 // albumLinkHistory caps how many links, working or not, an album page lists.
@@ -82,7 +89,7 @@ func albumLinkRows(links []sharelink.Link, creators map[int64]string, now time.T
 			working++
 		}
 		rows = append(rows, albumLinkRow{Link: link, Status: string(status), Creator: creators[link.Member],
-			Download: store.AlbumLinkAllowsDownload(link)})
+			Download: store.AlbumLinkAllowsDownload(link), Join: link.JoinLabel()})
 	}
 	return rows, working
 }
@@ -106,7 +113,7 @@ func (s *Server) albumLinks(r *http.Request, album *models.Album) (*albumLinksVi
 	return &albumLinksView{
 		base: s.base(r, album.Title+" share links"), Album: album, Rows: rows, Working: working,
 		Lifetime: sharelink.DefaultLifetimeDays, Lifetimes: sharelink.Lifetimes(), Max: store.MaxWorkingAlbumLinks,
-		Disabled: !enabled,
+		Disabled: !enabled, Join: s.joinChoice(r.Context(), currentUser(r.Context()), "").HTML(),
 	}, nil
 }
 
@@ -126,6 +133,7 @@ func (s *Server) renderAlbumLinks(w http.ResponseWriter, r *http.Request, album 
 	view.Error = problem
 	if problem != "" {
 		view.Label, view.AllowDownload = form.Label, form.AllowDownload
+		view.Join = s.joinChoice(r.Context(), currentUser(r.Context()), form.Join).HTML()
 		if form.Lifetime.Days != 0 {
 			view.Lifetime = form.Lifetime.Days
 		}
@@ -148,6 +156,12 @@ func albumLinkRefusal(err error, folkweave bool) (int, string, bool) {
 		return http.StatusConflict, fmt.Sprintf("This album already has %d working links. %s", store.MaxWorkingAlbumLinks, where), true
 	case errors.Is(err, sharelink.ErrDisabled):
 		return http.StatusConflict, "An administrator has turned off sharing albums by link on this Imvault.", true
+	case errors.Is(err, store.ErrLinkPlacesOff):
+		return http.StatusConflict, "An administrator has not turned on links that let people join straight away.", true
+	case errors.Is(err, store.ErrLinkInviter):
+		return http.StatusForbidden, "You do not have permission to invite people, so your link cannot let them join.", true
+	case errors.Is(err, store.ErrLinkInviteTerms):
+		return http.StatusUnprocessableEntity, "A link that lets people join straight away can last up to 1 month.", true
 	}
 	return 0, "", false
 }
@@ -175,7 +189,7 @@ func (s *Server) handleAlbumLinkCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("album share link created", "actor", created.Link.Member, "album", album.ID, "link", created.Link.ID,
-		"prefix", created.Link.Prefix, "download", form.AllowDownload)
+		"prefix", created.Link.Prefix, "download", form.AllowDownload, "join", form.Join)
 	s.renderAlbumLinks(w, r, album, http.StatusOK, s.absoluteURL(r, "/s/"+created.Token), "", albumLinkForm{})
 }
 
@@ -195,7 +209,11 @@ func readAlbumLinkForm(r *http.Request) (albumLinkForm, string) {
 	form.Lifetime = lifetime
 	label := strings.TrimSpace(r.FormValue("label"))
 	form.Label = label
+	choice, joinErr := sharelink.ParseJoin(r.Form)
+	form.Join = choice
 	switch {
+	case joinErr != nil:
+		return form, fmt.Sprintf("Choose how many people can join straight away: 1 to %d.", sharelink.MaxPlaces)
 	case lifetimeErr != nil:
 		return form, "Choose how long the link works: 1 day, 1 week, 1 month, 3 months or 1 year."
 	case !utf8.ValidString(label):
@@ -215,7 +233,10 @@ func readAlbumLinkForm(r *http.Request) (albumLinkForm, string) {
 func (s *Server) createAlbumLink(r *http.Request, album *models.Album, form albumLinkForm) (sharelink.Created, error) {
 	var include []string
 	if form.AllowDownload {
-		include = []string{store.AlbumLinkDownload}
+		include = append(include, store.AlbumLinkDownload)
+	}
+	if form.Join != "" {
+		include = append(include, form.Join)
 	}
 	return s.shareLinks.Create(r.Context(), sharelink.Request{
 		Member: currentUser(r.Context()).ID, Item: store.AlbumLinkItem(album.ID),

@@ -1,4 +1,3 @@
-{{define "page_notices"}}{{end}}
 {{define "content"}}
 <section class="admin-share-links">
   <header>
@@ -8,10 +7,13 @@
       location.</p>
     {{template "admin_nav" .}}
   </header>
-  {{if .Error}}<p class="flash err">{{.Error}}</p>{{end}}
   <section class="panel" aria-labelledby="share-links-switch">
     <h2 id="share-links-switch">Sharing by link</h2>
     {{.Switch}}
+  </section>
+  <section class="panel" aria-labelledby="share-links-joining">
+    <h2 id="share-links-joining">Joining by link</h2>
+    {{.Joining}}
   </section>
   <section class="panel" aria-labelledby="share-links-all">
     <h2 id="share-links-all">Every member's links{{if .Working}} ({{.Working}} working){{end}}</h2>

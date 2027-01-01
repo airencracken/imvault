@@ -642,8 +642,8 @@
   {
     "name": "the download option is stored",
     "file": "internal/store/album_links.go",
-    "before": "albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, download)",
-    "after": "albumID, link.Member, link.Prefix, link.Digest, link.Note, created, expires, true)",
+    "before": "created, expires, AlbumLinkAllowsDownload(link), link.Asks()",
+    "after": "created, expires, true, link.Asks()",
     "package": "./internal/web",
     "run": "^TestAlbumLinkDownloadOptionIsStoredAndShown$"
   },
@@ -1474,8 +1474,8 @@
   {
     "name": "clearing settings keeps photo search off",
     "file": "internal/store/settings.go",
-    "before": "models.SettingShareLinks, models.SettingPhotoSearch,",
-    "after": "models.SettingShareLinks, models.SettingShareLinks,",
+    "before": "models.SettingLinkPlaces, models.SettingPhotoSearch,",
+    "after": "models.SettingLinkPlaces, models.SettingLinkPlaces,",
     "package": "./internal/store",
     "run": "^TestTheSwitchDeletesWhatWasLearnedAndStopsTheWork$"
   },
@@ -1918,5 +1918,157 @@
     "after": "case v > -2*geluReach:",
     "package": "./internal/picturenet",
     "run": "^TestGeluFollowsItsFormula$"
+  },
+  {
+    "name": "an album link whose maker did not choose it counts as a source",
+    "file": "internal/web/share_ask.go",
+    "before": "|| err == nil && !link.Asks() {",
+    "after": "|| err == nil && false {",
+    "package": "./internal/web",
+    "run": "^TestOnlyAWorkingAskingAlbumLinkCounts$"
+  },
+  {
+    "name": "the queue loses which album link a request came from",
+    "file": "internal/web/share_ask.go",
+    "before": "\t\t\tlabels[r.Via] = from",
+    "after": "\t\t\t_ = from",
+    "package": "./internal/web",
+    "run": "^TestARequestFromAnAlbumLinkNamesItToAdministrators$"
+  },
+  {
+    "name": "administrators are not told which album link a request came from",
+    "file": "internal/web/join.go",
+    "before": "Request: request, From: from,",
+    "after": "Request: request, From: from[:0],",
+    "package": "./internal/web",
+    "run": "^TestOwnerEmailNamesTheAlbumLink$"
+  },
+  {
+    "name": "album links forget that guests may ask",
+    "file": "internal/store/album_links.go",
+    "before": "\t\tl.Include = append(l.Include, sharelink.IncludeAsk)",
+    "after": "\t\t_ = sharelink.IncludeAsk",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkStoreKeepsEachChoice$"
+  },
+  {
+    "name": "every album link offers to ask to join",
+    "file": "internal/web/share_ask.go",
+    "before": "\tcase link.Asks():\n",
+    "after": "\tcase link.Asks() || link.ID > 0:\n",
+    "package": "./internal/web",
+    "run": "^TestSharedAlbumOffersToAskOnlyWhenBothAgree$"
+  },
+  {
+    "name": "albums offer to ask while the instance takes no requests",
+    "file": "internal/web/share_ask.go",
+    "before": "\t\topen, err := s.joinRequests.Open(ctx)\n\t\tif err != nil || !open {",
+    "after": "\t\topen, err := s.joinRequests.Open(ctx)\n\t\tif err != nil || !open && false {",
+    "package": "./internal/web",
+    "run": "^TestSharedAlbumOffersToAskOnlyWhenBothAgree$"
+  },
+  {
+    "name": "albums offer a place while sign-up is closed",
+    "file": "internal/web/share_ask.go",
+    "before": "\t\tif !s.signupMode().AdmitsInvitations() {",
+    "after": "\t\tif false {",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkPlacesEnd$"
+  },
+  {
+    "name": "the album link form offers to ask while requests are off",
+    "file": "internal/web/share_ask.go",
+    "before": "Ask:    mode == join.ModeRequests,",
+    "after": "Ask:    mode != \"\",",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkFormOffersTheChoiceWhileRequestsAreOn$"
+  },
+  {
+    "name": "the album link form offers places to every member",
+    "file": "internal/web/share_ask.go",
+    "before": "Invite: places && (user.IsAdmin() || user.CanInvite) && mode",
+    "after": "Invite: places && mode",
+    "package": "./internal/web",
+    "run": "^TestOnlyAnInviterCanOfferPlaces$"
+  },
+  {
+    "name": "an album link carries two join choices",
+    "file": "internal/store/album_links.go",
+    "before": "return download <= 1 && joins <= 1",
+    "after": "return download <= 1",
+    "package": "./internal/web",
+    "run": "^TestAlbumLinkStoreKeepsEachChoice$"
+  },
+  {
+    "name": "members without permission can offer places",
+    "file": "internal/store/album_link_invites.go",
+    "before": "\t\treturn ErrLinkInviter\n",
+    "after": "\t\trole, err = models.RoleMember, nil\n",
+    "package": "./internal/web",
+    "run": "^TestOnlyAnInviterCanOfferPlaces$"
+  },
+  {
+    "name": "a member can offer places for a year",
+    "file": "internal/store/album_link_invites.go",
+    "before": " || link.Expires.Sub(link.Created) > MaxDelegatedInviteLifetime)",
+    "after": ")",
+    "package": "./internal/web",
+    "run": "^TestOnlyAnInviterCanOfferPlaces$"
+  },
+  {
+    "name": "a full album link still offers a place",
+    "file": "internal/store/album_link_invites.go",
+    "before": "return err == nil && inv.Usable(at), err",
+    "after": "return err == nil && inv != nil, err",
+    "package": "./internal/web",
+    "run": "^TestAnAlbumLinkLetsTheFirstPeopleJoin$"
+  },
+  {
+    "name": "revoking an album link leaves its invitation open",
+    "file": "internal/db/migrations/048_album_link_joining.sql",
+    "before": "SET revoked_at = NEW.revoked_at WHERE",
+    "after": "SET revoked_at = NULL WHERE",
+    "package": "./internal/store",
+    "run": "^TestRevokingALinkEndsItsInvitation$"
+  },
+  {
+    "name": "albums offer places while joining by link is off",
+    "file": "internal/web/share_ask.go",
+    "before": "Invite: places && (",
+    "after": "Invite: (places || !places) && (",
+    "package": "./internal/web",
+    "run": "^TestLinkPlacesSwitch$"
+  },
+  {
+    "name": "album links offer places while joining is off",
+    "file": "internal/store/album_link_invites.go",
+    "before": "\tif !on {\n\t\treturn ErrLinkPlacesOff",
+    "after": "\tif !on && places < 0 {\n\t\treturn ErrLinkPlacesOff",
+    "package": "./internal/web",
+    "run": "^TestLinkPlacesSwitch$"
+  },
+  {
+    "name": "album links let people in after joining is turned off",
+    "file": "internal/web/share_ask.go",
+    "before": "LinkPlacesEnabled(ctx); err != nil || !on {",
+    "after": "LinkPlacesEnabled(ctx); err != nil || !on && false {",
+    "package": "./internal/web",
+    "run": "^TestLinkPlacesSwitch$"
+  },
+  {
+    "name": "a shared album offers a place after joining is turned off",
+    "file": "internal/store/album_link_invites.go",
+    "before": "LinkPlacesEnabled(ctx); err != nil || !on {",
+    "after": "LinkPlacesEnabled(ctx); err != nil || !on && false {",
+    "package": "./internal/web",
+    "run": "^TestLinkPlacesSwitch$"
+  },
+  {
+    "name": "clearing settings forgets the joining switch",
+    "file": "internal/store/settings.go",
+    "before": "models.SettingShareLinks, models.SettingLinkPlaces, models",
+    "after": "models.SettingShareLinks, models.SettingShareLinks, models",
+    "package": "./internal/web",
+    "run": "^TestLinkPlacesSwitch$"
   }
 ]

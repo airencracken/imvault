@@ -970,8 +970,8 @@
   {
     "name": "an album link carries only the download flag",
     "file": "internal/store/album_links.go",
-    "before": "if part != AlbumLinkDownload || download {",
-    "after": "if part == \"\" {",
+    "before": "\t\tdefault:\n\t\t\treturn false",
+    "after": "\t\tdefault:\n\t\t\tcontinue",
     "package": "./internal/store",
     "run": "^TestAlbumLinkStoreRefusesWhatAlbumsCannotHold$"
   },
@@ -1018,8 +1018,8 @@
   {
     "name": "clearing settings keeps the share link switch",
     "file": "internal/store/settings.go",
-    "before": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?)`",
-    "after": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?) OR 1`",
+    "before": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?, ?)`",
+    "after": "`DELETE FROM settings WHERE key NOT IN (?, ?, ?, ?, ?) OR 1`",
     "package": "./internal/store",
     "run": "^TestShareLinksSwitchIsStoredWithTheSettings$"
   },
@@ -1606,5 +1606,13 @@
     "after": "taken = false",
     "package": "./internal/web",
     "run": "^TestAPISharedByCameraDate$"
+  },
+  {
+    "name": "the share links page prints its messages twice",
+    "file": "internal/web/templates/pages/share_links.html",
+    "before": "{{define \"page_notices\"}}{{\"\"}}{{end}}",
+    "after": "{{define \"page_notices\"}}{{end}}",
+    "package": "./internal/web",
+    "run": "^TestMemberShareLinkMessagesShowOnce$"
   }
 ]

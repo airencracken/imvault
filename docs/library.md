@@ -252,6 +252,24 @@ the album and anything already public. Other members' files that are not public
 stay hidden, even in a shared album. Downloads through a link never include
 camera details or location.
 
+A link can also let guests join, if you choose so when you make it. Every link
+starts on **No, it only shows what you shared**.
+
+- **They can ask, and an owner decides** is there while this Imvault takes
+  requests to join. The album ends with "Want to share photos here too? Ask to
+  join", which opens the usual request form. The administrators see whose link
+  it was and which album, and nobody gets in until one of them says yes.
+- **They can join straight away, without approval** is there for administrators
+  and members who may invite people, once an administrator turns on **Let share
+  links admit people without approval** under **Admin**, **Share links**. It is
+  off at first, and turning it off again stops links already out there letting
+  people in. They still show their albums. You choose how many people, from 1 to 25.
+  Places go to whoever uses the link first, even if it was passed on to them,
+  and then the link goes back to only showing the album. It is an ordinary
+  invitation, listed under **Invitations** as "Share link to" and the album's
+  title. Revoking the link ends the places nobody has taken; the people who
+  joined stay. A member's link can do this for up to 1 month.
+
 **Share by link** lists every link with its note, who made it and when it
 expires. Choose **Revoke** to stop one working at once. An album can have up to
 10 working links. Links stop working by themselves when they expire, when the
